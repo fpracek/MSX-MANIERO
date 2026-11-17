@@ -1,44 +1,154 @@
-# SamPr World
+# IL MANIERO
 
-A fantasy platformer for **MSX2+** (SCREEN 5, V9958 hardware scrolling; a plain MSX2/V9938 still works with a slower step-scroll fallback) with a built-in level editor, the seven original Il Maniero levels as the campaign, and
-level sharing over the network: levels made by other players are downloaded from a server through **UNAPI** (UDP).
-Runs from a **Yamanooto** cartridge (Konami5/SCC mapper, flash for saving a draft and the network settings).
+A fantasy platformer for **MSX2+** (SCREEN 5, V9958 hardware scrolling) with a built-in level editor, a 4-level campaign taken from the
+*Il Maniero* ROM (512x512 px levels, vertical scrolling, ladders between floors, arcade-style HUD), two-player co-op on one MSX,
+and level sharing over the network: levels made by other players are downloaded from a server through **UNAPI** (UDP).
+It runs from a **Yamanooto** cartridge (Konami5/SCC mapper + flash, used for the editor draft, the network settings and the campaign progress).
 
-All on-screen text is in English.
+All on-screen text is in English. Documentation in `docs/` is mostly Italian.
 
-## Build and run
-`editor/build.sh` (needs [sjasmplus](https://github.com/z00m128/sjasmplus)) produces
-- `editor/editor.rom` - the game (title menu on start-up),
-- `editor/editor_test.rom` - the same without the menu, used by the automated tests in `editor/tests` (openMSX Tcl scripts).
+> **Developers / AI assistants:** start from [`docs/TECHNICAL.md`](docs/TECHNICAL.md) - a self-contained technical overview of the project
+> (architecture, memory map, conventions, pitfalls, test method, open items).
 
-Tested machines in openMSX: `Panasonic_FS-A1ST` (MSX turbo R, V9958 = smooth hardware scroll), `C-BIOS_MSX2+` (V9958) and `Philips_NMS_8250` (plain MSX2, V9938 = step-scroll fallback). Run in openMSX with the Yamanooto mapper: `openmsx -machine <MSX2 machine> -ext unapinet -carta net/unapi/unapinet.rom`
-and load `editor.rom` in slot B as `-romtype Yamanooto` (in the openMSX GUI: Cartridge Slot -> mapper-type -> **Yamanooto**; "auto detect" picks *Konami with SCC*, which has no flash, so saving does not work and the menu shows "NO FLASH") (the UNAPI bridge driver is only needed for the network features).
+Art, tiles and the original levels come from *Il Maniero* by **Nicola Brogelli** (used with his permission, see `docs/MANIERO.md`).
 
-## What is in the game
-- **Title menu**: Play the campaign - Create levels - Server levels - Network settings (F1 reopens it from the editor).
-- **Campaign**: the levels of the *current* Il Maniero ROM (512x512 px, vertical scrolling, ladders between floors), with an arcade-style HUD above and below the playfield (1UP/HI/2UP, LIFE/AMMO/KEY, scores, lives); always available in the ROM (`tools/make_tall.py`, `docs/TALL.md`, `docs/CAMPAIGN.md`). MSX2+ (V9958) only.
-- **Editor** (arrows move, SPACE places, X/DEL erases, `,` `.` previous/next block, TAB block list, P pick, S save the
-  draft to flash (it is also saved automatically before F1 menu and T test-play), L reload it, SELECT new level, T test-play, U publish, D server levels, N network settings).
-- **Test-play**: physics, one-way platforms, ladders, water, springs, checkpoints, coins/gems/keys, crumbling blocks,
-  breakable stone, rune blocks, gates, goblins and bats. A level must be cleared by its creator before it can be published
-  (`docs/VALIDATION.md`).
-- **Enemy properties**: ENTER on a goblin/bat in the editor opens its properties (behavior, speed, patrol range, health, detection); they are saved with the level and shared on the server (`docs/LEVEL.md`).
-- **Art**: tiles and palette from *Il Maniero* by Nicola Brogelli (`docs/MANIERO.md`).
-- **Two players** on one MSX (title menu: `PLAYERS: 2`): player 1 = cursor keys + SPACE or joystick 1, player 2 = joystick 2
-  or `A` `D` `W` `S` + `Z` (jump). Coins, keys, checkpoints and the portal are shared; the camera follows whoever is ahead and
-  the other one is brought back next to them; a fallen player respawns beside the survivor (`docs/COOP.md`).
-- **Network**: publish the draft, browse the server list, download and play other players' levels
-  (`net/server/levelserver.py` is a stdlib-only UDP server, `docs/` has the formats).
-- **Audio**: music and effects on the SCC (`docs/AUDIO.md`).
+---
 
-## Repository layout
-- `editor/` - Z80 source (sjasmplus), `tests/` - automated openMSX tests
-- `tools/` - tile/sprite/music/level generators (Python + Pillow)
-- `assets/` - generated tileset, sprites, audio, campaign levels
-- `net/` - UNAPI bridge driver, test clients, level server, spikes
-- `docs/` - flash layout, level format, validation, scrolling and audio notes (Italian)
+## 1. Quick start (openMSX)
 
-## Status
-Everything is verified in openMSX (including a scripted bot that clears all 7 campaign levels), but not yet on real
-hardware: flash timing and 64 KB alignment on the Yamanooto, real UNAPI cards and the static-IP calls still need testing.
-Scrolling: on MSX2+ (V9958, detected at start-up) the map scrolls smoothly at 60 Hz with the hardware registers R#26/R#27 and a 256-px ring buffer; the score is drawn with sprites. On a plain MSX2 (V9938) a step-scroll with page copies is used instead (`docs/SCROLL.md`).
+Everything needed to play is in [`dist/`](dist): `maniero.rom` (the game), `unapinet.rom` (UNAPI network driver), `maniero.tcl`
+(openMSX launcher script), `run_game.bat` / `run_game.sh`, and the level server (`levelserver.py`, `start_server.*`, `adduser.py`, `seedlevels.py`).
+
+Requirements: a recent [openMSX](https://openmsx.org) that includes the `unapinet` extension with the **Panasonic_FS-A1ST** system ROMs (any MSX2+ or turbo R machine works, see below).
+
+### Windows
+1. Copy the `dist/` folder somewhere.
+2. If `openmsx.exe` is not in the PATH: `set OPENMSX=C:\openMSX\openmsx.exe`.
+3. Double-click `run_game.bat` (or `run_game.bat Panasonic_FS-A1ST` from a console; the machine name is optional).
+
+### Linux / macOS
+```
+cd dist
+./run_game.sh                # machine defaults to Panasonic_FS-A1ST
+SERVER=1 ./run_game.sh       # also starts the level server in the background
+```
+
+### What the launcher does (to start it by hand)
+`maniero.tcl` is equivalent to:
+```
+openmsx -machine Panasonic_FS-A1ST -ext unapinet
+  (console)  carta unapinet.rom
+  (console)  cartb maniero.rom -romtype Yamanooto
+  (console)  reset
+```
+- **Slot A must hold `unapinet.rom`.** The BIOS initialises the cartridges in slot order and the game never hands control back, so the UNAPI driver has to start first (otherwise the game says "No UNAPI card"). It is only needed for the network features.
+- **Slot B holds `maniero.rom` with mapper type `Yamanooto`.** With "auto detect" openMSX picks *Konami with SCC*, which has no flash: saving does not work and the menu shows "NO FLASH".
+- The extension `unapinet` (openMSXnet UnapiNet) is the network bridge on the openMSX side.
+
+### Flash persistence
+openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) and it **overrides the ROM file**. `maniero.tcl` deletes the image when `maniero.rom` is newer than it (this erases the draft, the network settings and the progress). If you replace the ROM by hand and the old game keeps starting, delete that folder.
+
+### Machines
+| Machine | Result |
+|---|---|
+| Panasonic_FS-A1ST (turbo R, V9958) | reference machine, smooth hardware scroll |
+| C-BIOS_MSX2+ (V9958) | works |
+| MSX2 (V9938), e.g. Philips_NMS_8250 | the editor works, **the campaign is not available** ("The campaign needs an MSX2+") |
+
+---
+
+## 2. Controls
+
+| | |
+|---|---|
+| Player 1 | cursor keys + SPACE (jump), or joystick 1 |
+| Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) |
+| ESC | leave a test / go back |
+
+Title menu: **Play the campaign - Create levels - Server levels - Network settings - Players (1/2)**. Use UP/DOWN and ENTER.
+
+Editor keys (full list: [`docs/EDITOR_KEYS.pdf`](docs/EDITOR_KEYS.pdf)):
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| arrows | move the cursor | T | test-play the level |
+| SPACE | place the selected tile | S / L | save / reload the draft (flash) |
+| X or DEL | erase | C | check that coins and exit are reachable |
+| `,` `.` | previous / next tile | SELECT | new level (erases the draft) |
+| P | pick the tile under the cursor | U | publish to the server |
+| TAB | block list (arrows, ENTER to choose) | D | browse server levels |
+| ENTER on an enemy | enemy properties | N | network settings |
+| F1 | menu (saves the draft first) | | |
+
+A level must be **cleared by its creator** in test-play before it can be published (`docs/VALIDATION.md`).
+
+---
+
+## 3. Level server (UDP, port 9100)
+
+The "service" is a small **UDP** server written in Python (standard library only, Python 3.8+): [`net/server/levelserver.py`](net/server/levelserver.py)
+(a ready copy is in `dist/`). It is not HTTP: the game talks UDP through the UNAPI network card.
+
+### Start it
+```
+cd dist
+python levelserver.py                 # only this computer (127.0.0.1)
+python levelserver.py 0.0.0.0         # reachable from the LAN / internet (open UDP port 9100)
+```
+or double-click `start_server.bat` (Windows) / run `./start_server.sh`.
+
+On the first start it creates a `store/` folder with 3 example levels and the user `testuser` / key `TESTKEY-0123456` (the same values the game ships with in its network settings).
+
+### Create users
+```
+python adduser.py maria SECRET-1       # user name: max 11 characters, key: max 15
+```
+Users are stored in `store/users.json`. Limits: levels up to 4096 bytes, 50 levels per user, no moderation.
+
+### Configure the game
+Title menu -> **NETWORK SETTINGS** (or **N** in the editor): server `127.0.0.1` (or the address/DNS name of the server), port `9100`, user and key. ENTER saves (to flash).
+
+### Publish and download
+1. **CREATE LEVELS**: draw a level (start point and portal are required), **S** to save.
+2. **T**: play it and reach the portal ("Cleared! Validated").
+3. **U**: publish. The status line shows "Published id N" and the draft is erased from flash.
+4. **SERVER LEVELS** (or **D**): pages of 6 levels; UP/DOWN select, LEFT/RIGHT change page, ENTER downloads and plays. Your editor work is not touched.
+
+Security note: the key travels **in clear text** over UDP; use it only on trusted networks. More in [`docs/PROVA_RETE.md`](docs/PROVA_RETE.md).
+
+### Self test
+`python net/server/selftest.py` exercises the protocol against a local server (no MSX needed).
+
+---
+
+## 4. Build from source
+
+Needs [sjasmplus](https://github.com/z00m128/sjasmplus) (1.20+); the generators need Python 3 + Pillow.
+```
+sh editor/build.sh
+```
+produces `editor/editor.rom` (the game) and `editor/editor_test.rom` (same without the title menu, used by the automated tests).
+Copy `editor/editor.rom` to `dist/maniero.rom` to run it with the launcher.
+
+Regenerating assets (only when changing art/levels): `python tools/gen_tiles.py`, `gen_sprites.py`, `gen_swsprites.py`, `gen_music.py`, `make_levels.py` (see `docs/TECHNICAL.md`, section "Tools").
+
+### Automated tests
+`editor/tests/*.tcl` are openMSX Tcl scripts. Always run them through the wrapper (it deletes the persistent flash first, otherwise openMSX keeps starting the old ROM):
+```
+sh editor/tests/rt.sh Panasonic_FS-A1ST editor/tests/t_tall.tcl
+```
+(scripts contain absolute paths of the author's machine; adjust the `E:/TEMP/Claude/SAMPRWORLD/repo` prefix in the scripts you run). Never run two batches at the same time.
+
+---
+
+## 5. Repository layout
+- `dist/` - ready-to-run files (ROM, launcher, server)
+- `editor/` - Z80 source (sjasmplus) and `tests/`
+- `tools/` - tile, sprite, music and level generators (Python + Pillow); importers from the Il Maniero ROM
+- `assets/` - generated tileset, sprites, audio, campaign levels, Il Maniero art
+- `net/` - UNAPI bridge driver, level server, test clients and spikes
+- `docs/` - technical notes (flash layout, level format, scrolling, sprites, HUD, co-op, audio, validation)
+
+## 6. Status
+Verified in openMSX (scripted tests, a bot that clears campaign level 4). **Not yet tested on real hardware**: flash timing and 64 KB alignment on the Yamanooto, real UNAPI cards, and the new line-interrupt HUD (IM 2 vector on real machines).
+Known open items are listed in `docs/TECHNICAL.md` (section "Open items").

@@ -212,7 +212,7 @@ def seed(store):
 
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description="Server UDP dei livelli di SamPr World")
+    ap = argparse.ArgumentParser(description="Server UDP dei livelli di IL MANIERO")
     ap.add_argument("host", nargs="?", default=HOST, help="indirizzo di ascolto (0.0.0.0 = tutte le interfacce)")
     ap.add_argument("ttl", nargs="?", type=float, default=0, help="secondi di vita (0 = per sempre)")
     ap.add_argument("--port", type=int, default=PORT)
@@ -223,7 +223,7 @@ def main():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind((args.host, args.port))
     sock.settimeout(1.0)
-    print("SamPr World level server in ascolto su %s:%d (%d livelli, %d utenti). Ctrl+C per fermare."
+    print("IL MANIERO level server in ascolto su %s:%d (%d livelli, %d utenti). Ctrl+C per fermare."
           % (args.host, args.port, len(store.index), len(store.users)), flush=True)
     logf = open(os.path.join(HERE, "server.log"), "a")
     t0 = time.time()

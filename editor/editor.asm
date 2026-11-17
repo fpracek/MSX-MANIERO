@@ -1,4 +1,4 @@
-; SamPr World - editor di livelli (v0): scelta e posizionamento dei blocchi
+; IL MANIERO - editor di livelli (v0): scelta e posizionamento dei blocchi
 ; MSX2, SCREEN 5. ROM 32K (pagina 1), codice eseguito in ROM, mappa in RAM.
 ;
 ; Tasti:  frecce = muovi    SPAZIO = piazza    X o DEL = cancella    , e . = tile prec/succ

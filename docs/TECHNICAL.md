@@ -1,0 +1,109 @@
+# IL MANIERO - technical overview (for developers and AI assistants)
+
+This document is meant to be given as context to an AI coding assistant (or read by a new developer) before working on the repository.
+It summarises what the project is, how it is built, the non-obvious constraints, and the traps already hit. Details live in `docs/*.md`
+(Italian) and in the comments of the sources. Where this document and the code disagree, the code wins.
+
+## 1. What it is
+- A platformer for **MSX2+** (V9958) written entirely in **Z80 assembly** (sjasmplus syntax), released as a single **256 KB ROM** for the
+  **Yamanooto** cartridge (Konami5-style 8 KB banking + SCC sound chip + flash memory).
+- Features: title menu, 4-level campaign (levels of the *Il Maniero* ROM, 512x512 px, vertical + horizontal scrolling, ladders), level editor,
+  test-play, two-player co-op on one machine, enemy AI with per-enemy properties, SCC music/effects, arcade HUD, and **level sharing over UDP**
+  via a UNAPI network card (Python server in `net/server`).
+- Rules of the project: **all on-screen text is English**; comments/docs may be Italian. Push to the shared repository only what the owner asks.
+- Credits: tiles, palette, sprites and original levels are from *Il Maniero* by Nicola Brogelli (used with permission).
+
+## 2. Hardware and memory model
+- Target machines: MSX2+ / turbo R (V9958). A plain MSX2 (V9938) still runs the **editor** with a slower step-scroll fallback, but **not the campaign**
+  (tall levels need software sprites + hardware scroll). VDP detection: S#1 ID bits (`detect_vdp` in `ring.asm`, result in `p_ring`).
+- Screen: **SCREEN 5**, 256x212 (192 used), 16 colours from a custom palette (`assets/palette.bin`). Tiles are 16x16.
+- **CPU memory map** (the game runs with interrupts disabled except during tall-level play, see 5.6):
+  - `0000-3FFF` main BIOS ROM (page 0), untouched.
+  - `4000-7FFF` page 1 = cartridge, fixed segments 0-1: main code (`editor.asm` and the files it includes), **almost full** (~0x3A0 bytes free; the assembler reports "Negative BLOCK?" on overflow - move code to segment 3, see 5.1).
+  - `8000-BFFF` page 2 = two bank windows: `8000-9FFF` (bank register `0x9000`, constant `BANKW`) and `A000-BFFF` (bank register `0xB000`). Konami5 mapper. Bank value `0x3F` in the `8000` window maps the **SCC** (`SCCMAP`), so any code that switches that window must restore it (the SCC sits at `9800`).
+  - `C000-FFFF` RAM (page 3). Stack top `0xF380`.
+- **ROM segments (8 KB each)**: 0-1 main code; 2 tile names; **3 engine code (software sprites, scroll, tall levels, HUD, line IRQ) + compiled hero frames**; 4 sprite data (`HEROSEG`); 5, 7, 8 tileset (`tileseg_tab`); 6 campaign levels (`assets/campaign.bin`); 9 network runtime (copied to RAM at boot); 10-13 compiled sprite frames (`swfr10..13.inc`); 16 network settings flash sector; 24+ draft flash sector. The ROM is padded to 256 KB; flash sectors must be **64 KB aligned**.
+- **Trampolines**: code in segment 3 is entered through trampolines in page 1 (`swspr.asm`: `sw_tr` clobbers A, `seg3_tr` preserves A). **Never call a trampoline from inside segment 3 code** (the window would be unmapped): call the `_i` routines directly.
+- **Key RAM map** (all defined as `equ`s, grep them): `HS0/HS1` 0xC720 (saved hero states), `PXV` 0xC760 (engine variables, 160 bytes, free space at +0x9B..), `MAP` 0xC000 (12 rows, **stride 128**), `V` 0xC800 (editor/game variables), `P` 0xC840 (15-byte VDP command parameter table), `ENT` 0xCA00 (enemies), `FBUF` 0xCC00, `SWO/SWOK/SWX/SWY` 0xCD00.. (software sprite object list), `REC` 0xD000 (draft record), `BIG` 0xD800 (tall level, 32 rows x 64 cols), `TXBUF/RXBUF` 0xE000/E100, `SETREC` 0xE200, `NETRT` 0xE400, IM 2 vector table 0xEC00-0xED00 and ISR at 0xEDED.
+
+## 3. Source layout (`editor/`)
+| File | Role |
+|---|---|
+| `editor.asm` | entry point, boot, VDP primitives (`wrreg`, `vdp_wait`, `vdp_cmd`, `vram_w*`, `vei`), editor loop, segment layout |
+| `menu.asm`, `campaign.asm` | title menu, campaign list/progress |
+| `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor |
+| `play.asm`, `coop.asm` | test-play loop, physics, collisions, two-player state (`HS0/HS1`, `p_two`) |
+| `enemy.asm` | enemy AI (goblin, bat, soldier...), spawn, hit tests (`ENT`, `ENP`) |
+| `ring.asm`, `scroll.asm` | V9958 hardware scroll (R#26/R#27) with a 256 px **ring buffer**; V9938 fallback; tile blitting (`blit_cell`) |
+| `swspr.asm`, `swengine.asm` | **software sprites with triple buffer** (see 5.2); main play loop `pl_sw`; trampolines |
+| `swcam.asm`, `swreach.asm` | group camera for two players; reachability model of the level checker |
+| `tall.asm` | tall levels: vertical window over a 32-row level (see 5.3) |
+| `hud.asm`, `hudfont.inc` | arcade HUD strips, scores (BCD), lives |
+| `irq.asm` | line interrupt that keeps the HUD still (see 5.6) |
+| `audio.asm` | SCC music and effects |
+| `reach.asm` | "C" check: are all coins/exit reachable |
+| `draft.asm`, `publish.asm`, `netset.asm`, `netui.asm`, `netpub.asm` | flash draft/settings, UNAPI client, publish/browse UI |
+| `swfr10..13.inc`, `swhero.inc`, `swtab.inc` | **generated** compiled sprite frames (do not edit; `tools/gen_swsprites.py`) |
+
+## 4. Data formats
+- **Level blob v1** (`docs/LEVEL.md`): header (`LV`, version, w, h, start, theme, title[16], n_ent), enemy property records (8 bytes), RLE tile map, CRC16-CCITT-FALSE. `h = 32` means a **tall level** (RLE of 64x32 tiles). Tile ids 0-127 (`assets/tilenames.inc`, `tileset.inc`).
+- **Flash layout** (`docs/FLASH.md`): SET sector (network settings, 128-byte append-only records, last valid wins, includes campaign progress bits) and DRAFT sector (level draft that survives for days; erased after publishing).
+- **UDP protocol** (documented at the top of `net/server/levelserver.py`): LIST, GET, PUTBEG/PUTCHK/PUTEND; every reply = request code | 0x80, status byte (0 ok, 1 auth, 2 format, 3 too large ...). Levels are opaque blobs ending with CRC16.
+- **Il Maniero ROM levels**: 64x64 u16 tile maps (8 px tiles) were extracted from the original 1 MB ASCII16 ROM (`assets/maniero/rom/`) and re-gridded to 32x32 cells of 16 px (`tools/import_rom_levels.py` -> `levels_rom.json`, `tools/make_tall.py` -> blobs/previews). Enemies were read from the original's RAM tables. Details: `docs/CAMPAIGN.md`, `docs/MANIERO.md`.
+
+## 5. Design decisions and constraints worth knowing
+
+### 5.1 Page-1 space and segment 3
+Page 1 is nearly full. New code goes to **segment 3** (include it from `editor.asm` after `hud.asm`/`irq.asm`) with a trampoline in `swspr.asm`. The network module was moved to segment 9 for the same reason. When the assembler says "Negative BLOCK?" something in page 1 overflowed; relocate, do not shrink blindly.
+
+### 5.2 Software sprites, triple buffer (`docs/SWSPRITES.md`)
+Hardware sprites (8 per line, 1 colour per line per sprite) cannot render the Il Maniero characters, so the hero, player 2 and the enemies are **compiled Z80 code** that writes only the opaque pixels directly to VRAM (generated frames in `swfr*.inc`; each frame has ~16 VRAM address pairs). VRAM pages: 0-2 = three views (256 px rings), 3 = **master** (tiles of the level; HUD strips at lines 176-191). Each frame: erase the old sprite in the view being prepared (HMMM from master), draw the new one, show it at the next vblank (`sw_show`). Software sprites exist only on V9958.
+
+### 5.3 Tall levels and the vertical window (`docs/TALL.md`)
+The whole level (32 rows) lives in `BIG`; the engine works on `MAP`, a **12-row window** starting at row `p_cr`. When the hero goes above `WUP` px (or below 144) the window scrolls by `WSTEP` rows (`win_shift_i`: write back MAP->BIG, rebase the y of heroes/enemies/checkpoint, spawn enemies of the new rows, full redraw). Scrolling is **stepped**, not smooth. Two players: the window moves only if both stay visible, otherwise the leader is clamped.
+
+### 5.4 HUD
+Screen = 8 lines HUD (1UP/HI/2UP) + 176 game lines (11 tile rows) + 8 lines HUD (LIFE/AMMO/KEY). Strips are drawn with a redefined font into the master and copied once into the three views. Scores are 3-byte BCD (coin 10, gem 50, key 100, kill 50, win 1000), 3 lives per level, game over at 0.
+
+### 5.5 Physics / level-design numbers
+Max jump 29 px; head-bump against ceilings; keys at platform y+1; ladders; one-way platforms. The level checker (`swreach.asm`, `tools/make_levels.py`) models these rules; the campaign levels are verified with it.
+
+### 5.6 Line interrupt for a fixed HUD (`irq.asm`)
+R#26/R#27 scroll the whole screen, so the HUD used to be re-copied every frame rotated by the camera (~20% of the frame). Now an **IM 2** ISR runs twice per frame (R#19 = 6 -> scroll = camera for the game area; R#19 = 183 -> scroll = 0 for the bottom HUD). Only the line interrupt is enabled (IE0 off, vblank is still polled via S#0).
+Rules that make it safe - **do not break them**:
+1. Every pair of bytes written to port `0x99` in normal code is wrapped in `di` ... `call vei` (`vei` re-enables interrupts only if `irq_on`). Use the existing primitives (`wrreg`, `vdp_cmd`, `vram_w`, ...).
+2. `vdp_wait` sets R#15 = 2 once and the ISR restores R#15 from the variable `vdp_r15` after reading S#1.
+3. The compiled sprite frames contain hundreds of unprotected address pairs; the ISR inspects the interrupted PC (`sw_inframe`) and, if it is between the two `out`s of a pair, resets the VDP latch (this consumes the vblank flag, remembered in `isr_vb` and honoured by `sw_vwait`) and re-sends the first byte (register E) on exit. This depends on the exact code pattern emitted by `tools/gen_swsprites.py` (`ld a,e : add a,N : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a`).
+4. Active only in tall levels (`irq_start` in `play_init`, `irq_stop` in `play_end`).
+Only verified in openMSX so far; on real hardware the IM 2 vector comes from the data bus (the table is filled with the same byte for this reason).
+
+## 6. Tools (`tools/`)
+`gen_tiles.py`, `gen_maniero.py` (tileset/palette from the Il Maniero art), `gen_sprites.py`, `gen_swsprites.py` (compiled frames), `gen_music.py` (SCC data), `gen_hudfont.py`, `import_rom_levels.py`, `make_tall.py`, `make_levels.py` (builds `assets/campaign.bin` after running the planner/validator), `level.py`, `showlevel.py`, `mk_settings.py`. Python 3 + Pillow. Generated files are committed.
+
+## 7. Build, run, test
+- Build: `sh editor/build.sh` (sjasmplus) -> `editor/editor.rom` and `editor/editor_test.rom`. Release copy: `dist/maniero.rom`.
+- Run: see `README.md` (openMSX, Yamanooto mapper type, UNAPI driver in slot A). Server: `dist/levelserver.py`.
+- Tests: `editor/tests/*.tcl` (openMSX scripts). **Always** run through `sh editor/tests/rt.sh <machine> <script>` from the repository root: it deletes the persistent flash image, otherwise openMSX silently keeps running the previous ROM. Never run two batches concurrently. The scripts hard-code the author's paths (`E:/TEMP/Claude/SAMPRWORLD/repo`); change the prefix.
+- Useful scripts: `t_tall.tcl`, `t_tall2.tcl` (2 players), `t_tall3.tcl` (lives/game over), `t_coin.tcl`, `t_campbot.tcl` (bot following the planner; `TALL=1 LEVEL=4`), `t_frames.tcl`/`t_perf.tcl` (frame timing), `t_prof*.tcl` (PC-sampling profiler), `t_climb*.tcl`.
+- Handy openMSX debugging: `debug read memory`, `debug read_block VRAM`, `machine_info VDP_msx_y_pos`, `debug set_bp`. `screenshot` is fine for static checks.
+
+## 8. Traps already hit (read before editing)
+- **JR out of range** is the most common assembly error; use `jp` in big routines. Position-independent code (the ISR is copied to RAM) must keep relative jumps only.
+- Routines clobber registers unexpectedly (`sw_tr` zeroes A, `hero_save(p_cur)` is wrong in 2P because the active block is the leader).
+- `RESB`/`.sym` can be stale; regenerate symbols with `sjasmplus --sym=file editor.asm`.
+- A flash sector write needs 64 KB alignment; openMSX persists the flash and overrides the ROM (see above).
+- Tests passing in openMSX do not prove real-hardware timing (flash, VDP command speed, IM 2 vector).
+- `screenshot` and `after time` jitter: take several samples for timing-sensitive checks.
+
+## 9. Open items
+- Campaign levels 1-3 are not completed by the scripted bot (level 4 is); the planner says they are reachable, but narrow passages near ladders may need hand fixes (`PATCHES` in `tools/make_tall.py`).
+- Weapons/AMMO are not implemented (the HUD shows empty boxes); the original has them.
+- Vertical scroll is stepped; enemies that leave the window respawn at their start position.
+- UDP multiplayer is only designed; level sharing works.
+- Not tested on real hardware (Yamanooto flash timing, UNAPI cards, line-interrupt HUD).
+- The level server has no replay validation and sends the key in clear text (`docs/VALIDATION.md`).
+
+## 10. Working agreements
+- On-screen strings in English; keep the style of nearby comments (Italian is fine).
+- Prefer adding code in segment 3; keep page 1 free.
+- After changing `editor/` copy the release ROM to `dist/maniero.rom` and re-run the tall-level tests (`t_tall*.tcl`) and, for engine changes, `t_play.tcl`.

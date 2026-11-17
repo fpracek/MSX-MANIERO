@@ -1,7 +1,7 @@
 # Livelli alti (scorrimento verticale) e HUD
 
 Nella ROM di Il Maniero a cui giocano Fausto e Nicola (`ilmaniero.rom`, V9990) i livelli sono **64x64 tile da 8 px = 512x512 px**
-con scorrimento verticale; il repository pubblicato e' una versione piu' vecchia (64x25). I livelli della campagna di SamPr World
+con scorrimento verticale; il repository pubblicato e' una versione piu' vecchia (64x25). I livelli della campagna di IL MANIERO
 sono quelli della ROM: `assets/maniero/rom/` (mappe estratte), `tools/import_rom_levels.py` (griglia 32x32 di celle 16x16),
 `tools/make_tall.py` (blob + anteprime), campagna di 4 livelli (stage 1-4 della ROM; il 2 usa la mappa del 1 con altri nemici).
 

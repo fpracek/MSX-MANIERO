@@ -1,4 +1,4 @@
-# Arte de "Il Maniero" in SamPr World
+# Arte de "Il Maniero" in IL MANIERO
 
 Sorgente: https://github.com/nicolabrogelli/MSXIlManiero (V9990, MSXgl). Qui si usa solo la grafica, convertita per
 SCREEN 5 dal programma `tools/gen_maniero.py` (ingressi in `assets/maniero/src/`, uscite in `assets/maniero/`).
