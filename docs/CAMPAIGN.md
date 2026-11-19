@@ -16,6 +16,8 @@ di modello. (I vecchi livelli 64x25 del repository pubblico restano in `tools/im
 - Le celle da 16 px approssimano la griglia da 8 px dell'originale; dove un elemento cade a mezza cella si sceglie la cella piu'
   vicina (`tools/make_tall.py`, `PATCHES` per i ritocchi a mano).
 
+- I pali di legno (tile 15-18, 22-23) che stanno direttamente sopra una scala la prolungano (il palo e' parte della scala, come nell'originale): la scala a destra del livello 1 sale cosi' fino alla riga 17 (`tools/import_rom_levels.py`). I pali isolati restano decorazione.
+
 | # | Livello |
 |---|---|
 | 1 | tre piani, scale a sinistra e al centro, chiave nella camera a destra |

@@ -122,6 +122,19 @@ def main():
                 reg = idx[cy * 16:(cy + 1) * 16, cx * 16:(cx + 1) * 16]
                 if (reg[6:16, 1:5] != 0).sum() >= 30:
                     rows[cy][cx] = "H"
+        # i pali di legno (tile 15-18, 22-23) che stanno SOPRA una scala la prolungano: nell'originale la scala continua nel palo
+        POST = {15, 16, 17, 18, 22, 23}
+        for cx in range(RW):
+            col = [cy for cy in range(RH) if rows[cy][cx] == "H"]
+            if not col:
+                continue
+            cy = min(col) - 1
+            while cy >= 0 and rows[cy][cx] == ".":
+                ids = {v[(2 * cy + a) * 64 + 2 * cx + b] for a in (0, 1) for b in (0, 1)}
+                if not (ids & POST) or not ids <= POST | {0}:
+                    break
+                rows[cy][cx] = "H"
+                cy -= 1
         doors = sorted((y, x) for (x, y, ch) in items if ch == "D")
         out.append(dict(stage=n, rows=rows, enemies=st["enemies"], coins=st["coins"], doors=[(x, y) for y, x in doors]))
         Image.fromarray(np.where(idx[:, :, None] > 0, 255, 0).astype(np.uint8).repeat(3, axis=2)).save(

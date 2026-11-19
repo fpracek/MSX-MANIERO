@@ -243,56 +243,23 @@ hud_draw_i:
         ld bc,0x0100
         ld d,1
         call hud_str
-        ld hl,h_sc1
-        ld de,h_buf
-        push de
-        call hud_num
-        pop hl
-        ld bc,0x0500
-        ld d,0
-        call hud_str
+        call hd_n1
         ld hl,s_hi
         ld bc,0x0C00
         ld d,2
         call hud_str
-        ld hl,h_hi
-        ld de,h_buf
-        push de
-        call hud_num
-        pop hl
-        ld bc,0x0F00
-        ld d,0
-        call hud_str
+        call hd_n2
         ld hl,s_2up
         ld bc,0x1600
         ld d,3
         call hud_str
-        ld hl,h_sc2
-        ld de,h_buf
-        push de
-        call hud_num
-        pop hl
-        ld bc,0x1A00
-        ld d,0
-        call hud_str
+        call hd_n3
         ; ---- fascia bassa: LIFE cuori AMMO caselle KEY chiave nn
         ld hl,s_life
         ld bc,0x0101
         ld d,1
         call hud_str
-        ld a,(h_life)
-        ld b,a
-        ld hl,h_buf
-        or a
-        jr z,hl_z
-hl_h:   ld (hl),'`'
-        inc hl
-        djnz hl_h
-hl_z:   ld (hl),0
-        ld hl,h_buf
-        ld bc,0x0601
-        ld d,0
-        call hud_str
+        call hd_life
         ld hl,s_ammo
         ld bc,0x0C01
         ld d,1
@@ -309,6 +276,67 @@ hl_z:   ld (hl),0
         ld bc,0x1B01
         ld d,0
         call hud_str
+        call hd_keys
+        call hd_filetti
+        xor a
+        ld (h_dirty),a
+        ret
+
+; ---- pezzi della fascia (usati dal disegno completo e dall'aggiornamento parziale)
+hd_n1:
+        ld hl,h_sc1
+        ld de,h_buf
+        push de
+        call hud_num
+        pop hl
+        ld bc,0x0500
+        ld d,0
+        call hud_str
+        ret
+hd_n2:
+        ld hl,h_hi
+        ld de,h_buf
+        push de
+        call hud_num
+        pop hl
+        ld bc,0x0F00
+        ld d,0
+        call hud_str
+        ret
+hd_n3:
+        ld hl,h_sc2
+        ld de,h_buf
+        push de
+        call hud_num
+        pop hl
+        ld bc,0x1A00
+        ld d,0
+        call hud_str
+        ret
+hd_life:                        ; cuori nelle 5 caselle (vuote = spazi)
+        ld hl,h_buf
+        ld a,(h_life)
+        ld b,a
+        ld c,5
+hl_l:   ld a,b
+        or a
+        ld a,'`'
+        jr nz,hl_p
+        ld a,' '
+hl_p:   ld (hl),a
+        inc hl
+        ld a,b
+        or a
+        jr z,hl_k
+        dec b
+hl_k:   dec c
+        jr nz,hl_l
+        ld (hl),0
+        ld hl,h_buf
+        ld bc,0x0601
+        ld d,0
+        jp hud_str
+hd_keys:
         ld a,(p_keys)           ; due cifre decimali
         ld b,0
 hk_t:   cp 10
@@ -329,6 +357,34 @@ hk_u:   ld c,a
         ld bc,0x1D01
         ld d,0
         call hud_str
+        ret
+
+; aggiornamento parziale (h_dirty: bit0 punteggi + chiavi, bit1 vite): ridisegna solo i glifi cambiati, senza riempire le fasce
+hud_upd_i:
+        ld a,0xFF
+        ld (h_lr),a
+        ld (h_lr+1),a
+        ld (h_lr+2),a
+        call vdp_wait
+        ld a,7
+        di
+        out (0x99),a
+        ld a,0x8E
+        out (0x99),a
+        call vei
+        ld a,(h_dirty)
+        bit 0,a
+        jr z,hu_l
+        call hd_n1
+        call hd_n2
+        call hd_n3
+        call hd_keys
+hu_l:   ld a,(h_dirty)
+        bit 1,a
+        call nz,hd_life
+        jp hd_filetti
+
+hd_filetti:
         ; ---- filetti blu fra le fasce e il gioco (riga 7 della fascia alta, riga 0 della bassa)
         call vdp_wait
         ld a,1
@@ -589,7 +645,7 @@ hud_frame_i:
         ret z
         ld a,(h_dirty)
         or a
-        call nz,hud_draw_i
+        call nz,hud_upd_i
         ld a,(sw_D)
         jp hud_blit_i
 

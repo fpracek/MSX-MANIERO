@@ -13,6 +13,7 @@ r_e     equ FBUF+0xCB           ; 2 byte
 r_c     equ FBUF+0xCD           ; colonna di tile corrente
 r_r0    equ FBUF+0xCE           ; righe da disegnare r0..r1
 r_r1    equ FBUF+0xCF
+r_z     equ FBUF+0xD0           ; 2 byte: fine della striscia intera (r_e e' la fine del segmento corrente)
 hudbuf  equ FBUF+0xE0           ; 32 byte: pattern di due cifre
 H_ICON  equ 180                 ; numeri di pattern degli sprite HUD: icone 180,184,188; cifre 192,196,200
 H_DIG   equ 192
@@ -248,16 +249,16 @@ rr_c:   call ring_fill
 ; ---- disegno di una striscia di mondo [DE, HL) per le righe r0..r1 ----
 ring_strip:
         ld (r_a),de
-        ld (r_e),hl
+        ld (r_z),hl
 rs_l:   ld hl,(r_a)
-        ld de,(r_e)
+        ld de,(r_z)
         or a
         sbc hl,de
         ret nc                  ; a >= e: finito
         ld hl,(r_a)
         ld l,255
         inc hl                  ; prossimo confine dell'anello
-        ld de,(r_e)
+        ld de,(r_z)
         push hl
         or a
         sbc hl,de
