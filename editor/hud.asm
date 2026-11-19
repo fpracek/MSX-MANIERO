@@ -23,13 +23,13 @@ view_geo_i:
         ld a,MAPH-1
         ld (p_vr1),a
         ret
-vg_t:   ld a,8
+vg_t:   xor a                   ; anello verticale: le 192 righe della pagina sono gioco (l'HUD sta nelle righe 192-207)
         ld (p_voff),a
-        ld a,176
+        ld a,192
         ld (p_vh),a
         ld a,161
         ld (p_vmax),a
-        ld a,10
+        ld a,MAPH-1
         ld (p_vr1),a
         ld a,(h_init)
         cp 0xA5
@@ -170,7 +170,7 @@ hdi_o:  ld a,1                  ; game over: si torna al menu e i punteggi ripar
         ld (h_sc2+2),a
         ret
 
-; ------------------------------------------------------------------------- disegno delle fasce nel master (pagina 3, righe 176-191)
+; ------------------------------------------------------------------------- disegno delle fasce (pagina 0, righe 196-211)
 ; BCD a 3 byte (HL, LSB per primo) -> 6 cifre ASCII + 0 in DE
 hud_num:
         inc hl
@@ -207,8 +207,8 @@ hf_z:   ld (hl),a
         inc hl
         djnz hf_z
         ld a,(h_tmp)
-        ld (P+6),a              ; DY = 768 + riga
-        ld a,3
+        ld (P+6),a              ; DY = riga (pagina 0: le fasce stanno nelle righe 192-207)
+        xor a
         ld (P+7),a
         ld a,1
         ld (P+9),a              ; NX = 256
@@ -222,6 +222,15 @@ hf_z:   ld (hl),a
         jp vdp_cmd
 
 hud_draw_i:
+        xor a                   ; disegno completo: tutte le cifre insieme
+        ld (h_one),a
+        ld a,0x1F               ; disegno completo: entrambe le fasce, filetti e copia nelle viste
+        ld (h_dirty),a
+        ld hl,h_sh1             ; le ombre dei numeri: tutto da ridisegnare
+        ld de,h_sh1+1
+        ld bc,17
+        ld (hl),0xFF
+        ldir
         ld a,0xFF               ; le fasce cambiano: tutte le viste da ricopiare
         ld (h_lr),a
         ld (h_lr+1),a
@@ -229,10 +238,10 @@ hud_draw_i:
         ld a,16                 ; sfondo nero: 16 righe (le due fasce)
         ld (h_nrow),a
         ld c,0x11
-        ld a,176
+        ld a,196
         call hud_fill
         call vdp_wait
-        ld a,7                  ; R#14 = 7: pagina 3, riga >= 128
+        ld a,1                  ; R#14 = 1: pagina 0, riga >= 128
         di
         out (0x99),a
         ld a,0x8E
@@ -285,35 +294,67 @@ hud_draw_i:
 ; ---- pezzi della fascia (usati dal disegno completo e dall'aggiornamento parziale)
 hd_n1:
         ld hl,h_sc1
-        ld de,h_buf
-        push de
-        call hud_num
-        pop hl
-        ld bc,0x0500
-        ld d,0
-        call hud_str
-        ret
+        ld de,h_sh1
+        ld b,5
+        jr hd_numd
 hd_n2:
         ld hl,h_hi
-        ld de,h_buf
-        push de
-        call hud_num
-        pop hl
-        ld bc,0x0F00
-        ld d,0
-        call hud_str
-        ret
+        ld de,h_sh2
+        ld b,15
+        jr hd_numd
 hd_n3:
         ld hl,h_sc2
-        ld de,h_buf
+        ld de,h_sh3
+        ld b,26
+; HL = BCD a 3 byte, DE = ombra (6 byte: cio' che e' disegnato), B = colonna: si ridisegnano solo le cifre cambiate
+hd_numd:
+        push bc
         push de
+        ld de,h_buf
         call hud_num
-        pop hl
-        ld bc,0x1A00
-        ld d,0
+        pop de
+        pop bc
+        ld hl,h_buf
+        ld a,6
+        ld (h_tmp),a
+hnd_l:  ld a,(de)
+        cp (hl)
+        jr z,hnd_n
+        ld a,(hl)
+        ld (de),a
+        ld (h_b2),a
+        xor a
+        ld (h_b2+1),a
+        ld a,(h_dirty)
+        or 8                    ; fascia alta cambiata
+        ld (h_dirty),a
+        push hl
+        push de
+        push bc
+        ld hl,h_b2
+        ld c,0                  ; fascia alta
+        ld d,0                  ; schema bianco
         call hud_str
+        pop bc
+        pop de
+        pop hl
+        ld a,(h_one)
+        or a
+        jr z,hnd_n
+        ld (h_more),a           ; aggiornamento parziale: una cifra per fotogramma, le altre al prossimo
+        ret
+hnd_n:  inc hl
+        inc de
+        inc b
+        ld a,(h_tmp)
+        dec a
+        ld (h_tmp),a
+        jr nz,hnd_l
         ret
 hd_life:                        ; cuori nelle 5 caselle (vuote = spazi)
+        ld a,(h_dirty)
+        or 16
+        ld (h_dirty),a
         ld hl,h_buf
         ld a,(h_life)
         ld b,a
@@ -351,6 +392,21 @@ hk_u:   ld c,a
         ld a,c
         add a,'0'
         ld (h_buf+1),a
+        ld hl,h_lr              ; ombra: si ridisegna solo se le cifre sono cambiate
+        ld a,(h_buf)
+        cp (hl)
+        jr nz,hk_d
+        inc hl
+        ld a,(h_buf+1)
+        cp (hl)
+        ret z
+hk_d:   ld a,(h_buf)
+        ld (h_lr),a
+        ld a,(h_buf+1)
+        ld (h_lr+1),a
+        ld a,(h_dirty)
+        or 16                   ; fascia bassa cambiata
+        ld (h_dirty),a
         xor a
         ld (h_buf+2),a
         ld hl,h_buf
@@ -361,12 +417,12 @@ hk_u:   ld c,a
 
 ; aggiornamento parziale (h_dirty: bit0 punteggi + chiavi, bit1 vite): ridisegna solo i glifi cambiati, senza riempire le fasce
 hud_upd_i:
-        ld a,0xFF
-        ld (h_lr),a
-        ld (h_lr+1),a
-        ld (h_lr+2),a
+        ld a,1
+        ld (h_one),a
+        xor a
+        ld (h_more),a
         call vdp_wait
-        ld a,7
+        ld a,1
         di
         out (0x99),a
         ld a,0x8E
@@ -376,33 +432,54 @@ hud_upd_i:
         bit 0,a
         jr z,hu_l
         call hd_n1
+        ld a,(h_more)
+        or a
+        jr nz,hu_l
         call hd_n2
+        ld a,(h_more)
+        or a
+        jr nz,hu_l
         call hd_n3
+        ld a,(h_more)
+        or a
+        jr nz,hu_l
         call hd_keys
 hu_l:   ld a,(h_dirty)
         bit 1,a
         call nz,hd_life
-        jp hd_filetti
+        call hd_filetti
+        ld a,(h_more)
+        or a
+        ret z
+        ld a,1                  ; restano cifre: il prossimo fotogramma continua
+        ld (h_dirty),a
+        ret
 
-hd_filetti:
-        ; ---- filetti blu fra le fasce e il gioco (riga 7 della fascia alta, riga 0 della bassa)
+hd_filetti:                     ; filetti blu solo sulle fasce ridisegnate (bit 3 = alta, bit 4 = bassa); la bassa va copiata nelle viste
         call vdp_wait
         ld a,1
         ld (h_nrow),a
-        ld a,176+7
+        ld a,(h_dirty)
+        bit 3,a
+        jr z,hf_nt
+        ld a,204+7
         ld c,0xEE
-        ld b,0
         call hud_fill
-        ld a,176+8
+hf_nt:  ld a,(h_dirty)
+        bit 4,a
+        jr z,hf_nb
+        ld a,196
         ld c,0xEE
-        ld b,0
         call hud_fill
-        xor a
+        call hud_sync
+hf_nb:  xor a
         ld (h_dirty),a
         ret
 
 ; HL = stringa, B = colonna (glifi 0-31), C = fascia (0 alta, 1 bassa), D = schema (0 bianco, 1 etichetta, 2 HI, 3 2UP)
 hud_str:
+        ld a,14                 ; il font dell'HUD sta nel segmento 14 (finestra 8000)
+        ld (BANKW),a
         ld a,d
         add a,a
         ld e,a
@@ -422,7 +499,7 @@ hud_str:
         ld (h_col),a
 hs_l:   ld a,(hl)
         or a
-        ret z
+        jr z,hs_e
         inc hl
         push hl
         call hud_glyph
@@ -430,6 +507,9 @@ hs_l:   ld a,(hl)
         inc (hl)
         pop hl
         jr hs_l
+hs_e:   ld a,SCCMAP
+        ld (BANKW),a
+        ret
 
 ; schemi: riempimento righe 0-3, riempimento righe 4-7
 hs_sch: db 15,15,  11,7,  9,12,  14,13
@@ -459,9 +539,9 @@ hg_n:   ld (h_rm),a
         ld e,a
         ld a,(h_line)
         or a
-        ld a,0x18
+        ld a,0x26               ; fascia alta: righe 204-211; bassa: righe 196-203
         jr z,hg_a
-        ld a,0x1C
+        ld a,0x22
 hg_a:   ld d,a
         ld (h_ad),de
         ld a,8
@@ -534,98 +614,35 @@ s_key:  db "KEY",0
 s_box:  db "bbbbb",0
 s_keyi: db "a",0
 
-        include "hudfont.inc"
 
-; ------------------------------------------------------------------------- copia delle fasce nelle viste (ruotate della camera)
-; A = pagina di destinazione (0..2)
-hud_blit_i:
-        ld (h_pg),a
-        ld a,(p_cam)            ; rotazione = camera mod 256 (pari)
-        and 0xFE
-        ld hl,irq_on
-        bit 0,(hl)
-        jr z,hb_nz
-        xor a                   ; con l'interruzione di linea l'HUD sta fermo: nessuna rotazione
-hb_nz:  ld (h_rot),a
-        ld a,(h_pg)             ; stessa rotazione e fascia invariata: la vista e' gia' a posto (risparmia 2-4 copie VDP)
-        ld e,a
-        ld d,0
-        ld hl,h_lr
-        add hl,de
-        ld a,(h_rot)
-        cp (hl)
-        ret z
-        ld (hl),a
-        ld a,176
-        ld (h_sy),a
-        xor a
-        ld (h_dy),a
-        call hb_strip
-        ld a,184
-        ld (h_sy),a
-        ld (h_dy),a
-hb_strip:
-        ld a,(h_rot)
-        or a
-        jr nz,hb_rot
-        xor a                   ; senza rotazione: una copia da 256
-        ld (h_sx),a
-        ld (h_dx),a
-        ld (h_nx),a
+; copia la fascia bassa (256x8: pagina 0 righe 196-203) nelle pagine 1 e 2: l'HUD basso si vede nella pagina mostrata, senza cambiare pagina a meta' schermo
+hud_sync:
         ld a,1
-        ld (h_nh),a
-        jr hb_go
-hb_rot: ld b,a                  ; pezzo 1: x 0.. -> ring x = rot, larghezza 256 - rot
+hs_pg:  ld (h_pg),a
+        ld hl,P
         xor a
-        ld (h_sx),a
-        ld a,b
-        ld (h_dx),a
-        xor a
-        sub b
-        ld (h_nx),a
-        xor a
-        ld (h_nh),a
-        call hb_go
-        ld a,(h_rot)            ; pezzo 2: x = 256 - rot -> ring x = 0, larghezza rot
-        ld b,a
-        xor a
-        sub b
-        ld (h_sx),a
-        xor a
-        ld (h_dx),a
-        ld a,b
-        ld (h_nx),a
-        xor a
-        ld (h_nh),a
-hb_go:  ld hl,P
-        ld a,(h_sx)
         ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),196             ; SY = 196 (pagina 0)
         inc hl
         ld (hl),0
         inc hl
-        ld a,(h_sy)
-        ld (hl),a
-        inc hl
-        ld (hl),3
-        inc hl
-        ld a,(h_dx)
-        ld (hl),a
+        ld (hl),0               ; DX = 0
         inc hl
         ld (hl),0
         inc hl
-        ld a,(h_dy)
-        ld (hl),a
+        ld (hl),196             ; DY = 196 della pagina h_pg
         inc hl
         ld a,(h_pg)
         ld (hl),a
         inc hl
-        ld a,(h_nx)
-        ld (hl),a
+        ld (hl),0               ; NX = 256
         inc hl
-        ld a,(h_nh)
-        ld (hl),a
+        ld (hl),1
         inc hl
-        ld (hl),8
+        ld (hl),8               ; NY = 8
         inc hl
         ld (hl),0
         inc hl
@@ -634,32 +651,28 @@ hb_go:  ld hl,P
         inc hl
         ld (hl),a
         inc hl
-        ld (hl),0xD0
+        ld (hl),0xD0            ; HMMM
         ld hl,P
-        jp vdp_cmd
+        call vdp_cmd
+        ld a,(h_pg)
+        inc a
+        cp 3
+        jr c,hs_pg
+        ret
 
-; ogni fotogramma (da sw_update_i): ridisegna se serve e copia nella vista D
+; ogni fotogramma (da sw_update_i): ridisegna se serve e sincronizza le viste
 hud_frame_i:
         ld a,(p_tall)
         or a
         ret z
         ld a,(h_dirty)
         or a
-        call nz,hud_upd_i
-        ld a,(sw_D)
-        jp hud_blit_i
+        ret z
+        jp hud_upd_i
 
-; da sw_fill_i: le tre viste
+; da sw_fill_i: disegno completo e sincronizzazione
 hud_fill_all_i:
         ld a,(p_tall)
         or a
         ret z
-        call hud_draw_i
-        xor a
-hfa_l:  push af
-        call hud_blit_i
-        pop af
-        inc a
-        cp 3
-        jr c,hfa_l
-        ret
+        jp hud_draw_i

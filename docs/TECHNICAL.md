@@ -22,7 +22,7 @@ It summarises what the project is, how it is built, the non-obvious constraints,
   - `4000-7FFF` page 1 = cartridge, fixed segments 0-1: main code (`editor.asm` and the files it includes), **almost full** (~0x3A0 bytes free; the assembler reports "Negative BLOCK?" on overflow - move code to segment 3, see 5.1).
   - `8000-BFFF` page 2 = two bank windows: `8000-9FFF` (bank register `0x9000`, constant `BANKW`) and `A000-BFFF` (bank register `0xB000`). Konami5 mapper. Bank value `0x3F` in the `8000` window maps the **SCC** (`SCCMAP`), so any code that switches that window must restore it (the SCC sits at `9800`).
   - `C000-FFFF` RAM (page 3). Stack top `0xF380`.
-- **ROM segments (8 KB each)**: 0-1 main code; 2 tile names; **3 engine code (software sprites, scroll, tall levels, HUD, line IRQ) + compiled hero frames**; 4 sprite data (`HEROSEG`); 5, 7, 8 tileset (`tileseg_tab`); 6 campaign levels (`assets/campaign.bin`); 9 network runtime (copied to RAM at boot); 10-13 compiled sprite frames (`swfr10..13.inc`); 16 network settings flash sector; 24+ draft flash sector. The ROM is padded to 256 KB; flash sectors must be **64 KB aligned**.
+- **ROM segments (8 KB each)**: 0-1 main code; 2 tile names; **3 engine code (software sprites, scroll, tall levels, HUD, line IRQ) + compiled hero frames**; 4 sprite data (`HEROSEG`); 5, 7, 8 tileset (`tileseg_tab`); 6 campaign levels (`assets/campaign.bin`); 9 network runtime (copied to RAM at boot); 14 HUD font (window 8000); 10-13 compiled sprite frames (`swfr10..13.inc`); 16 network settings flash sector; 24+ draft flash sector. The ROM is padded to 256 KB; flash sectors must be **64 KB aligned**.
 - **Trampolines**: code in segment 3 is entered through trampolines in page 1 (`swspr.asm`: `sw_tr` clobbers A, `seg3_tr` preserves A). **Never call a trampoline from inside segment 3 code** (the window would be unmapped): call the `_i` routines directly.
 - **Key RAM map** (all defined as `equ`s, grep them): `HS0/HS1` 0xC720 (saved hero states), `PXV` 0xC760 (engine variables, 160 bytes, free space at +0x9B..), `MAP` 0xC000 (12 rows, **stride 128**), `V` 0xC800 (editor/game variables), `P` 0xC840 (15-byte VDP command parameter table), `ENT` 0xCA00 (enemies), `FBUF` 0xCC00, `SWO/SWOK/SWX/SWY` 0xCD00.. (software sprite object list), `REC` 0xD000 (draft record), `BIG` 0xD800 (tall level, 32 rows x 64 cols), `TXBUF/RXBUF` 0xE000/E100, `SETREC` 0xE200, `NETRT` 0xE400, IM 2 vector table 0xEC00-0xED00 and ISR at 0xEDED.
 
@@ -57,19 +57,24 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 Page 1 is nearly full. New code goes to **segment 3** (include it from `editor.asm` after `hud.asm`/`irq.asm`) with a trampoline in `swspr.asm`. The network module was moved to segment 9 for the same reason. When the assembler says "Negative BLOCK?" something in page 1 overflowed; relocate, do not shrink blindly.
 
 ### 5.2 Software sprites, triple buffer (`docs/SWSPRITES.md`)
-Hardware sprites (8 per line, 1 colour per line per sprite) cannot render the Il Maniero characters, so the hero, player 2 and the enemies are **compiled Z80 code** that writes only the opaque pixels directly to VRAM (generated frames in `swfr*.inc`; each frame has ~16 VRAM address pairs). VRAM pages: 0-2 = three views (256 px rings), 3 = **master** (tiles of the level; HUD strips at lines 176-191). Each frame: erase the old sprite in the view being prepared (HMMM from master), draw the new one, show it at the next vblank (`sw_show`). Software sprites exist only on V9958.
+Hardware sprites (8 per line, 1 colour per line per sprite) cannot render the Il Maniero characters, so the hero, player 2 and the enemies are **compiled Z80 code** that writes only the opaque pixels directly to VRAM (generated frames in `swfr*.inc`; each frame has ~16 VRAM address pairs). VRAM pages: 0-2 = three views (256 px rings), 3 = **master** (tiles of the level; HUD strips at lines 176-191). Each frame: erase the old sprite in the view being prepared (HMMM from master), draw the new one, show it at the next vblank (`sw_show`). Software sprites exist only on V9958. In tall levels the ring is 192 lines high, so sprites crossing the seam are drawn through the work area and copied in two parts.
 
-### 5.3 Tall levels and the vertical window (`docs/TALL.md`)
-The whole level (32 rows) lives in `BIG`; the engine works on `MAP`, a **12-row window** starting at row `p_cr`. When the hero goes above `WUP` px (or below 144) the window scrolls by `WSTEP` rows (`win_shift_i`: write back MAP->BIG, rebase the y of heroes/enemies/checkpoint, spawn enemies of the new rows, full redraw). Scrolling is **stepped**, not smooth. Two players: the window moves only if both stay visible, otherwise the leader is clamped.
+### 5.3 Tall levels and continuous vertical scroll (`docs/TALL.md`)
+The whole level (32 rows) lives in `BIG`; the game logic (physics, enemies) works on `MAP`, a 12-row window starting at `p_cr` that follows the camera
+with 2 rows of hysteresis (no redraw: MAP <- BIG, rebased y). The **picture** is drawn from `BIG`: master and the 3 views are **vertical rings of 192
+lines** (level row k -> slot k mod 12), the camera Y (`p_camy`) moves one pixel at a time and the line interrupt shows ring line `camY mod 192`
+(a second event restarts the ring at the seam; lines 0-1 are mirrored at 192-193). Only the entering tile row is drawn/copied, nothing is moved.
+Key files: `vscroll.asm`, `tall.asm`, `ring.asm` (`tf_t`), `irq.asm`, `swengine.asm` (hooks, seam-splitting `sx_do`/`sd_cmd`).
 
 ### 5.4 HUD
-Screen = 8 lines HUD (1UP/HI/2UP) + 176 game lines (11 tile rows) + 8 lines HUD (LIFE/AMMO/KEY). Strips are drawn with a redefined font into the master and copied once into the three views. Scores are 3-byte BCD (coin 10, gem 50, key 100, kill 50, win 1000), 3 lives per level, game over at 0.
+Screen = 8 lines HUD (1UP/HI/2UP) + 176 game lines (11 tile rows) + 8 lines HUD (LIFE/AMMO/KEY). The two strips live in page 0 lines 196-211 and are drawn once
+(only changed glyphs are redrawn); the interrupt shows them with R#23 = 196 / 20. Scores are 3-byte BCD (coin 10, gem 50, key 100, kill 50, win 1000), 3 lives per level.
 
 ### 5.5 Physics / level-design numbers
 Max jump 29 px; head-bump against ceilings; keys at platform y+1; ladders; one-way platforms. The level checker (`swreach.asm`, `tools/make_levels.py`) models these rules; the campaign levels are verified with it.
 
 ### 5.6 Line interrupt for a fixed HUD (`irq.asm`)
-R#26/R#27 scroll the whole screen, so the HUD used to be re-copied every frame rotated by the camera (~20% of the frame). Now an **IM 2** ISR runs twice per frame (R#19 = 6 -> scroll = camera for the game area; R#19 = 183 -> scroll = 0 for the bottom HUD). Only the line interrupt is enabled (IE0 off, vblank is still polled via S#0).
+R#26/R#27/R#23 scroll the whole screen, so the HUD used to be re-copied every frame. Now an **IM 2** ISR runs four times per frame (`isr_ev` table: line 8 = game scroll X/Y + page R#2; seam restart; line 184 = bottom HUD; line 191 = top HUD of the next frame). **The line compare of R#19 is against (display line + R#23)**, so every event programs R#19 = its line + the R#23 it just wrote. Only the line interrupt is enabled (IE0 off, vblank is still polled via S#0).
 Rules that make it safe - **do not break them**:
 1. Every pair of bytes written to port `0x99` in normal code is wrapped in `di` ... `call vei` (`vei` re-enables interrupts only if `irq_on`). Use the existing primitives (`wrreg`, `vdp_cmd`, `vram_w`, ...).
 2. `vdp_wait` sets R#15 = 2 once and the ISR restores R#15 from the variable `vdp_r15` after reading S#1.

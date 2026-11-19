@@ -1,6 +1,9 @@
 ; swengine.asm - motore degli sprite software (vedi swspr.asm): vive nel segmento 3 (finestra A000)
 ; mostra la pagina sw_S con la sua camera
 sw_show_i:
+        ld a,(irq_on)
+        or a
+        jr nz,ss_h              ; livelli alti: la pagina la cambia la ISR alla riga 8 (R#2 nell'evento 0)
         ld a,(sw_S)
         add a,a
         add a,a
@@ -10,7 +13,7 @@ sw_show_i:
         or 0x1F
         ld e,2
         call wrreg
-        ld a,(sw_S)
+ss_h:   ld a,(sw_S)
         add a,a
         ld e,a
         ld d,0
@@ -23,24 +26,13 @@ sw_show_i:
         ld a,(irq_on)
         or a
         jp z,ring_setregs
-        call irq_regs           ; HUD fermo: la ISR applica lo scroll alla riga alta
-        di
-        ld a,c
-        ld (isr_c27),a
-        ld a,b
-        ld (isr_c26),a
-        ld a,(isr_st)
-        or a
-        jp z,vei                ; (la prossima IRQ e' quella alta: la applichera' lei)
-        ld a,c                  ; le righe di gioco sono gia' in corso (ritardo): scroll subito
-        ld e,27
-        call wrreg
-        ld a,(isr_c26)
-        ld e,26
-        jp wrreg
+        jp sw_show_t            ; livelli alti: eventi della interruzione di linea (vscroll.asm)
 
 ; ------------------------------------------------------------------------- riempimento (inizio prova, rinascita)
 sw_fill_i:                        ; HL = camera
+        push hl
+        call vs_fill_kt         ; livelli alti: mappatura caselle dell'anello verticale
+        pop hl
         ld (p_cam),hl
         inc hl
         res 0,l
@@ -110,6 +102,7 @@ sf_cp:  ld hl,P                 ; HMMM master (0,768) -> pagina sx_pg, 256x192
         cp 3
         jr nz,sf_cp
         call hud_fill_all_i     ; HUD dei livelli alti nelle tre viste
+        call vs_fill_set
         ld hl,(p_cam)
         ld (sw_cam),hl
         ld (sw_cam+2),hl
@@ -141,11 +134,14 @@ su2:    ld (sw_E),a
         ld (r_lo),hl
         ld a,3
         ld (bc_pg),a
+        call vm_rows_master     ; livelli alti: righe entranti nel master
         ld hl,(p_cam)
         call ring_strips_to
         ld hl,(r_lo)
         ld (sw_lo+6),hl
+        call vm_rows_view       ; livelli alti: righe entranti nella vista D
         call sw_view_strip      ; vista D: le stesse colonne, copiate dal master
+        call vs_mirror_d        ; livelli alti: copia della cucitura dell'anello
         call hud_frame_i        ; HUD dei livelli alti (hud.asm)
         call vdp_wait           ; (le strisce di D devono essere finite prima di disegnarci)
         call sw_objs            ; lista degli oggetti: nemici, eroe
@@ -168,7 +164,7 @@ suo_l:  call sw_erase           ; vista E: via lo sprite vecchio (il VDP lavora 
         ld (hl),e
         inc hl
         ld (hl),d
-        ret
+        jp vs_store_cy
 
 ; lista oggetti SWO (SWN x 4 byte: frame, x (2), y; frame 0xFF = assente): 0-7 nemici, 8 giocatore 2, 9 giocatore 1.
 ; Si disegnano nell'ordine: gli ultimi stanno sopra.
@@ -377,7 +373,40 @@ sw_cp:  ld a,(sx_n)
         ld a,(sx_n2)
         jr sx_do
 sx_one: ld a,b
-sx_do:  ld (sx_t),a
+sx_do:  ld (sx_t),a             ; a cavallo della cucitura verticale dell'anello (192 righe): due comandi
+        ld a,(sx_y)
+        ld c,a
+        ld a,(sx_h)
+        add a,c
+        jr c,sxy_s
+        cp 193
+        jr c,sx_d1
+sxy_s:  ld a,(sx_y)
+        ld c,a
+        ld a,192
+        sub c
+        ld b,a                  ; B = righe prima della cucitura
+        ld a,(sx_h)
+        sub b
+        ld (vm_t3),a            ; righe dopo la cucitura
+        ld a,(sx_h)
+        push af
+        ld a,c
+        push af
+        ld a,b
+        ld (sx_h),a
+        call sx_d1
+        xor a
+        ld (sx_y),a
+        ld a,(vm_t3)
+        ld (sx_h),a
+        call sx_d1
+        pop af
+        ld (sx_y),a
+        pop af
+        ld (sx_h),a
+        ret
+sx_d1:
         ld hl,P
         ld a,(sx_x)
         ld (hl),a
@@ -480,13 +509,20 @@ sw_draw:
         ld b,(hl)               ; BC = x del mondo
         inc hl
         ld a,(hl)               ; y (nella finestra)
-        ld hl,p_vmax
+        ld hl,p_tall
+        bit 0,(hl)
+        jr z,sdh_l
+        call sd_vt              ; livelli alti: visibile? y dell'anello in sw_ry / sw_wy
+        ret c
+        jr sdh_xy
+sdh_l:  ld hl,p_vmax
         cp (hl)
         ret nc                  ; fuori schermo (sopra/sotto)
         ld (sw_wy),a
         ld hl,p_voff
         add a,(hl)
         ld (sw_ry),a            ; y nella vista
+sdh_xy:
         ld h,b
         ld l,c
         ld de,(p_cam)
@@ -518,6 +554,8 @@ sw_draw:
         cp 241
         jr nc,sdh_slow          ; a cavallo della cucitura
         ld a,(sw_ry)
+        cp 177
+        jr nc,sdh_slow          ; a cavallo della cucitura verticale dell'anello
         and 127
         cp 113
         jr nc,sdh_slow          ; a cavallo del confine di 16 KB
@@ -627,8 +665,7 @@ sds_n:  ld c,a
         ld (hl),a
         inc hl
         ld (hl),0x98            ; LMMM + TIMP
-        ld hl,P
-        call vdp_cmd
+        call sd_cmd
         pop bc
         ld a,c
         cp 16
@@ -670,6 +707,69 @@ sds_n:  ld c,a
         ld (hl),a
         inc hl
         ld (hl),0x98
+        jp sd_cmd
+
+; livelli alti: A = y (finestra) -> CF = 1 se lo sprite non e' interamente visibile; altrimenti sw_ry = sw_wy = y nell'anello (0..191)
+sd_vt:  ld e,a
+        ld d,0
+        ld a,(p_cr)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,de               ; HL = y di livello
+        push hl
+        ld de,(p_camy)
+        or a
+        sbc hl,de               ; y - camera
+        jr c,sdv_p
+        ld a,h
+        or a
+        jr nz,sdv_p
+        ld a,l
+        cp 161
+        jr nc,sdv_p
+        pop hl
+        ld de,192
+sdv_m:  or a
+        sbc hl,de
+        jr nc,sdv_m
+        add hl,de
+        ld a,l                  ; y mod 192
+        ld (sw_wy),a
+        ld (sw_ry),a
+        or a                    ; CF = 0
+        ret
+sdv_p:  pop hl
+        scf
+        ret
+
+; copia LMMM con la tabella P (DY in P+6, NY in P+10): se sfora la cucitura verticale (192 righe) in due comandi
+sd_cmd: ld hl,P
+        ld a,(P+6)
+        cp 177
+        jp c,vdp_cmd
+        ld b,a
+        ld a,192
+        sub b
+        ld c,a                  ; righe prima della cucitura
+        ld a,(P+10)
+        sub c
+        ld (vm_t3),a            ; righe dopo
+        ld a,c
+        ld (P+10),a
+        push bc
+        call vdp_cmd
+        pop bc
+        ld a,(P+2)              ; la sorgente avanza di C righe
+        add a,c
+        ld (P+2),a
+        xor a
+        ld (P+6),a
+        ld a,(vm_t3)
+        ld (P+10),a
         ld hl,P
         jp vdp_cmd
 
@@ -703,6 +803,9 @@ sw_jphl:
 
 ; una cella della mappa e' cambiata: master e le tre viste
 sw_cell_i:
+        ld a,(p_tall)
+        or a
+        jp nz,sw_cell_t         ; anello verticale (vscroll.asm)
         ld a,(p_vr1)            ; le righe sotto l'area di gioco (HUD) non si disegnano
         ld hl,bo_row
         cp (hl)

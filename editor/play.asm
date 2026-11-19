@@ -199,6 +199,7 @@ pi_up:  push hl
         call snd_init           ; SCC: onde, musica
         call map_save           ; la mappa originale resta in VRAM: la prova la modifica (monete, nemici)
         call ent_spawn
+        call tall_spawn         ; livelli alti: i nemici della finestra (lista ENL)
         call ent_vram
         ld a,(p_ring)
         or a

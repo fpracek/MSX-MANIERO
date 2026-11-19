@@ -16,14 +16,14 @@ ENPAT   equ 132                 ; primo numero di pattern degli sprite nemici (V
 
 ; copia la mappa in VRAM (pagina 2, 0x16000: la pagina 3 e' il master degli sprite software) e la ripristina
 map_save:
-        ld a,5                  ; 0x16000: righe 192.. della pagina 2 (libere)
+        ld a,3                  ; 0xE800: pagina 1, righe 208-219 (libere: le righe 192-207 hanno l'HUD dei livelli alti)
         di
         out (0x99),a
         ld a,0x8E
         out (0x99),a
         xor a
         out (0x99),a
-        ld a,0x60
+        ld a,0x68
         out (0x99),a
         call vei
         ld hl,MAP
@@ -36,14 +36,14 @@ ms_l:   push bc
         ret
 
 map_load:
-        ld a,5
+        ld a,3
         di
         out (0x99),a
         ld a,0x8E
         out (0x99),a
         xor a
         out (0x99),a
-        ld a,0x20
+        ld a,0x28
         out (0x99),a
         call vei
         ld hl,MAP
@@ -65,9 +65,10 @@ ent_spawn:
         xor a
         ld (p_ne),a
         ld (p_kills),a
-ent_spawn_scan:                 ; (anche da tall.asm: nemici delle righe nuove)
+ent_spawn_scan:
         ld hl,MAP
         ld bc,MAPW*MAPH
+ent_spawn_rng:                  ; (da tall.asm: HL = inizio, BC = quante celle di MAP si scorrono)
 es_l:   ld a,(hl)
         ld d,1
         cp T_GOBLIN

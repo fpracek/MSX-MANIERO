@@ -255,6 +255,9 @@ blit_one:
 
 ; una cella e' cambiata (raccolta): aggiorna la pagina visibile e, se serve, quella nascosta
 cell_changed:
+        ld a,(p_tall)
+        or a
+        call nz,tall_wt         ; livelli alti: BIG segue la finestra (e' la sorgente del disegno)
         ld a,(p_ring)
         or a
         jp nz,ring_cell

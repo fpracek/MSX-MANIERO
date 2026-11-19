@@ -79,7 +79,31 @@ isr_l1  equ PXV+0x96            ; R#19 per la riga alta
 isr_l2  equ PXV+0x97            ; R#19 per la riga bassa
 isr_r1  equ PXV+0x98            ; RG1SAV originale
 vdp_r15 equ PXV+0x9A            ; valore di R#15 (selezione del registro di stato) che la ISR deve ripristinare
+h_more  equ PXV+0x8D            ; 1 = restano cifre da ridisegnare (una per fotogramma)
+h_one   equ PXV+0x8E            ; 1 = aggiornamento parziale: una cifra per chiamata
+h_b2    equ PXV+0x9E            ; 2 byte: un carattere + 0 (hud_str)
+h_sh1   equ 0xC74E              ; ombre dei tre numeri dell'HUD (6 byte ciascuna): cifre gia' disegnate
+h_sh2   equ 0xC754
+h_sh3   equ 0xC75A
+isr_s27 equ PXV+0x9D            ; R#27 dell'evento in corso
+isr_s26 equ PXV+0x9C            ; R#26 dell'evento in corso
+isr_v   equ PXV+0x9B            ; R#23 attuale (la riga di confronto di R#19 dipende dallo scroll verticale)
 isr_vb  equ PXV+0x99            ; bit7 = la ISR ha consumato il flag di vblank (sw_vwait lo deve considerare visto)
+; scroll verticale continuo dei livelli alti (vscroll.asm): anelli di 192 righe (12 righe di tile) in master e viste.
+; Blocco di variabili libero 0xC6D0-0xC71F.
+vs_cy   equ 0xC6D0              ; 3 word: camera Y (px del livello) di ogni vista (0..2)
+vs_kt   equ 0xC6D6              ; 4 byte: riga di livello in cima alle 12 righe valide di ogni pagina (0..2 viste, 3 master)
+p_camy  equ 0xC6DA              ; 2 byte: camera Y del master
+r_kt    equ 0xC6DC              ; riga di livello della 'cima' dell'anello usata per il disegno
+r_km    equ 0xC6DD              ; r_kt mod 12
+vm_t0   equ 0xC6DE              ; scratch
+vm_t1   equ 0xC6DF
+vm_t2   equ 0xC6E0
+vm_t3   equ 0xC6E1
+vm_lo0  equ 0xC6E2              ; 2 byte
+vm_nlo  equ 0xC6E4              ; 2 byte
+vm_dy   equ 0xC6E6              ; 2 byte
+isr_ev  equ 0xC6E8              ; 4 eventi x 5 byte (riga-1, R#23, R#26, R#27, R#2); riga = 0xFF: evento disattivato
 sw_wy   equ PXV+0x89            ; y dell'oggetto nella finestra (la y nella vista e' sw_ry = sw_wy + p_voff)
 sw_t    equ PXV+0x3B            ; 2 byte
 sw_j    equ PXV+0x3E            ; oggetto corrente
@@ -173,6 +197,10 @@ tall_decode: ld bc,tall_decode_i
            jr sw_tr
 hud_item:  ld bc,hud_item_i             ; A = tile raccolto
            jp seg3_tr
+tall_spawn: ld bc,tall_spawn_all
+           jr sw_tr
+tall_wt:   ld bc,tall_wt_i
+           jr sw_tr
 irq_start: ld bc,irq_start_i
            jr sw_tr
 irq_stop:  ld bc,irq_stop_i

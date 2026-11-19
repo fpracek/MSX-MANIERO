@@ -5,37 +5,46 @@ con scorrimento verticale; il repository pubblicato e' una versione piu' vecchia
 sono quelli della ROM: `assets/maniero/rom/` (mappe estratte), `tools/import_rom_levels.py` (griglia 32x32 di celle 16x16),
 `tools/make_tall.py` (blob + anteprime), campagna di 4 livelli (stage 1-4 della ROM; il 2 usa la mappa del 1 con altri nemici).
 
-## Finestra verticale (`editor/tall.asm`, segmento 3)
-- Il livello intero sta in RAM (`BIG`, 0xD800: 32 righe x 64 colonne); il motore lavora su `MAP`, una **finestra di 12 righe**
-  (11 visibili) copiata da BIG a partire dalla riga `p_cr`. Fisica, collisioni, nemici, camera orizzontale non cambiano.
-- Quando un eroe sale sopra y=80 (o scende oltre 144) la finestra scorre di 4 righe (`WSTEP`, `WUP` in tall.asm: l'eroe resta nella meta' bassa dello schermo): `win_save` (MAP -> BIG: le monete
-  prese restano prese; i marcatori dei nemici restano in BIG), `win_load`, ribasamento delle y (eroi, checkpoint, nemici nelle
-  righe in comune), nemici delle righe nuove creati da BIG, ridisegno completo (`sw_fill`). Lo scorrimento e' "a scatti"
-  (non fluido come nel V9990): costo di qualche fotogramma.
-- **Due giocatori**: la finestra scorre solo se entrambi restano visibili; se uno sta salendo e l'altro e' troppo lontano, il
-  primo e' bloccato al bordo alto (stessa regola della camera orizzontale). Chi cade oltre il bordo basso muore come al solito.
+## Scorrimento verticale continuo (`editor/vscroll.asm`, `tall.asm`, `irq.asm`, segmento 3)
+Il livello intero (32 righe) sta in RAM (`BIG`, 0xD800: 32 righe x 64 colonne). Master (pagina 3) e viste (pagine 0-2) sono
+**anelli verticali di 192 righe** (12 righe di tile): la riga di livello `k` sta nella casella `k mod 12`, cioe' alle righe di pixel
+`(k mod 12)*16` della pagina. La camera Y (`p_camy`, px del livello, 0..336) segue l'eroe un pixel alla volta (zona morta 8 px,
+passo 1..6, 2 giocatori: punto medio, nessuno sopra il bordo alto); la vista mostrata parte dalla riga `camY mod 192` dell'anello.
+- **Niente si sposta**: quando la camera attraversa una riga di tile si disegna solo la riga nuova nel master, leggendola da BIG
+  (`tf_t` in ring.asm, tile `marcatori` esclusi) e la si copia nelle viste (HMMM 256x16, `vm_rows_master` / `vm_rows_view`); le
+  colonne entranti sono quelle di sempre (`ring_strips_to`), ora su tutte le 12 caselle. `sw_fill_i` (partenza, rinascita) ridisegna tutto.
+- **Cucitura dell'anello**: quando la parte alta del gioco sta oltre la riga 16 dell'anello, la interruzione di linea ha un
+  secondo evento che alla riga `W = 200 - v` riporta R#23 a 0 (l'anello riparte dall'inizio). Le righe 0-1 di ogni vista sono
+  copiate nelle righe 192-193 (`vs_mirror`), cosi' un ritorno a capo in ritardo di qualche pixel non si vede. Gli sprite (e le copie
+  HMMM/LMMM) che attraversano la cucitura si dividono in due comandi (`sx_do`, `sd_cmd`); la y dello sprite e' `y di livello mod 192`.
+- **HUD** (`hud.asm`): la fascia alta (256x8) sta solo nella pagina 0, righe 204-211; la fascia bassa nella pagina 0, righe 196-203, e
+  copiata nelle pagine 1 e 2 (`hud_sync`) solo quando cambia. Si disegnano una volta sola; la ISR le mostra con R#23 = 204 (righe 0-7,
+  pagina 0) e R#23 = 12 (righe 184-191, la pagina mostrata), mentre il gioco e' alle righe 8-183. Aggiornamento parziale: una cifra
+  per fotogramma (`h_one`/`h_more`), ombre dei numeri, filetti blu solo sulla fascia ridisegnata.
+- **Interruzione di linea** (`irq.asm`, IM 2): quattro eventi per fotogramma, ognuno con record `[riga-1, R#23, R#26, R#27, R#2]`
+  (`isr_ev`): 0 = riga 8, gioco (scroll X e Y della camera, **R#2 = pagina mostrata**: sw_show non scrive piu' R#2); 1 = cucitura
+  (opzionale, nessuna sincronizzazione); 2 = riga 184, HUD basso (scroll 0); 3 = riga 191, prepara l'HUD alto del fotogramma dopo (R#23, pagina 0).
+  Gli eventi 0, 2 e 3 aspettano il ritorno orizzontale (HR, S#2) prima di scrivere; ordine di scrittura R#2/R#23 poi scroll (LTOP = 5, LBOT = 180
+  tarati in openMSX: qualche pixel di scarto sulla riga di confine resta). **Il confronto di
+  R#19 e' con (riga a video + R#23)**: ogni evento programma R#19 = riga + R#23 appena scritto (`isr_v`). Verificato solo in openMSX.
+- **Finestra logica MAP** (fisica e nemici, 12 righe a partire da `p_cr`): segue la camera con isteresi di 2 righe (`cy_window`,
+  `win_shift_i`): niente ridisegno, solo MAP <- BIG, y ribasate (eroi, checkpoint, nemici) e nemici delle righe nuove. I nemici di BIG
+  sono una lista (`ENL`, estratta all'inizio da `tall_markers`): ricompaiono, alla posizione di partenza, quando la loro riga entra.
+  BIG segue MAP (`tall_wt_i`, da `cell_changed`): monete prese restano prese.
+- **Due giocatori**: la camera sta fra i due; nessuno puo' salire sopra il bordo alto (muro invisibile, `cy_ceil`) e la camera non
+  scende sotto chi sta in basso piu' di 160 px.
 - Il blob del livello ha `h = 32` (intestazione) e la mappa RLE di 64x32 tile; `blob_decode` lo manda in BIG (`p_tall = 1`).
   Se il livello contiene una chiave l'uscita funziona solo a chiave raccolta (`p_needk`).
 - Solo V9958 (sprite software). Sul V9938 il menu campagna avvisa che serve un MSX2+.
+- VRAM: pagine 0-2 righe 0-191 anello + 192-193 cucitura; pagina 0 righe 196-211 HUD (fascia bassa copiata nelle pagine 1-2); salvataggio MAP dell'editor a 0xE800
+  (pagina 1 righe 208-219); tileset e area di lavoro come prima nelle righe libere.
 
-## HUD "da sala giochi" (`editor/hud.asm`, segmento 3)
-- Schermo da 192 righe: **8 righe di HUD in alto**, 176 di gioco (11 righe di tile) e 8 di HUD in basso (come Il Maniero, fuori
-  dall'area di gioco): `1UP 000000 HI 000500 2UP 000000` / `LIFE ♥♥♥ AMMO □□□□□ KEY ⚷00`.
-- Le fasce (256x8) si disegnano con il font ridefinito (`tools/gen_hudfont.py`) nel master (pagina 3 righe 176-191) e si copiano
-  UNA VOLTA nelle tre viste (righe 0-7 e 184-191; gioco nelle righe 8-183: `p_voff`, `p_vh`, `p_vmax`, `p_vr1`, `view_geo_i`).
-- **HUD fermo con l'interruzione di linea** (`editor/irq.asm`): lo scorrimento hardware R#26/R#27 vale per tutto lo schermo; la
-  ISR (IM 2, vettori a 0xEC00, gestore a 0xEDED, solo IRQ di linea, IE0 spento: il vblank resta a polling) porta lo scroll a 0
-  alla riga 8 -> camera, alla riga 184 -> 0 (R#19 = 6 / 183: la ISR parte sul filetto blu, dove lo scroll cambia senza che si veda). Prima le fasce si ricopiavano ruotate della camera a ogni fotogramma
-  (2 KB di HMMM, ~20% del tempo durante lo scorrimento). Misura (`t_frames.tcl`, 8 s di corsa): 307 -> 371 fotogrammi.
-  Atomicita' sulla porta 0x99: ogni coppia di byte del codice normale sta fra `di` e `call vei` (`vei` riabilita le IRQ solo se
-  `irq_on`); `vdp_wait` imposta R#15=2 una volta sola e tiene le IRQ attive durante l'attesa: la ISR (che legge S#1) ripristina R#15 da `vdp_r15`. I frame compilati degli sprite hanno centinaia di coppie non protette:
-  la ISR guarda il PC interrotto (`sw_inframe`, opcode ld a,d / adc a,0 / ld d,a / out dopo ld d,a), se e' fra i due out legge S#0
-  per azzerare il latch (ricorda il flag di vblank in `isr_vb`, che `sw_vwait` considera visto) e alla fine rimanda E.
-  Attiva solo nei livelli alti (`irq_start` in `play_init`, `irq_stop` in `play_end`). Su hardware vero serve il vettore IM 2
-  letto dal bus (0xFF o qualunque valore: la tabella di 257 byte e' tutta 0xED).
+## HUD "da sala giochi"
+- Schermo da 192 righe: 8 righe di HUD in alto, 176 di gioco (11 righe di tile) e 8 di HUD in basso (fuori dall'area di gioco):
+  `1UP 000000 HI 000500 2UP 000000` / `LIFE ♥♥♥ AMMO □□□□□ KEY ⚷00`. Font ridefinito (`tools/gen_hudfont.py`, nel segmento 14).
 - Punteggi (BCD): moneta 10, gemma 50, chiave 100, nemico schiacciato 50, livello 1000; il cuore da' una vita (max 5). Tre vite
-  per livello; a zero vite game over (menu, punteggi azzerati). HI resta per tutta la sessione.
-- Munizioni: caselle vuote (le armi non sono ancora implementate).
+  per livello; a zero vite game over (menu, punteggi azzerati). HI resta per tutta la sessione. Munizioni: caselle vuote.
+- Aggiornamento parziale: solo i glifi cambiati (`hud_upd_i`).
 
 ## Memoria
 La pagina 1 della ROM era piena: il modulo di rete (888 byte, `netpub.asm`) e' ora nel segmento 9 e si copia in RAM all'avvio;

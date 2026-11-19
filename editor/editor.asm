@@ -1119,6 +1119,7 @@ tile_names_end:
         include "tall.asm"
         include "hud.asm"
         include "irq.asm"
+        include "vscroll.asm"
         include "swtab.inc"
 swh_end:
         ent
@@ -1139,6 +1140,10 @@ netrt_rom:                                              ; segmento 9 (i tile 192
         ds 0x2000-(swfr12_end-0x8000),0xFF
         include "swfr13.inc"                    ; segmento 13
         ds 0x2000-(swfr13_end-0x8000),0xFF
-        ds 0x20000-0x1C000,0xFF
+        disp 0x8000
+        include "hudfont.inc"                   ; segmento 14: font dell'HUD (finestra 8000)
+        ent
+        ds 0x2000-(hudfont_end-0x8000),0xFF
+        ds 0x2000,0xFF                          ; segmento 15 (libero)
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)
         ds 0x40000-0x20000-128,0xFF

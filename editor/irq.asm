@@ -10,8 +10,8 @@
 RG0SAV  equ 0xF3DF
 ISRADR  equ 0xEDED              ; indirizzo del gestore = valore di ogni byte della tabella (0xED) x2
 ISRTAB  equ 0xEC00              ; 257 byte di vettori: I = 0xEC
-LTOP    equ 6                   ; R#19: la ISR parte all'inizio della riga 7 (il filetto blu: lo scroll cambia li', invisibile)
-LBOT    equ 183                 ; IRQ all'inizio della riga 184 (inizio HUD basso)
+LTOP    equ 5                   ; R#19: la ISR parte all'inizio della riga 7 (ultima riga dell'HUD alto): il gioco comincia alla riga 8
+LBOT    equ 180                 ; la ISR parte nell'ultima riga di gioco (183): l'HUD basso comincia alla riga 184
 
 irq_start_i:
         di
@@ -27,15 +27,58 @@ irq_start_i:
         xor a
         ld (isr_st),a
         ld (vdp_r15),a
-        ld (isr_c26),a
-        ld (isr_c27),a
         ld (sw_inframe),a
-        ld a,LTOP
-        ld (isr_l1),a
-        ld a,LBOT
-        ld (isr_l2),a
-        ld a,LTOP
+        ld hl,isr_ev            ; evento 0 (riga alta): lo riempie sw_show; evento 1 (ritorno a capo dell'anello): spento; evento 2: HUD basso
+        ld (hl),LTOP            ; [riga d'ingresso - 1, R#23, R#26, R#27, R#2]
+        inc hl
+        ld (hl),248
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0x1F
+        inc hl
+        ld (hl),0xFF            ; evento 1 spento
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0x1F
+        inc hl
+        ld (hl),LBOT            ; evento 2: HUD basso (righe 204-211 della pagina 0)
+        inc hl
+        ld (hl),196-184         ; la fascia bassa sta in ogni pagina, righe 196-203
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0x1F
+        inc hl
+        ld (hl),189             ; evento 3: HUD alto del fotogramma dopo (righe 196-203)
+        inc hl
+        ld (hl),204             ; fascia alta: pagina 0, righe 204-211
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0x1F
+        ld a,LTOP+204           ; R#19 = riga + R#23 (204)
         ld e,19
+        call wrreg
+        ld a,204                ; HUD alto: righe 204-211 della pagina 0
+        ld e,23
+        call wrreg
+        xor a
+        ld e,26
+        call wrreg
+        xor a
+        ld e,27
         call wrreg
         ld a,(RG1SAV)           ; IE0 spento: il vblank non genera interrupt (resta il polling di S#0)
         ld (isr_r1),a
@@ -68,6 +111,15 @@ irq_stop_i:
         ld a,(isr_r1)
         ld (RG1SAV),a
         ld e,1
+        call wrreg
+        xor a                   ; posizione verticale e scroll a zero per i menu
+        ld e,23
+        call wrreg
+        xor a
+        ld e,26
+        call wrreg
+        xor a
+        ld e,27
         call wrreg
         ld a,1                  ; azzera il flag FH ancora pendente (S#1)
         out (0x99),a
@@ -102,15 +154,18 @@ irq_regs:
         ret
 
 ; ---- il gestore: copiato in RAM a ISRADR (solo salti relativi e indirizzi assoluti)
-; Percorso veloce (codice normale: le coppie sulla 0x99 sono protette da DI): scroll subito, poi si azzera il flag FH.
-; Dentro un frame compilato (sw_inframe) si controlla prima se il PC e' fra i due out di una coppia.
+; Quattro eventi per fotogramma (tabella isr_ev: R#19, R#23, R#26, R#27 per evento): 0 = riga 8, inizio del gioco (scroll verticale e
+; orizzontale della camera); 1 = ritorno a capo dell'anello verticale (opzionale, R#19 = 0xFF se spento); 2 = riga 184, HUD basso
+; (scroll 0, R#23 = 16); 3 = riga 191, prepara l'HUD alto del fotogramma dopo (R#23 = 192). L'HUD sta nelle righe 192-207 di ogni vista.
+; Percorso veloce (codice normale: le coppie sulla 0x99 sono protette da DI). Dentro un frame compilato (sw_inframe) si controlla
+; prima se il PC e' fra i due out di una coppia.
 isr_rom:
         push af
+        push hl
         ld a,(sw_inframe)
         or a
         jr z,isr_g
-isr_f:  push hl                 ; dentro un frame compilato: il PC interrotto e' a SP+4 (HL, AF, ritorno)
-        ld hl,4
+        ld hl,4                 ; PC interrotto: SP+4 (HL, AF, ritorno)
         add hl,sp
         ld a,(hl)
         inc hl
@@ -124,11 +179,11 @@ isr_f:  push hl                 ; dentro un frame compilato: il PC interrotto e'
         cp 0x57
         jr z,isr_m
         cp 0xD3                 ; out (0x99),a preceduto da ld d,a: e' il secondo
-        jr nz,isr_n
+        jr nz,isr_g
         dec hl
         ld a,(hl)
         cp 0x57
-        jr nz,isr_n
+        jr nz,isr_g
 isr_m:  ld a,1
         ld (isr_mp),a
         in a,(0x99)             ; il primo byte e' in sospeso: leggere lo stato azzera il latch (ma consuma il flag di vblank: lo si ricorda)
@@ -136,40 +191,103 @@ isr_m:  ld a,1
         ld hl,isr_vb
         or (hl)
         ld (hl),a
-isr_n:  pop hl
-isr_g:  ld a,(isr_st)
+isr_g:  push bc
+        push de
+        ld a,(isr_st)
+        ld l,a
+        add a,a
+        add a,a
+        add a,l                 ; * 5 byte per evento
+        add a,isr_ev & 255
+        ld l,a
+        ld h,isr_ev >> 8
+        inc hl
+        ld b,(hl)               ; R#23: posizione verticale
+        inc hl
+        ld a,(hl)               ; R#26 / R#27: scroll orizzontale
+        ld (isr_s26),a
+        inc hl
+        ld a,(hl)
+        ld (isr_s27),a
+        inc hl
+        ld e,(hl)               ; R#2: pagina mostrata
+        ld a,b
+        ld (isr_v),a            ; la riga di confronto di R#19 e' (riga a video + R#23): serve per l'evento dopo
+        ld c,0x99
+        ld d,0x97
+        ld h,0x82
+        ld a,(isr_st)
+        cp 1
+        jr z,isr_o              ; il ritorno a capo dell'anello non si sincronizza (lo copre lo specchio)
+        ld l,a
+        ld a,2                  ; S#2: si aspetta l'inizio del ritorno orizzontale (HR): i registri cambiano fra una riga e l'altra
+        out (0x99),a
+        ld a,0x8F
+        out (0x99),a
+isr_w1: in a,(0x99)
+        and 0x20
+        jr nz,isr_w1
+isr_w2: in a,(0x99)
+        and 0x20
+        jr z,isr_w2
+        ld a,l
         or a
-        jr nz,isr_b
-        ld a,(isr_c27)          ; riga alta raggiunta: scroll della camera
-        out (0x99),a
-        ld a,0x9B
-        out (0x99),a
-        ld a,(isr_c26)
+        jr nz,isr_m1
+        out (c),e               ; evento 0: R#2 (pagina mostrata) e R#23 per primi (cambiano la riga), poi lo scroll orizzontale
+        out (c),h
+        out (c),b
+        out (c),d
+        jr isr_sc
+isr_m1: cp 2
+        jr nz,isr_m3
+        out (c),b               ; evento 2 (HUD basso): R#23 e scroll 0
+        out (c),d
+isr_sc: ld a,(isr_s26)
         out (0x99),a
         ld a,0x9A
         out (0x99),a
-        ld a,(isr_l2)
+        ld a,(isr_s27)
         out (0x99),a
-        ld a,0x93
+        ld a,0x9B
         out (0x99),a
+        jr isr_n2
+isr_m3: out (c),b               ; evento 3: R#23 e pagina 0 (fascia alta)
+        out (c),d
+        out (c),e
+        out (c),h
+        jr isr_n2
+isr_o:  out (c),b               ; evento 1 (cucitura): solo R#23
+        out (c),d
+isr_n2:
+        ld a,(isr_st)           ; evento successivo: 0 -> 1 (se attivo, altrimenti 2), 1 -> 2, 2 -> 3, 3 -> 0
+        or a
+        jr nz,isr_a1
+        ld a,(isr_ev+5)
+        inc a                   ; 0xFF -> 0: l'evento 1 e' spento
         ld a,1
-        ld (isr_st),a
-        jr isr_c
-isr_b:  xor a                   ; riga bassa raggiunta: scroll 0 (HUD fermo)
-        out (0x99),a
-        ld a,0x9B
-        out (0x99),a
-        xor a
-        out (0x99),a
-        ld a,0x9A
-        out (0x99),a
-        ld a,(isr_l1)
+        jr nz,isr_s
+        inc a
+        jr isr_s
+isr_a1: cp 3
+        jr z,isr_a0
+        inc a
+        jr isr_s
+isr_a0: xor a
+isr_s:  ld (isr_st),a
+        ld l,a
+        add a,a
+        add a,a
+        add a,l                 ; * 5
+        add a,isr_ev & 255
+        ld l,a
+        ld h,isr_ev >> 8
+        ld a,(hl)               ; riga (a video - 1) dell'evento successivo: R#19 = riga + R#23 attuale
+        ld hl,isr_v
+        add a,(hl)
         out (0x99),a
         ld a,0x93
         out (0x99),a
-        xor a
-        ld (isr_st),a
-isr_c:  ld a,1                  ; S#1: azzera il flag FH (spegne la richiesta); poi R#15 torna al valore del codice interrotto
+        ld a,1                  ; S#1: azzera il flag FH (spegne la richiesta); poi R#15 torna al valore del codice interrotto
         out (0x99),a
         ld a,0x8F
         out (0x99),a
@@ -178,6 +296,8 @@ isr_c:  ld a,1                  ; S#1: azzera il flag FH (spegne la richiesta); 
         out (0x99),a
         ld a,0x8F
         out (0x99),a
+        pop de
+        pop bc
         ld a,(isr_mp)
         or a
         jr z,isr_e
@@ -185,7 +305,8 @@ isr_c:  ld a,1                  ; S#1: azzera il flag FH (spegne la richiesta); 
         ld (isr_mp),a
         ld a,e                  ; coppia interrotta: si rimanda il primo byte (E: lo stesso gia' inviato)
         out (0x99),a
-isr_e:  pop af
+isr_e:  pop hl
+        pop af
         ei
         reti
 isr_end:

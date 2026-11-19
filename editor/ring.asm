@@ -14,6 +14,9 @@ r_c     equ FBUF+0xCD           ; colonna di tile corrente
 r_r0    equ FBUF+0xCE           ; righe da disegnare r0..r1
 r_r1    equ FBUF+0xCF
 r_z     equ FBUF+0xD0           ; 2 byte: fine della striscia intera (r_e e' la fine del segmento corrente)
+r_tf    equ FBUF+0xD2           ; livelli alti (tf_t): 1 = r_tk/r_tp validi per la casella precedente della colonna
+r_tk    equ FBUF+0xD3           ; riga di livello della casella corrente
+r_tp    equ FBUF+0xD4           ; 2 byte: puntatore in BIG della casella corrente
 hudbuf  equ FBUF+0xE0           ; 32 byte: pattern di due cifre
 H_ICON  equ 180                 ; numeri di pattern degli sprite HUD: icone 180,184,188; cifre 192,196,200
 H_DIG   equ 192
@@ -294,7 +297,9 @@ ring_seg:
         dec hl
         call div16
         ld (bs_c1),a            ; ultima
-rsg_c:  ld a,(r_c)
+rsg_c:  xor a
+        ld (r_tf),a
+        ld a,(r_c)
         and 15
         add a,a
         add a,a
@@ -309,6 +314,12 @@ rsg_c:  ld a,(r_c)
         ld (bs_r),a
 rsg_r:  ld a,(bs_r)
         ld (bc_r),a
+        ld a,(p_tall)
+        or a
+        jr z,rsg_m
+        call tf_t               ; livelli alti: il tile viene da BIG (la casella e' una riga dell'anello verticale)
+        jr rsg_b
+rsg_m:  ld a,(bc_r)
         ld h,a
         ld l,0
         srl h
@@ -320,7 +331,7 @@ rsg_r:  ld a,(bs_r)
         ld d,0
         add hl,de
         ld a,(hl)
-        call blit_cell
+rsg_b:  call blit_cell
         ld a,(r_r1)
         ld hl,bs_r
         cp (hl)
@@ -334,6 +345,70 @@ rsg_n:  ld a,(r_c)
         inc a
         ld (r_c),a
         jr rsg_c
+
+; livelli alti: A = tile di BIG per la casella (slot bs_r, colonna r_c). La riga di livello k della casella e'
+; r_kt + ((slot - r_km) mod 12) (anello verticale di 12 righe); i marcatori dei nemici non si disegnano.
+; Le caselle di una colonna si chiedono in ordine di slot: dopo la prima si avanza di una riga (+64 byte) col puntatore.
+tf_t:   ld a,(r_tf)
+        or a
+        jr nz,tf_nx
+        ld a,1
+        ld (r_tf),a
+        ld a,(bs_r)
+        ld hl,r_km
+        sub (hl)
+        jr nc,tf_a
+        add a,MAPH
+tf_a:   ld hl,r_kt
+        add a,(hl)              ; A = riga di livello
+tf_k:   ld (r_tk),a
+        cp BIGH
+        jr nc,tf_zq
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; riga * 64
+        ld de,BIG
+        add hl,de
+        ld a,(r_c)
+        cp BIGW
+        jr nc,tf_zq
+        ld e,a
+        ld d,0
+        add hl,de
+        ld (r_tp),hl
+tf_g:   ld a,(hl)
+        cp T_GOBLIN
+        jr z,tf_z
+        cp T_BAT
+        ret nz
+tf_z:   xor a
+        ret
+tf_zq:  ld hl,0
+        ld (r_tp),hl
+        jr tf_z
+tf_nx:  ld a,(bs_r)             ; casella successiva: stessa colonna
+        ld hl,r_km
+        cp (hl)
+        ld a,(r_kt)
+        jr z,tf_k               ; si torna alla riga di cima dell'anello
+        ld a,(r_tk)
+        inc a
+        ld (r_tk),a
+        cp BIGH
+        jr nc,tf_zq
+        ld hl,(r_tp)
+        ld a,h
+        or l
+        jr z,tf_z
+        ld de,BIGW
+        add hl,de
+        ld (r_tp),hl
+        jr tf_g
 
 ; una cella (bo_col, bo_row) e' cambiata: la si ridisegna nell'anello se e' visibile
 ring_cell:
