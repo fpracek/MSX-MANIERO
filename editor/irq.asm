@@ -230,19 +230,16 @@ isr_w1: in a,(0x99)
 isr_w2: in a,(0x99)
         and 0x20
         jr z,isr_w2
+        out (c),b               ; R#23 e R#2 subito dopo il rilevamento (il bordo sinistro dura ~12 us)
+        out (c),d
+        out (c),e
+        out (c),h
         ld a,l
         or a
-        jr nz,isr_m1
-        out (c),e               ; evento 0: R#2 (pagina mostrata) e R#23 per primi (cambiano la riga), poi lo scroll orizzontale
-        out (c),h
-        out (c),b
-        out (c),d
-        jr isr_sc
-isr_m1: cp 2
-        jr nz,isr_m3
-        out (c),b               ; evento 2 (HUD basso): R#23 e scroll 0
-        out (c),d
-isr_sc: ld a,(isr_s26)
+        jr z,isr_sc             ; evento 0
+        cp 2
+        jr nz,isr_n2            ; evento 3: fatto
+isr_sc: ld a,(isr_s26)          ; eventi 0 e 2: scroll orizzontale
         out (0x99),a
         ld a,0x9A
         out (0x99),a
@@ -250,11 +247,6 @@ isr_sc: ld a,(isr_s26)
         out (0x99),a
         ld a,0x9B
         out (0x99),a
-        jr isr_n2
-isr_m3: out (c),b               ; evento 3: R#23 e pagina 0 (fascia alta)
-        out (c),d
-        out (c),e
-        out (c),h
         jr isr_n2
 isr_o:  out (c),b               ; evento 1 (cucitura): solo R#23
         out (c),d

@@ -213,7 +213,7 @@ vs_fill_set:
         ld a,2
         jp vs_mirror
 
-; A = pagina: righe 0-1 della pagina copiate nelle righe 192-193 (la cucitura dell'anello: se il ritorno a capo cade qualche pixel
+; A = pagina: righe 0-3 della pagina copiate nelle righe 192-195 (la cucitura dell'anello: se il ritorno a capo cade qualche pixel
 ; in ritardo si vede la copia, non il contenuto che sta oltre l'anello)
 vs_mirror:
         ld c,a
@@ -241,7 +241,7 @@ vs_mirror:
         inc hl
         ld (hl),1
         inc hl
-        ld (hl),2               ; NY
+        ld (hl),4               ; NY
         inc hl
         xor a
         ld (hl),a
@@ -319,9 +319,11 @@ sst_k:  ld d,a                  ; D = v
         add a,a
         or 0x1F
         ld (hl),a
+        ld (isr_ev+14),a        ; l'evento 2 (HUD basso) resta sulla stessa pagina
         ld a,d
-        cp 17
-        jr c,sst_n              ; v <= 16: il gioco sta tutto sotto la cucitura
+        cp 21
+        jr c,sst_n              ; v <= 20: niente ritorno a capo (le ultime 4 righe vengono dallo specchio, righe 192-195: il secondo
+                                ; evento cadrebbe addosso a quello dell'HUD basso e lo farebbe perdere)
         ld a,200                ; evento 1: alla riga W = 200 - v l'anello riparte da 0 (riga d'ingresso W-1 -> valore W-2, R#23 = v - 200)
         sub d
         sub 2

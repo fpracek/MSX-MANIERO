@@ -14,8 +14,8 @@ passo 1..6, 2 giocatori: punto medio, nessuno sopra il bordo alto); la vista mos
   (`tf_t` in ring.asm, tile `marcatori` esclusi) e la si copia nelle viste (HMMM 256x16, `vm_rows_master` / `vm_rows_view`); le
   colonne entranti sono quelle di sempre (`ring_strips_to`), ora su tutte le 12 caselle. `sw_fill_i` (partenza, rinascita) ridisegna tutto.
 - **Cucitura dell'anello**: quando la parte alta del gioco sta oltre la riga 16 dell'anello, la interruzione di linea ha un
-  secondo evento che alla riga `W = 200 - v` riporta R#23 a 0 (l'anello riparte dall'inizio). Le righe 0-1 di ogni vista sono
-  copiate nelle righe 192-193 (`vs_mirror`), cosi' un ritorno a capo in ritardo di qualche pixel non si vede. Gli sprite (e le copie
+  secondo evento che alla riga `W = 200 - v` riporta R#23 a 0 (l'anello riparte dall'inizio). Le righe 0-3 di ogni vista sono
+  copiate nelle righe 192-195 (`vs_mirror`), cosi' un ritorno a capo in ritardo di qualche pixel non si vede. Gli sprite (e le copie
   HMMM/LMMM) che attraversano la cucitura si dividono in due comandi (`sx_do`, `sd_cmd`); la y dello sprite e' `y di livello mod 192`.
 - **HUD** (`hud.asm`): la fascia alta (256x8) sta solo nella pagina 0, righe 204-211; la fascia bassa nella pagina 0, righe 196-203, e
   copiata nelle pagine 1 e 2 (`hud_sync`) solo quando cambia. Si disegnano una volta sola; la ISR le mostra con R#23 = 204 (righe 0-7,
@@ -24,8 +24,10 @@ passo 1..6, 2 giocatori: punto medio, nessuno sopra il bordo alto); la vista mos
 - **Interruzione di linea** (`irq.asm`, IM 2): quattro eventi per fotogramma, ognuno con record `[riga-1, R#23, R#26, R#27, R#2]`
   (`isr_ev`): 0 = riga 8, gioco (scroll X e Y della camera, **R#2 = pagina mostrata**: sw_show non scrive piu' R#2); 1 = cucitura
   (opzionale, nessuna sincronizzazione); 2 = riga 184, HUD basso (scroll 0); 3 = riga 191, prepara l'HUD alto del fotogramma dopo (R#23, pagina 0).
-  Gli eventi 0, 2 e 3 aspettano il ritorno orizzontale (HR, S#2) prima di scrivere; ordine di scrittura R#2/R#23 poi scroll (LTOP = 5, LBOT = 180
-  tarati in openMSX: qualche pixel di scarto sulla riga di confine resta). **Il confronto di
+  Gli eventi 0, 2 e 3 aspettano il bordo orizzontale (HR, S#2: alto a x<0 e x>=256) e scrivono **subito** R#23 e R#2 (il bordo sinistro dura ~12 us:
+  nessun salto fra il rilevamento e la scrittura), poi lo scroll orizzontale (LTOP = 5, LBOT = 180, tarati in openMSX). Due eventi vicini si perdono
+  (l'ISR dura ~1,5 righe e la lettura di S#1 azzera il flag): per questo il ritorno a capo e' spento per v <= 20 e le ultime righe vengono dallo
+  specchio, che ora e' di 4 righe (192-195). **Il confronto di
   R#19 e' con (riga a video + R#23)**: ogni evento programma R#19 = riga + R#23 appena scritto (`isr_v`). Verificato solo in openMSX.
 - **Finestra logica MAP** (fisica e nemici, 12 righe a partire da `p_cr`): segue la camera con isteresi di 2 righe (`cy_window`,
   `win_shift_i`): niente ridisegno, solo MAP <- BIG, y ribasate (eroi, checkpoint, nemici) e nemici delle righe nuove. I nemici di BIG
