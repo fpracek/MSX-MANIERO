@@ -15,6 +15,15 @@ riempite con 0). Ogni risposta = codice richiesta | 0x80, poi lo stesso rid.
   05 PUTEND : 05 rid upid
      -> 85 rid status newid2
 
+Gioco in due da remoto (relay, nessun stato di gioco sul server):
+  10 JOIN   : 10 rid room
+     -> 90 rid status slot nplayers      (slot 0/1; stanza piena = status 8)
+  11 INPUT  : 11 room slot frame2 n in[n]   (n tasti, l'ultimo e' del fotogramma 'frame', i precedenti sono
+              ritrasmissioni ridondanti); NESSUNA risposta: il server lo inoltra all'altro giocatore come
+     -> 93 slot frame2 n in[n]
+  12 PING   : 12 rid payload...  -> 92 rid payload... (eco, per misurare la latenza)
+  Una stanza si libera dopo 120 s senza traffico; un giocatore muto da 15 s lascia il posto a chi si unisce.
+
 status: 0 ok, 1 autenticazione, 2 formato, 3 troppo grande, 4 upload sconosciuto,
         5 offset fuori sequenza, 6 livello inesistente, 7 limite utente, 9 richiesta errata
 
@@ -37,6 +46,8 @@ MAX_SIZE = 4096
 PAGE = 6
 MAX_PER_USER = 50
 UPLOAD_TTL = 60
+ROOM_TTL = 120
+STALE = 15                 # secondi senza traffico dopo i quali un giocatore puo' essere sostituito
 
 
 def crc16(data: bytes) -> int:
@@ -98,6 +109,8 @@ class Server:
         self.store = store
         self.uploads = {}          # (addr, upid) -> dict
         self.log = log or (lambda *a: None)
+        self.rooms = {}            # room -> {"addr": [a0, a1], "t": ultimo traffico}
+        self.out = []              # pacchetti da inviare ad altri indirizzi: (addr, bytes)
 
     # ---- gestori ----
     def handle(self, data: bytes, addr):
@@ -105,7 +118,8 @@ class Server:
             return None
         op, rid = data[0], data[1]
         fn = {1: self.h_list, 2: self.h_get, 3: self.h_putbeg,
-              4: self.h_putchk, 5: self.h_putend}.get(op)
+              4: self.h_putchk, 5: self.h_putend, 0x10: self.h_join,
+              0x11: self.h_input, 0x12: self.h_ping}.get(op)
         if not fn:
             return bytes([op | 0x80, rid, 9])
         try:
@@ -134,6 +148,49 @@ class Server:
         maxlen = max(1, min(maxlen, 200))
         part = blob[off:off + maxlen]
         return bytes([0x82, rid, 0]) + struct.pack("<HHHB", lid, off, len(blob), len(part)) + part
+
+    # ---- relay per il gioco in due ----
+    def room_get(self, room, create):
+        now = time.time()
+        for k in [k for k, v in self.rooms.items() if now - v["t"] > ROOM_TTL]:
+            del self.rooms[k]
+        if room not in self.rooms and create:
+            self.rooms[room] = {"addr": [None, None], "seen": [0, 0], "t": now}
+        return self.rooms.get(room)
+
+    def h_join(self, op, rid, d, addr):
+        room = d[2]
+        r = self.room_get(room, True)
+        now = r["t"] = time.time()
+        if addr in r["addr"]:
+            slot = r["addr"].index(addr)
+        else:
+            for i in (0, 1):                # un giocatore sparito (nessun traffico da STALE s) lascia il posto
+                if r["addr"][i] and now - r["seen"][i] > STALE:
+                    r["addr"][i] = None
+            if None in r["addr"]:
+                slot = r["addr"].index(None)
+                r["addr"][slot] = addr
+            else:
+                return bytes([0x90, rid, 8, 0, 2])
+        r["seen"][slot] = now
+        return bytes([0x90, rid, 0, slot, sum(1 for a in r["addr"] if a)])
+
+    def h_input(self, op, rid, d, addr):
+        # rid = numero di stanza in questo pacchetto: 11 room slot frame2 n in[n]
+        room, slot = d[1], d[2]
+        r = self.room_get(room, False)
+        if not r or slot > 1 or r["addr"][slot] != addr:
+            return None
+        r["t"] = r["seen"][slot] = time.time()
+        peer = r["addr"][1 - slot]
+        if peer:
+            n = d[5]
+            self.out.append((peer, bytes([0x93, slot]) + d[3:6] + d[6:6 + n]))
+        return None
+
+    def h_ping(self, op, rid, d, addr):
+        return bytes([0x92]) + d[1:]
 
     def authed(self, user, key):
         return self.store.users.get(user) == key
@@ -240,6 +297,9 @@ def main():
             logf.flush()
             if resp:
                 sock.sendto(resp, addr)
+            for a, pkt in srv.out:
+                sock.sendto(pkt, a)
+            srv.out.clear()
     except KeyboardInterrupt:
         print("fermato")
 

@@ -11,7 +11,17 @@ do_campaign:
         ld a,(p_ring)
         or a
         jp z,cp_nov             ; i livelli alti (scorrimento verticale, HUD) richiedono il V9958
-        xor a
+        ld a,(o_net)
+        or a
+        jr z,cp_off
+        call NETRT+9            ; online: connessione e stanza
+        or a
+        ret nz
+        ld a,(o_slot)
+        or a
+        jr z,cp_off             ; slot 0 = host: sceglie il livello
+        jr cp_guest
+cp_off: xor a
         ld (cp_sel),a
         call cp_draw
 cp_loop:
@@ -25,7 +35,7 @@ cp_loop:
         call edge
         ld (v_e7),a
         bit 2,a                 ; ESC: indietro
-        ret nz
+        jr nz,cp_esc
         bit 7,a                 ; INVIO
         jr nz,cp_play
         ld a,(v_e8)
@@ -59,8 +69,25 @@ cp_dn:  ld a,(cp_sel)
         call cp_mark
         jr cp_loop
 
+cp_esc: ld a,(o_net)
+        or a
+        ret z
+        jp NETRT+15             ; online: chiude la sessione UDP
+
+cp_guest:
+        call NETRT+21           ; ospite: attende il livello scelto dall'host (cp_sel)
+        or a
+        jr z,cp_pl0
+        jp NETRT+15
 cp_play:
-        ld a,CAMPSEG
+        ld a,(o_net)
+        or a
+        jr z,cp_pl0
+        ld a,(cp_sel)
+        call NETRT+18           ; host: il partner parte (START/ACK)
+        or a
+        jr nz,cp_again
+cp_pl0: ld a,CAMPSEG
         ld (0xB000),a
         ld hl,0xA001            ; voce della directory
         ld a,(cp_sel)
@@ -101,9 +128,48 @@ cpd_s:  ld a,(cp_done)
         ld (cp_done+1),a
         call cp_save            ; i progressi restano nella flash (record impostazioni)
 cp_again:
-        call hide_cursor
+        ld a,(o_net)
+        or a
+        jr z,cp_a0
+        ld a,(o_lost)
+        or a
+        jr nz,cp_lost
+        ld a,(o_slot)
+        or a
+        jr nz,cp_guest          ; l'ospite aspetta il livello successivo dell'host
+cp_a0:  call hide_cursor
         call cp_draw
         jp cp_loop
+
+cp_lost:
+        call NETRT+15           ; partner scomparso: messaggio e ritorno al menu
+        ld hl,p_clear
+        call vdp_cmd
+        ld hl,16
+        ld (GRPACX),hl
+        ld hl,90
+        ld (GRPACY),hl
+        ld hl,s_cplost
+        call print_str
+cl_w:   ei
+        halt
+        ld a,7
+        ld hl,v_prev7
+        call edge
+        and 0x84                ; ESC o INVIO
+        jr z,cl_w
+        ret
+s_cplost: db "Connection lost - ENTER",0
+s_otitle: db "ONLINE - 2 PLAYERS",0
+s_oconn:  db "Connecting to the server...      ",0
+s_owait:  db "ROOM ",0
+s_owait2: db " - waiting for player 2 (LEFT/RIGHT: room)  ",0
+s_oready: db "Player 2 is here!                ",0
+s_ofull:  db "Room is full - ESC/ENTER          ",0
+s_otmo:   db "Server not answering - ESC/ENTER ",0
+s_oerr:   db "No UNAPI network card - ESC/ENTER",0
+s_ostart: db "Waiting for player 2...",0
+s_oguest: db "Waiting for the host to pick a level",0
 
 ; carattere C a sinistra della voce A
 cp_mark:

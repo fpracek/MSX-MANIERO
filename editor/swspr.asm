@@ -121,8 +121,16 @@ pl_sw:  call sw_vwait
         bit 2,a                 ; ESC
         jr nz,pls_ne
         ld a,1
+        ld (o_nq),a
+        ld a,(o_net)
+        or a
+        jr nz,pls_ne            ; online: ESC viaggia coi tasti e chiude la partita su entrambe le macchine
+        ld a,1
         ld (p_exit),a
-pls_ne: ld a,(sw_dbg)
+pls_ne: ld a,(o_net)
+        or a
+        call nz,NETRT+12        ; online: tasti sincronizzati col partner (netonline.asm)
+        ld a,(sw_dbg)
         bit 1,a
         jr nz,pls_nl
         ld a,(p_two)

@@ -44,3 +44,46 @@ pagina 1; il livello di rete per il gioco remoto richiedera' un'ulteriore riloca
 Nei livelli alti (docs/TALL.md) la finestra verticale scorre solo se entrambi gli eroi restano visibili: chi sale verso il bordo
 alto mentre l'altro e' piu' in basso di ~7 righe resta bloccato al bordo finche' l'altro non si avvicina (stessa regola della
 camera orizzontale).
+
+## Gioco da remoto: spike del relay (25/11/2026)
+Server (`net/server/levelserver.py`, copia in `dist/`): stanze di 2 giocatori con tre operazioni nuove - `10 JOIN` (stanza -> slot 0/1),
+`11 INPUT` (tasti per fotogramma con ridondanza, nessuna risposta, il server li inoltra all'altro come `93`), `12 PING` (eco).
+Test senza MSX: `python net/server/relaytest.py` (8 controlli, inoltro A->B 0,08 ms su loopback).
+
+Misura sul ponte UNAPI di openMSX (`net/unapi/spike.asm`, `run_spike.tcl`, peer `net/server/relaypeer.py`), 1 invio + 1 sondaggio per fotogramma:
+- eco del server: RTT 0-1 fotogrammi (155 volte 0, 100 volte 1, 1 volta 2 su 256);
+- percorso completo MSX -> server -> peer -> server -> MSX: RTT 0-2 fotogrammi (108/128/20), nessun pacchetto perso;
+- il ciclo regge un invio e un sondaggio per fotogramma senza perdere fotogrammi (JIFFY = numero di cicli).
+Quindi su loopback un ritardo di input di 3 fotogrammi basta con margine. Su internet l'RTT reale si somma: va misurato con
+lo stesso spike puntato a un server remoto; da fare anche la misura su scheda UNAPI vera.
+
+
+## Gioco online (due MSX, 25/11/2026)
+Menu iniziale: `PLAYERS: 1` -> `2` -> `ONLINE` (ENTER alterna). Con ONLINE, *PLAY THE CAMPAIGN* apre la schermata di connessione
+(`ONLINE - 2 PLAYERS`): si collega al server delle impostazioni di rete (stesso server dei livelli, UDP 9100), entra nella
+**stanza** 1-9 (SINISTRA/DESTRA la cambiano; i due giocatori devono scegliere la stessa) e aspetta il secondo giocatore.
+Il primo che entra e' l'**host**: sceglie il livello dalla lista e preme INVIO; l'ospite vede "Waiting for the host to pick a level"
+e parte da solo. L'host comanda l'eroe 1, l'ospite l'eroe 2; ognuno usa i propri tasti (frecce + SPAZIO o joystick 1).
+ESC chiude la partita su entrambe le macchine; se il partner sparisce per ~10 s compare "Connection lost".
+
+### Come funziona (`editor/netonline.asm`, in RAM con il modulo di rete)
+- **Lockstep con ritardo di 5 fotogrammi**: ogni macchina simula tutto (entrambi gli eroi, nemici, camera) con gli stessi ingressi;
+  il gioco non usa numeri casuali, quindi le due simulazioni restano identiche (verificato: stato di entrambi gli eroi uguale
+  ogni 32 fotogrammi su due istanze openMSX). A ogni fotogramma `net_o_frame` (chiamata da `pl_sw` dopo `read_inputs`) registra
+  i tasti locali e usa quelli del fotogramma f-5 (locali e del partner); se quelli del partner non sono arrivati aspetta (`halt`).
+  Il bit 1 dei tasti = ESC (esce allo stesso fotogramma su entrambe).
+- **Rete nella ISR**: una chiamata UNAPI dura 5-10 righe a interrupt disabilitati e, fatta nel ciclo di gioco, ritardava gli
+  eventi dell'HUD (righe blu che sfarfallano). Perciò `net_o_tick` e' chiamata dalla ISR di linea (irq.asm) dopo l'evento 3, nella
+  finestra libera fra la riga 189 e la riga 7 del fotogramma dopo: spedisce l'ultimo pacchetto (8 tasti ridondanti) e svuota
+  al massimo 4 datagrammi con sola UDP_RCV (misurato: 22 righe mediane, 56 al 99%). Dentro la ISR `ucall` non fa `ei` (`o_isr`).
+- Pacchetti: vedi la testata di `net/server/levelserver.py` (JOIN, INPUT inoltrato come 0x93, controlli START/ACK con frame 0xFFFF/0xFFFE).
+- RAM: tre anelli da 64 byte (tasti locali, del partner, etichette) a 0xE280-0xE33F; stringhe in pagina 1 (`campaign.asm`).
+- Prova: `sh editor/tests/run_online.sh` (server + due openMSX, `ROOM=n` per evitare stanze occupate) e `t_online.tcl`;
+  confronto degli stati: `diff` dei due file `online_host.txt` / `online_guest.txt` (tolte le colonne `rt= mt= fc=`).
+
+### Limiti noti
+- Non provato su internet ne' su scheda UNAPI reale (solo il ponte di openMSX su loopback); l'RTT reale si somma ai 5 fotogrammi.
+- Solo la campagna (livelli alti, V9958). Niente rientro automatico dopo una caduta di rete.
+- Chi preme ESC nella schermata di connessione torna al menu; il server libera il posto dopo 15 s di silenzio.
+- Residuo preesistente: la riga blu in basso e' incompleta a sinistra in ~1-2% dei fotogrammi (l'evento 2 entra una riga in ritardo
+  nel 6% dei casi per le finestre `di` del codice normale), uguale con e senza rete.

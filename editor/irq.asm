@@ -230,7 +230,7 @@ isr_w1: in a,(0x99)
 isr_w2: in a,(0x99)
         and 0x20
         jr z,isr_w2
-        out (c),b               ; R#23 e R#2 subito dopo il rilevamento (il bordo sinistro dura ~12 us)
+isr_wr: out (c),b               ; R#23 e R#2 subito dopo il rilevamento (il bordo sinistro dura ~12 us)
         out (c),d
         out (c),e
         out (c),h
@@ -254,6 +254,27 @@ isr_n2:
         ld a,(isr_st)           ; evento successivo: 0 -> 1 (se attivo, altrimenti 2), 1 -> 2, 2 -> 3, 3 -> 0
         or a
         jr nz,isr_a1
+        ld a,e                  ; evento 0 appena applicato (B = R#23, E = R#2): gli eventi 1 e 2 del fotogramma derivano da qui
+        ld (isr_ev+14),a        ; HUD basso: stessa pagina
+        ld a,(isr_s26)
+        ld (isr_ev+7),a
+        ld a,(isr_s27)
+        ld (isr_ev+8),a
+        ld a,b
+        add a,8                 ; v = R#23 + 8 (prima riga dell'anello in cima al gioco)
+        cp 21
+        jr c,isr_x1
+        ld l,a
+        ld a,198                ; evento 1 alla riga W = 200 - v (ingresso W-1 -> valore W-2), R#23 = v - 200
+        sub l
+        ld (isr_ev+5),a
+        ld a,l
+        add a,56
+        ld (isr_ev+6),a
+        jr isr_x2
+isr_x1: ld a,0xFF               ; v <= 20: niente ritorno a capo (le ultime 4 righe vengono dallo specchio)
+        ld (isr_ev+5),a
+isr_x2:
         ld a,(isr_ev+5)
         inc a                   ; 0xFF -> 0: l'evento 1 e' spento
         ld a,1
@@ -288,7 +309,13 @@ isr_s:  ld (isr_st),a
         out (0x99),a
         ld a,0x8F
         out (0x99),a
-        pop de
+        ld a,(isr_st)           ; partita online: dopo l'evento 3 (nuovo stato 0) la ISR fa lo scambio di rete (netonline.asm)
+        or a
+        jr nz,isr_nn
+        ld a,(o_net)
+        or a
+        call nz,net_o_tick
+isr_nn: pop de
         pop bc
         ld a,(isr_mp)
         or a

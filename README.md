@@ -65,7 +65,7 @@ openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) 
 | Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) |
 | ESC | leave a test / go back |
 
-Title menu: **Play the campaign - Create levels - Server levels - Network settings - Players (1/2)**. Use UP/DOWN and ENTER.
+Title menu: **Play the campaign - Create levels - Server levels - Network settings - Players (1 / 2 / ONLINE)**. Use UP/DOWN and ENTER.
 
 Editor keys (full list: [`docs/EDITOR_KEYS.pdf`](docs/EDITOR_KEYS.pdf)):
 
@@ -83,6 +83,12 @@ Editor keys (full list: [`docs/EDITOR_KEYS.pdf`](docs/EDITOR_KEYS.pdf)):
 A level must be **cleared by its creator** in test-play before it can be published (`docs/VALIDATION.md`).
 
 ---
+
+### Two players over the network
+Set **PLAYERS** to **ONLINE** on both MSX (ENTER cycles 1 / 2 / ONLINE), then *Play the campaign*. Both players connect to the same server
+(see below), pick the same room with LEFT/RIGHT (1-9); the first one in is the host and chooses the level, the other starts automatically.
+Each machine simulates the whole game and they exchange only the keys (lockstep, 5 frames of input delay). Details: [`docs/COOP.md`](docs/COOP.md).
+To try it on one PC: `sh editor/tests/run_online.sh` starts the server and two openMSX.
 
 ## 3. Level server (UDP, port 9100)
 

@@ -154,6 +154,7 @@ suo_l:  call sw_erase           ; vista E: via lo sprite vecchio (il VDP lavora 
         ld (sw_j),a
         cp SWN
         jr nz,suo_l
+        call vs_mirror_d        ; la copia della cucitura deve includere anche gli sprite appena disegnati (righe 0-3 dell'anello)
         ld a,(sw_D)
         add a,a
         ld e,a

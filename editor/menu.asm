@@ -58,9 +58,21 @@ mg_1:   cp 1
         jr z,mn_exit            ; CREATE LEVELS: si entra nell'editor
         cp 4
         jr nz,mg_2
-        ld a,(p_two)            ; PLAYERS: 1 <-> 2
-        xor 1
+        ld a,(o_net)            ; PLAYERS: 1 -> 2 -> ONLINE -> 1
+        or a
+        jr z,mg_p1
+        xor a
+        ld (o_net),a
         ld (p_two),a
+        jr mn_back
+mg_p1:  ld a,(p_two)
+        or a
+        jr nz,mg_p2
+        inc a
+        ld (p_two),a
+        jr mn_back
+mg_p2:  ld a,1
+        ld (o_net),a            ; online: due giocatori, il partner arriva dalla rete
         jr mn_back
 mg_2:   cp 2
         jr nz,mn_set
@@ -179,9 +191,15 @@ mp_m:   call print_char
         ld (GRPACX),hl
         ld hl,s_mpl
         call print_str
+        ld a,(o_net)
+        or a
+        ld hl,s_monl
+        jr nz,mp_o
         ld a,(p_two)
         add a,'1'
         call print_char
+        ld hl,s_mpad
+mp_o:   call print_str
         ld hl,16
         ld (GRPACX),hl
         ld hl,200
@@ -218,5 +236,7 @@ s_mi1:    db "CREATE LEVELS",0
 s_mi2:    db "SERVER LEVELS",0
 s_mi3:    db "NETWORK SETTINGS",0
 s_mpl:    db "PLAYERS: ",0
+s_monl:   db "ONLINE",0
+s_mpad:   db "     ",0
 s_mfoot:  db "UP/DOWN select  ENTER confirm",0
 s_mnoflash: db "NO FLASH - use Yamanooto ROM",0

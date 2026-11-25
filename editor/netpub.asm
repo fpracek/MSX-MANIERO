@@ -8,6 +8,11 @@
         jp net_publish          ; tabella di ingresso: NETRT+0 pubblica, +3 elenco, +6 scarica
         jp net_list
         jp net_get
+        jp net_o_lobby          ; +9  partita online: connessione + stanza (A = 0 ok)
+        jp net_o_frame          ; +12 ogni fotogramma di gioco: scambia i tasti col partner (lockstep)
+        jp net_o_close          ; +15 chiude la sessione UDP
+        jp net_o_start          ; +18 (host) A = livello: avvia la partita del partner
+        jp net_o_guest          ; +21 (ospite) attende il livello scelto dall'host
 
 net_publish:
         ei
@@ -493,10 +498,19 @@ setarg: ld hl,id_str
         ld bc,7
         ldir
         ret
-ucall:  rst 0x30                ; CALLF: chiamata inter-slot che conserva tutti i registri
+ucall:  call ucall_i
+        push af
+        ld a,(o_isr)            ; dentro la ISR (netonline.asm) gli interrupt devono restare disabilitati
+        or a
+        jr nz,uc_x
+        pop af
+        ei                      ; CALLF li lascia disabilitati
+        ret
+uc_x:   pop af
+        ret
+ucall_i: rst 0x30               ; CALLF: chiamata inter-slot che conserva tutti i registri
 u_slotb: db 0
 u_entry: dw 0
-        ei
         ret
 
 id_str: db "TCP/IP",0
@@ -518,5 +532,6 @@ n_glen: dw 0
 blk:    db 0,0,0,0
         dw 0                    ; porta
 blk_len: dw 0
+        include "netonline.asm"
         ent
 netrt_end:

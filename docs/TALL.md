@@ -51,3 +51,11 @@ passo 1..6, 2 giocatori: punto medio, nessuno sopra il bordo alto); la vista mos
 ## Memoria
 La pagina 1 della ROM era piena: il modulo di rete (888 byte, `netpub.asm`) e' ora nel segmento 9 e si copia in RAM all'avvio;
 tutto il codice nuovo sta nel segmento 3 con ingressi in `swspr.asm`.
+
+## Strappo a meta' schermo con fotogrammi in ritardo (25/11/2026)
+Se il ciclo di gioco sfora il fotogramma, `sw_show_t` aggiornava la tabella degli eventi a schermo gia' iniziato: la parte alta
+era disegnata con la camera vecchia (evento 0 gia' eseguito) e, dopo la cucitura dell'anello, con la nuova (R#23 dell'evento 1):
+una riga sottile di strappo e un salto di scroll a meta' schermo, visibile soprattutto quando la camera comincia a scorrere.
+Ora `sw_show_t` scrive solo l'evento 0; gli eventi 1 (cucitura: riga e R#23) e 2 (pagina) li ricava la ISR dai parametri dell'evento 0
+che ha appena applicato (`isr_n2`, irq.asm), quindi in ogni fotogramma sono coerenti. Verifica: nella salita della scala
+(`t_climb18.tcl`) le coppie di fotogrammi con residuo alto dopo la compensazione dello scroll passano da 10 a 0.

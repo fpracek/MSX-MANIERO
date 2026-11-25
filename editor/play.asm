@@ -878,8 +878,21 @@ fa_n:   or a
 
 ; tocca i 6 punti della figura e applica gli effetti dei tile
 touch_all:
-        ld hl,tp_tab
-        ld a,6
+        ; la figura e' alta 16 px: i 3 punti per colonna (y+2, y+8, y+15) cadono al massimo in 2 righe di tile. Si saltano le sonde che
+        ; ricadono sullo stesso tile di una gia' fatta (stessi effetti): y mod 16 = 0, 14, 15 -> 1 riga; 8..13 -> righe y+2 e y+8; 1..7 -> y+2 e y+15
+        ld a,(p_y)
+        and 15
+        ld hl,tp_tab1
+        ld b,2
+        jr z,ta_s
+        cp 14
+        jr nc,ta_s
+        cp 8
+        ld hl,tp_tab2
+        ld b,4
+        jr nc,ta_s
+        ld hl,tp_tab3
+ta_s:   ld a,b
         ld (p_cnt),a
 ta_l:   ld b,(hl)
         inc hl
@@ -900,7 +913,9 @@ ta_l:   ld b,(hl)
         ld (p_cnt),a
         jr nz,ta_l
         ret
-tp_tab: db 3,2, 12,2, 3,8, 12,8, 3,15, 12,15
+tp_tab1: db 3,2, 12,2
+tp_tab2: db 3,2, 12,2, 3,8, 12,8
+tp_tab3: db 3,2, 12,2, 3,15, 12,15
 
 touch:  cp 3
         jr z,t_die

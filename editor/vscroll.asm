@@ -319,27 +319,9 @@ sst_k:  ld d,a                  ; D = v
         add a,a
         or 0x1F
         ld (hl),a
-        ld (isr_ev+14),a        ; l'evento 2 (HUD basso) resta sulla stessa pagina
-        ld a,d
-        cp 21
-        jr c,sst_n              ; v <= 20: niente ritorno a capo (le ultime 4 righe vengono dallo specchio, righe 192-195: il secondo
-                                ; evento cadrebbe addosso a quello dell'HUD basso e lo farebbe perdere)
-        ld a,200                ; evento 1: alla riga W = 200 - v l'anello riparte da 0 (riga d'ingresso W-1 -> valore W-2, R#23 = v - 200)
-        sub d
-        sub 2
-        ld hl,isr_ev+5
-        ld (hl),a
-        inc hl
-        ld a,d
-        sub 200
-        ld (hl),a
-        inc hl
-        ld (hl),b
-        inc hl
-        ld (hl),c
-        jp vei
-sst_n:  ld a,0xFF
-        ld (isr_ev+5),a
+        ; eventi 1 (cucitura) e 2 (HUD basso): li ricava la ISR dai parametri dell'evento 0 che ha appena applicato (irq.asm, isr_n2),
+        ; cosi' nello stesso fotogramma restano coerenti anche se questo aggiornamento cade a meta' schermo (fotogramma in ritardo):
+        ; prima la cucitura (R#23 dell'evento 1) poteva prendere la camera nuova mentre la parte alta era gia' stata disegnata con la vecchia
         jp vei
 
 ; ------------------------------------------------------------------------- camera Y
