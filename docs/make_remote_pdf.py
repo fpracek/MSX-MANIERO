@@ -26,7 +26,7 @@ def table(rows, w=(42, 128)):
 def code(t): return Preformatted(t, C)
 
 s = []
-s.append(Paragraph("IL MANIERO - Giocare in due da remoto", H1))
+s.append(Paragraph("THE MANOR - Giocare in due da remoto", H1))
 s.append(Paragraph("Due MSX2+ su due computer diversi, collegati tramite il server (UDP, porta 9100)", SUB))
 
 s.append(Paragraph("Come funziona", H2))
@@ -51,7 +51,7 @@ s.append(Paragraph("Con <font face='Courier'>0.0.0.0</font> il server ascolta su
 s.append(Paragraph("2. Avviare il gioco (su ciascun giocatore)", H2))
 s.append(Paragraph("Windows: doppio clic su <font face='Courier'>dist/run_game.bat</font> (se openmsx.exe non e' nel PATH: "
     "<font face='Courier'>set OPENMSX=C:&#92;openMSX&#92;openmsx.exe</font>). Linux/macOS: <font face='Courier'>./run_game.sh</font>. "
-    "A mano: slot A = <font face='Courier'>unapinet.rom</font>, slot B = <font face='Courier'>maniero.rom</font> con mapper <b>Yamanooto</b>.", N))
+    "A mano: slot A = <font face='Courier'>unapinet.rom</font>, slot B = <font face='Courier'>manor.rom</font> con mapper <b>Yamanooto</b>.", N))
 
 s.append(Paragraph("3. Impostazioni di rete (su ciascun giocatore)", H2))
 s.append(Paragraph("Menu iniziale &rarr; <b>NETWORK SETTINGS</b> (oppure tasto <b>N</b> nell'editor). ENTER salva nella flash.", N))
@@ -93,4 +93,4 @@ s.append(Paragraph("Solo la campagna (livelli alti, richiede MSX2+/V9958). Prova
     "I dati viaggiano in chiaro e senza autenticazione: usare solo reti fidate. Dettagli tecnici: docs/COOP.md.", N))
 
 SimpleDocTemplate("GIOCO_REMOTO.pdf", pagesize=A4, leftMargin=20*mm, rightMargin=20*mm, topMargin=18*mm, bottomMargin=18*mm,
-                  title="IL MANIERO - Giocare da remoto").build(s)
+                  title="THE MANOR - Giocare da remoto").build(s)

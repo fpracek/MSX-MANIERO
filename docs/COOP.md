@@ -1,6 +1,6 @@
 # Due giocatori (co-op locale)
 
-Implementato in `editor/coop.asm`. Si sceglie dal menu iniziale (`PLAYERS: 1/2`, ENTER alterna) e vale per la campagna,
+Implementato in `src/coop.asm`. Si sceglie dal menu iniziale (`PLAYERS: 1/2`, ENTER alterna) e vale per la campagna,
 i livelli del server e la prova nell'editor.
 
 ## Controlli
@@ -37,7 +37,7 @@ La pagina 1 era piena: i nomi dei tile sono stati spostati nel segmento 2 (fines
 pagina 1; il livello di rete per il gioco remoto richiedera' un'ulteriore rilocazione.
 
 ## Test
-`editor/tests/t_coop.tcl` (corsa, camera, riporto), `t_coop2.tcl` (rinascite, V9958 e V9938 con `TAG`/`-machine`),
+`src/tests/t_coop.tcl` (corsa, camera, riporto), `t_coop2.tcl` (rinascite, V9958 e V9938 con `TAG`/`-machine`),
 `t_menu2p.tcl` (voce di menu). Il ROM di test accetta tasti forzati scrivendo in 0xC765 (P1) e 0xC764 (P2).
 
 ## Livelli alti (scorrimento verticale)
@@ -66,7 +66,7 @@ Il primo che entra e' l'**host**: sceglie il livello dalla lista e preme INVIO; 
 e parte da solo. L'host comanda l'eroe 1, l'ospite l'eroe 2; ognuno usa i propri tasti (frecce + SPAZIO o joystick 1).
 ESC chiude la partita su entrambe le macchine; se il partner sparisce per ~10 s compare "Connection lost".
 
-### Come funziona (`editor/netonline.asm`, in RAM con il modulo di rete)
+### Come funziona (`src/netonline.asm`, in RAM con il modulo di rete)
 - **Lockstep con ritardo di 5 fotogrammi**: ogni macchina simula tutto (entrambi gli eroi, nemici, camera) con gli stessi ingressi;
   il gioco non usa numeri casuali, quindi le due simulazioni restano identiche (verificato: stato di entrambi gli eroi uguale
   ogni 32 fotogrammi su due istanze openMSX). A ogni fotogramma `net_o_frame` (chiamata da `pl_sw` dopo `read_inputs`) registra
@@ -78,7 +78,7 @@ ESC chiude la partita su entrambe le macchine; se il partner sparisce per ~10 s 
   al massimo 4 datagrammi con sola UDP_RCV (misurato: 22 righe mediane, 56 al 99%). Dentro la ISR `ucall` non fa `ei` (`o_isr`).
 - Pacchetti: vedi la testata di `net/server/levelserver.py` (JOIN, INPUT inoltrato come 0x93, controlli START/ACK con frame 0xFFFF/0xFFFE).
 - RAM: tre anelli da 64 byte (tasti locali, del partner, etichette) a 0xE280-0xE33F; stringhe in pagina 1 (`campaign.asm`).
-- Prova: `sh editor/tests/run_online.sh` (server + due openMSX, `ROOM=n` per evitare stanze occupate) e `t_online.tcl`;
+- Prova: `sh src/tests/run_online.sh` (server + due openMSX, `ROOM=n` per evitare stanze occupate) e `t_online.tcl`;
   confronto degli stati: `diff` dei due file `online_host.txt` / `online_guest.txt` (tolte le colonne `rt= mt= fc=`).
 
 ### Limiti noti

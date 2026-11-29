@@ -1,0 +1,684 @@
+; hud.asm - HUD "da sala giochi" dei livelli alti (segmento 3, finestra A000; ingressi in pagina 1 in swspr.asm).
+;
+; Lo schermo e' di 192 righe: 8 righe di HUD in alto, 176 righe di gioco (11 righe di tile) e 8 righe di HUD in basso, come in
+; Il Maniero (fuori dall'area di gioco):  1UP 000000 HI 000500 2UP 000000  /  LIFE ♥♥♥ AMMO □□□□□ KEY ⚷00.
+; Le due fasce (256x8) si disegnano con il font ridefinito (hudfont.inc) nel master, pagina 3 righe 176-191 (libere perche'
+; in questa modalita' il master ha solo 11 righe di tile) e a ogni fotogramma si copiano (HMMM) nella vista D ruotate della
+; camera, cosi' lo scorrimento orizzontale hardware dell'anello le lascia ferme sullo schermo.
+; Il gioco sta nelle righe 8-183 di ogni vista: p_voff = 8, p_vh = 176 (vedi view_geo_i).
+; Punteggi: moneta 10, gemma 50, chiave 100, nemico 50, livello 1000 (BCD a 3 byte). Vite: 3 per livello; il cuore ne da' una.
+LIFEMAX equ 5
+
+; ------------------------------------------------------------------------- geometria delle viste
+view_geo_i:
+        ld a,(p_tall)
+        or a
+        jr nz,vg_t
+        xor a
+        ld (p_voff),a
+        ld a,192
+        ld (p_vh),a
+        ld a,177
+        ld (p_vmax),a
+        ld a,MAPH-1
+        ld (p_vr1),a
+        ret
+vg_t:   xor a                   ; anello verticale: le 192 righe della pagina sono gioco (l'HUD sta nelle righe 192-207)
+        ld (p_voff),a
+        ld a,192
+        ld (p_vh),a
+        ld a,161
+        ld (p_vmax),a
+        ld a,MAPH-1
+        ld (p_vr1),a
+        ld a,(h_init)
+        cp 0xA5
+        jr z,vg_i
+        ld a,0xA5
+        ld (h_init),a
+        xor a
+        ld (h_sc1),a
+        ld (h_sc1+1),a
+        ld (h_sc1+2),a
+        ld (h_sc2),a
+        ld (h_sc2+1),a
+        ld (h_sc2+2),a
+        ld (h_hi),a
+        ld (h_hi+2),a
+        ld a,5
+        ld (h_hi+1),a           ; HI iniziale 000500
+vg_i:   ld a,3
+        ld (h_life),a
+        ld a,3
+        ld (h_dirty),a
+        ret
+
+; ------------------------------------------------------------------------- eventi di gioco (A = tile / niente)
+hud_item_i:
+        ld b,a
+        ld a,(p_tall)
+        or a
+        ret z
+        ld a,b
+        cp T_KEY
+        ld de,0x0100
+        jr z,hud_add
+        cp T_GEM
+        ld de,0x0050
+        jr z,hud_add
+        cp T_POTION
+        jr nz,hit_c
+        ld a,(h_life)           ; il cuore da' una vita
+        cp LIFEMAX
+        ret nc
+        inc a
+        ld (h_life),a
+        jr hd_b
+hit_c:   ld de,0x0010
+hud_add:
+        ld hl,h_sc1
+        ld a,(p_two)
+        or a
+        jr z,ha_p
+        ld a,(p_cur)
+        or a
+        jr z,ha_p
+        ld hl,h_sc2
+ha_p:   push hl
+        ld a,(hl)
+        add a,e
+        daa
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,d
+        daa
+        ld (hl),a
+        inc hl
+        ld a,(hl)
+        adc a,0
+        daa
+        ld (hl),a
+        pop hl
+        ld de,h_hi              ; record: se punteggio > HI, HI = punteggio
+        ld a,(de)
+        sub (hl)
+        inc de
+        inc hl
+        ld a,(de)
+        sbc a,(hl)
+        inc de
+        inc hl
+        ld a,(de)
+        sbc a,(hl)
+        jr nc,ha_d
+        ld a,(hl)
+        ld (h_hi+2),a
+        dec hl
+        ld a,(hl)
+        ld (h_hi+1),a
+        dec hl
+        ld a,(hl)
+        ld (h_hi),a
+ha_d:   ld a,(h_dirty)
+        or 1
+        ld (h_dirty),a
+        ret
+hd_b:   ld a,(h_dirty)
+        or 2
+        ld (h_dirty),a
+        ret
+
+hud_kill_i:
+        ld a,(p_tall)
+        or a
+        ret z
+        ld de,0x0050
+        jr hud_add
+
+hud_win_i:
+        ld a,(p_tall)
+        or a
+        ret z
+        ld a,(p_win)            ; una sola volta (il portale puo' toccarsi con due tile)
+        or a
+        ret nz
+        ld de,0x1000
+        jr hud_add
+
+hud_die_i:
+        ld a,(p_tall)
+        or a
+        ret z
+        ld a,(h_life)
+        or a
+        jr z,hdi_o
+        dec a
+        ld (h_life),a
+        call hd_b
+        ld a,(h_life)
+        or a
+        ret nz
+hdi_o:  ld a,1                  ; game over: si torna al menu e i punteggi ripartono da zero
+        ld (p_exit),a
+        xor a
+        ld (h_sc1),a
+        ld (h_sc1+1),a
+        ld (h_sc1+2),a
+        ld (h_sc2),a
+        ld (h_sc2+1),a
+        ld (h_sc2+2),a
+        ret
+
+; ------------------------------------------------------------------------- disegno delle fasce (pagina 0, righe 196-211)
+; BCD a 3 byte (HL, LSB per primo) -> 6 cifre ASCII + 0 in DE
+hud_num:
+        inc hl
+        inc hl
+        ld b,3
+hn_l:   ld a,(hl)
+        dec hl
+        push af
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        add a,'0'
+        ld (de),a
+        inc de
+        pop af
+        and 15
+        add a,'0'
+        ld (de),a
+        inc de
+        djnz hn_l
+        xor a
+        ld (de),a
+        ret
+
+; riempie con il colore C (due pixel uguali) h_nrow righe del master a partire dalla riga A (pagina 3), tutta la larghezza (HMMV)
+hud_fill:
+        ld (h_tmp),a
+        ld hl,P
+        ld b,15
+        xor a
+hf_z:   ld (hl),a
+        inc hl
+        djnz hf_z
+        ld a,(h_tmp)
+        ld (P+6),a              ; DY = riga (pagina 0: le fasce stanno nelle righe 192-207)
+        xor a
+        ld (P+7),a
+        ld a,1
+        ld (P+9),a              ; NX = 256
+        ld a,(h_nrow)
+        ld (P+10),a
+        ld a,c
+        ld (P+12),a
+        ld a,0xC0
+        ld (P+14),a
+        ld hl,P
+        jp vdp_cmd
+
+hud_draw_i:
+        xor a                   ; disegno completo: tutte le cifre insieme
+        ld (h_one),a
+        ld a,0x1F               ; disegno completo: entrambe le fasce, filetti e copia nelle viste
+        ld (h_dirty),a
+        ld hl,h_sh1             ; le ombre dei numeri: tutto da ridisegnare
+        ld de,h_sh1+1
+        ld bc,17
+        ld (hl),0xFF
+        ldir
+        ld a,0xFF               ; le fasce cambiano: tutte le viste da ricopiare
+        ld (h_lr),a
+        ld (h_lr+1),a
+        ld (h_lr+2),a
+        ld a,16                 ; sfondo nero: 16 righe (le due fasce)
+        ld (h_nrow),a
+        ld c,0x11
+        ld a,196
+        call hud_fill
+        call vdp_wait
+        ld a,1                  ; riga 212 (sotto la fascia alta) del colore dello sfondo: se la ISR cambia R#23 a meta' della prima riga
+        ld (h_nrow),a           ; di gioco, la parte sinistra mostra ancora questa riga (prima era marrone: trattino sotto il filetto blu)
+        ld c,0
+        ld a,212
+        call hud_fill
+        call vdp_wait
+        ld a,1                  ; R#14 = 1: pagina 0, riga >= 128
+        di
+        out (0x99),a
+        ld a,0x8E
+        out (0x99),a
+        call vei
+        ; ---- fascia alta: 1UP 000000 HI 000500 2UP 000000
+        ld hl,s_1up
+        ld bc,0x0100
+        ld d,1
+        call hud_str
+        call hd_n1
+        ld hl,s_hi
+        ld bc,0x0C00
+        ld d,2
+        call hud_str
+        call hd_n2
+        ld hl,s_2up
+        ld bc,0x1600
+        ld d,3
+        call hud_str
+        call hd_n3
+        ; ---- fascia bassa: LIFE cuori AMMO caselle KEY chiave nn
+        ld hl,s_life
+        ld bc,0x0101
+        ld d,1
+        call hud_str
+        call hd_life
+        ld hl,s_ammo
+        ld bc,0x0C01
+        ld d,1
+        call hud_str
+        ld hl,s_box
+        ld bc,0x1101
+        ld d,0
+        call hud_str
+        ld hl,s_key
+        ld bc,0x1701
+        ld d,1
+        call hud_str
+        ld hl,s_keyi
+        ld bc,0x1B01
+        ld d,0
+        call hud_str
+        call hd_keys
+        call hd_filetti
+        xor a
+        ld (h_dirty),a
+        ret
+
+; ---- pezzi della fascia (usati dal disegno completo e dall'aggiornamento parziale)
+hd_n1:
+        ld hl,h_sc1
+        ld de,h_sh1
+        ld b,5
+        jr hd_numd
+hd_n2:
+        ld hl,h_hi
+        ld de,h_sh2
+        ld b,15
+        jr hd_numd
+hd_n3:
+        ld hl,h_sc2
+        ld de,h_sh3
+        ld b,26
+; HL = BCD a 3 byte, DE = ombra (6 byte: cio' che e' disegnato), B = colonna: si ridisegnano solo le cifre cambiate
+hd_numd:
+        push bc
+        push de
+        ld de,h_buf
+        call hud_num
+        pop de
+        pop bc
+        ld hl,h_buf
+        ld a,6
+        ld (h_tmp),a
+hnd_l:  ld a,(de)
+        cp (hl)
+        jr z,hnd_n
+        ld a,(hl)
+        ld (de),a
+        ld (h_b2),a
+        xor a
+        ld (h_b2+1),a
+        ld a,(h_dirty)
+        or 8                    ; fascia alta cambiata
+        ld (h_dirty),a
+        push hl
+        push de
+        push bc
+        ld hl,h_b2
+        ld c,0                  ; fascia alta
+        ld d,0                  ; schema bianco
+        call hud_str
+        pop bc
+        pop de
+        pop hl
+        ld a,(h_one)
+        or a
+        jr z,hnd_n
+        ld (h_more),a           ; aggiornamento parziale: una cifra per fotogramma, le altre al prossimo
+        ret
+hnd_n:  inc hl
+        inc de
+        inc b
+        ld a,(h_tmp)
+        dec a
+        ld (h_tmp),a
+        jr nz,hnd_l
+        ret
+hd_life:                        ; cuori nelle 5 caselle (vuote = spazi)
+        ld a,(h_dirty)
+        or 16
+        ld (h_dirty),a
+        ld hl,h_buf
+        ld a,(h_life)
+        ld b,a
+        ld c,5
+hl_l:   ld a,b
+        or a
+        ld a,'`'
+        jr nz,hl_p
+        ld a,' '
+hl_p:   ld (hl),a
+        inc hl
+        ld a,b
+        or a
+        jr z,hl_k
+        dec b
+hl_k:   dec c
+        jr nz,hl_l
+        ld (hl),0
+        ld hl,h_buf
+        ld bc,0x0601
+        ld d,0
+        jp hud_str
+hd_keys:
+        ld a,(p_keys)           ; due cifre decimali
+        ld b,0
+hk_t:   cp 10
+        jr c,hk_u
+        sub 10
+        inc b
+        jr hk_t
+hk_u:   ld c,a
+        ld a,b
+        add a,'0'
+        ld (h_buf),a
+        ld a,c
+        add a,'0'
+        ld (h_buf+1),a
+        ld hl,h_lr              ; ombra: si ridisegna solo se le cifre sono cambiate
+        ld a,(h_buf)
+        cp (hl)
+        jr nz,hk_d
+        inc hl
+        ld a,(h_buf+1)
+        cp (hl)
+        ret z
+hk_d:   ld a,(h_buf)
+        ld (h_lr),a
+        ld a,(h_buf+1)
+        ld (h_lr+1),a
+        ld a,(h_dirty)
+        or 16                   ; fascia bassa cambiata
+        ld (h_dirty),a
+        xor a
+        ld (h_buf+2),a
+        ld hl,h_buf
+        ld bc,0x1D01
+        ld d,0
+        call hud_str
+        ret
+
+; aggiornamento parziale (h_dirty: bit0 punteggi + chiavi, bit1 vite): ridisegna solo i glifi cambiati, senza riempire le fasce
+hud_upd_i:
+        ld a,1
+        ld (h_one),a
+        xor a
+        ld (h_more),a
+        call vdp_wait
+        ld a,1
+        di
+        out (0x99),a
+        ld a,0x8E
+        out (0x99),a
+        call vei
+        ld a,(h_dirty)
+        bit 0,a
+        jr z,hu_l
+        call hd_n1
+        ld a,(h_more)
+        or a
+        jr nz,hu_l
+        call hd_n2
+        ld a,(h_more)
+        or a
+        jr nz,hu_l
+        call hd_n3
+        ld a,(h_more)
+        or a
+        jr nz,hu_l
+        call hd_keys
+hu_l:   ld a,(h_dirty)
+        bit 1,a
+        call nz,hd_life
+        call hd_filetti
+        ld a,(h_more)
+        or a
+        ret z
+        ld a,1                  ; restano cifre: il prossimo fotogramma continua
+        ld (h_dirty),a
+        ret
+
+hd_filetti:                     ; filetti blu solo sulle fasce ridisegnate (bit 3 = alta, bit 4 = bassa); la bassa va copiata nelle viste
+        call vdp_wait
+        ld a,1
+        ld (h_nrow),a
+        ld a,(h_dirty)
+        bit 3,a
+        jr z,hf_nt
+        ld a,204+7
+        ld c,0xEE
+        call hud_fill
+hf_nt:  ld a,(h_dirty)
+        bit 4,a
+        jr z,hf_nb
+        ld a,196
+        ld c,0xEE
+        call hud_fill
+        call hud_sync
+hf_nb:  xor a
+        ld (h_dirty),a
+        ret
+
+; HL = stringa, B = colonna (glifi 0-31), C = fascia (0 alta, 1 bassa), D = schema (0 bianco, 1 etichetta, 2 HI, 3 2UP)
+hud_str:
+        ld a,14                 ; il font dell'HUD sta nel segmento 14 (finestra 8000)
+        ld (BANKW),a
+        ld a,d
+        add a,a
+        ld e,a
+        ld d,0
+        push hl
+        ld hl,hs_sch
+        add hl,de
+        ld a,(hl)
+        ld (h_f1),a
+        inc hl
+        ld a,(hl)
+        ld (h_f2),a
+        pop hl
+        ld a,c
+        ld (h_line),a
+        ld a,b
+        ld (h_col),a
+hs_l:   ld a,(hl)
+        or a
+        jr z,hs_e
+        inc hl
+        push hl
+        call hud_glyph
+        ld hl,h_col
+        inc (hl)
+        pop hl
+        jr hs_l
+hs_e:   ld a,SCCMAP
+        ld (BANKW),a
+        ret
+
+; schemi: riempimento righe 0-3, riempimento righe 4-7
+hs_sch: db 15,15,  11,7,  9,12,  14,13
+
+; A = codice ASCII -> glifo 8x8 alla colonna h_col della fascia h_line
+hud_glyph:
+        sub 32
+        ld e,a
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl               ; * 32
+        ld bc,hudfont
+        add hl,bc
+        ld a,e
+        cp 64
+        ld a,0
+        jr nc,hg_n
+        inc a                   ; lettere: si ricolora l'indice 15
+hg_n:   ld (h_rm),a
+        ld a,(h_col)            ; indirizzo di riga: 0x1800 + fascia*0x400 + colonna*4
+        add a,a
+        add a,a
+        ld e,a
+        ld a,(h_line)
+        or a
+        ld a,0x26               ; fascia alta: righe 204-211; bassa: righe 196-203
+        jr z,hg_a
+        ld a,0x22
+hg_a:   ld d,a
+        ld (h_ad),de
+        ld a,8
+        ld (h_rows),a
+hg_r:   ld a,(h_rows)
+        cp 5
+        ld a,(h_f1)
+        jr nc,hg_f
+        ld a,(h_f2)
+hg_f:   ld (h_fill),a
+        ld de,(h_ad)
+        ld a,e
+        di
+        out (0x99),a
+        ld a,d
+        or 0x40
+        out (0x99),a
+        call vei
+        ld b,4
+hg_b:   ld a,(hl)
+        inc hl
+        ld c,a
+        ld a,(h_rm)
+        or a
+        jr z,hg_o
+        ld a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        cp 15
+        jr nz,hg_hi
+        ld a,(h_fill)
+hg_hi:  add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld d,a
+        ld a,c
+        and 15
+        cp 15
+        jr nz,hg_lo
+        ld a,(h_fill)
+hg_lo:  or d
+        ld c,a
+hg_o:   ld a,c
+        out (0x98),a
+        djnz hg_b
+        ld de,(h_ad)
+        ld a,e
+        add a,128
+        ld e,a
+        jr nc,hg_nc
+        inc d
+hg_nc:  ld (h_ad),de
+        push hl
+        ld hl,h_rows
+        dec (hl)
+        pop hl
+        jp nz,hg_r
+        ret
+
+s_1up:  db "1UP",0
+s_2up:  db "2UP",0
+s_hi:   db "HI",0
+s_life: db "LIFE",0
+s_ammo: db "AMMO",0
+s_key:  db "KEY",0
+s_box:  db "bbbbb",0
+s_keyi: db "a",0
+
+
+; copia la fascia bassa (256x8: pagina 0 righe 196-203) nelle pagine 1 e 2: l'HUD basso si vede nella pagina mostrata, senza cambiare pagina a meta' schermo
+hud_sync:
+        ld a,1
+hs_pg:  ld (h_pg),a
+        ld hl,P
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),196             ; SY = 196 (pagina 0)
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),0               ; DX = 0
+        inc hl
+        ld (hl),0
+        inc hl
+        ld (hl),196             ; DY = 196 della pagina h_pg
+        inc hl
+        ld a,(h_pg)
+        ld (hl),a
+        inc hl
+        ld (hl),0               ; NX = 256
+        inc hl
+        ld (hl),1
+        inc hl
+        ld (hl),8               ; NY = 8
+        inc hl
+        ld (hl),0
+        inc hl
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),0xD0            ; HMMM
+        ld hl,P
+        call vdp_cmd
+        ld a,(h_pg)
+        inc a
+        cp 3
+        jr c,hs_pg
+        ret
+
+; ogni fotogramma (da sw_update_i): ridisegna se serve e sincronizza le viste
+hud_frame_i:
+        ld a,(p_tall)
+        or a
+        ret z
+        ld a,(h_dirty)
+        or a
+        ret z
+        jp hud_upd_i
+
+; da sw_fill_i: disegno completo e sincronizzazione
+hud_fill_all_i:
+        ld a,(p_tall)
+        or a
+        ret z
+        jp hud_draw_i

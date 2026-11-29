@@ -5,7 +5,7 @@ __pycache__/
 store/
 server.log
 *.log
-editor/tests/maps/
-editor/editor_bot.rom
-editor/tests/*.txt
-editor/tests/*.png
+src/tests/maps/
+src/editor_bot.rom
+src/tests/*.txt
+src/tests/*.png

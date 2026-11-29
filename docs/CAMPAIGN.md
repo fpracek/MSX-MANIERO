@@ -7,7 +7,7 @@ tileset ridisegnato (`assets/maniero/tiles.png`); monete, chiave, cuore, scale, 
 di modello. (I vecchi livelli 64x25 del repository pubblico restano in `tools/import_maniero_levels.py`, `OLDLEVELS=1`.)
 
 ## Fedelta' all'originale
-- **Dalla ROM giocabile di Fausto e Nicola** (`ilmaniero.rom`), non dal repository pubblicato (piu' vecchio, livelli alti una sola
+- **Dalla ROM giocabile di Fausto e Nicola** (`ilmanor.rom`), non dal repository pubblicato (piu' vecchio, livelli alti una sola
   schermata e senza scorrimento verticale). I livelli sono 64x64 tile da 8 px (512x512 px): qui 32x32 celle da 16 px con
   **scorrimento verticale a finestra** e HUD in alto/in basso (docs/TALL.md). La ROM contiene 3 mappe distinte (0x50000,
   0x5C000, 0x60000; 0x70000 e' una copia della prima): sono i 4 stage della campagna (lo stage 2 ha la mappa del 1).
@@ -29,7 +29,7 @@ di modello. (I vecchi livelli 64x25 del repository pubblico restano in `tools/im
 1. Modello dell'editor (`swreach.asm`): ogni moneta/gemma/chiave e l'uscita sono raggiungibili.
 2. Pianificatore (camminata, caduta, salti di buche e gradini, salti con rialzo, scale): esiste un percorso partenza -> chiave
    -> uscita (per i livelli alti: 32 righe).
-3. `editor/tests/t_campbot.tcl` (`TALL=1 LEVEL=N`): un bot segue il percorso nella campagna vera (menu) con salti automatici.
+3. `src/tests/t_campbot.tcl` (`TALL=1 LEVEL=N`): un bot segue il percorso nella campagna vera (menu) con salti automatici.
    **Stato**: il livello 4 si completa; i livelli 1-3 non sono ancora completati dal bot (si incastra in punti stretti), il
    pianificatore li dichiara raggiungibili.
 4. `t_tall.tcl`, `t_tall2.tcl` (due giocatori), `t_tall3.tcl` (vite, game over): scorrimento verticale, HUD, punteggi.

@@ -19,7 +19,7 @@ Caso peggiore (nessuna ripetizione): w*h byte, per 128x12 = 1536 < MAX_SIZE del 
 
 ## Proprieta' dei nemici (record da 8 byte)
 Ogni record e' agganciato a un nemico (goblin/pipistrello) del livello dalla sua posizione. Un nemico senza record usa i
-valori predefiniti. Nell'editor si modificano con INVIO sul nemico (`editor/props.asm`, `swprops.asm`).
+valori predefiniti. Nell'editor si modificano con INVIO sul nemico (`src/props.asm`, `swprops.asm`).
 
 | byte | campo | valori |
 |---|---|---|

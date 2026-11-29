@@ -1,8 +1,8 @@
 """SamPr World - carattere ridefinito dell'HUD (font di Il Maniero, N. Brogelli): 64 glifi 8x8 (ASCII 32-95, solo maiuscole)
 + 4 icone (64 cuore, 65 chiave, 66 casella munizioni vuota, 67 piena) in SCREEN 5 (4 byte per riga, 8 righe = 32 byte per
 glifo). Lettere: riempimento = indice 15, contorno nero = indice 1; il trasparente diventa nero (le fasce dell'HUD sono su
-fondo nero). Il motore (editor/tall.asm, hud) sostituisce l'indice 15 con il colore dello schema; le icone (64-67) hanno i
-loro colori. Uscita: editor/hudfont.inc (dentro il segmento ROM 3, finestra A000)."""
+fondo nero). Il motore (src/tall.asm, hud) sostituisce l'indice 15 con il colore dello schema; le icone (64-67) hanno i
+loro colori. Uscita: src/hudfont.inc (dentro il segmento ROM 3, finestra A000)."""
 import os
 from PIL import Image
 

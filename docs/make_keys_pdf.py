@@ -23,8 +23,8 @@ def table(rows):
     return t
 
 s = []
-s.append(Paragraph("IL MANIERO - Complete key legend", H1))
-s.append(Paragraph("Level editor, menus and game (MSX2/MSX2+). Source: editor/editor.asm, menu.asm, props.asm, swprops.asm, netui.asm, netset.asm, campaign.asm", SUB))
+s.append(Paragraph("THE MANOR - Complete key legend", H1))
+s.append(Paragraph("Level editor, menus and game (MSX2/MSX2+). Source: src/editor.asm, menu.asm, props.asm, swprops.asm, netui.asm, netset.asm, campaign.asm", SUB))
 
 s.append(Paragraph("Title menu (also F1 in the editor)", H2))
 s.append(table([
@@ -117,5 +117,5 @@ s.append(table([
 ]))
 
 doc = SimpleDocTemplate("docs/EDITOR_KEYS.pdf", pagesize=A4, leftMargin=20*mm, rightMargin=20*mm,
-                        topMargin=18*mm, bottomMargin=18*mm, title="IL MANIERO - Complete key legend")
+                        topMargin=18*mm, bottomMargin=18*mm, title="THE MANOR - Complete key legend")
 doc.build(s)

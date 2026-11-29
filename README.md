@@ -1,4 +1,4 @@
-# IL MANIERO
+# THE MANOR
 
 A fantasy platformer for **MSX2+** (SCREEN 5, V9958 hardware scrolling) with a built-in level editor, a 4-level campaign taken from the
 *Il Maniero* ROM (512x512 px levels, vertical scrolling, ladders between floors, arcade-style HUD), two-player co-op on one MSX,
@@ -16,7 +16,7 @@ Art, tiles and the original levels come from *Il Maniero* by **Nicola Brogelli**
 
 ## 1. Quick start (openMSX)
 
-Everything needed to play is in [`dist/`](dist): `maniero.rom` (the game), `unapinet.rom` (UNAPI network driver), `maniero.tcl`
+Everything needed to play is in [`dist/`](dist): `manor.rom` (the game), `unapinet.rom` (UNAPI network driver), `manor.tcl`
 (openMSX launcher script), `run_game.bat` / `run_game.sh`, and the level server (`levelserver.py`, `start_server.*`, `adduser.py`, `seedlevels.py`).
 
 Requirements: a recent [openMSX](https://openmsx.org) that includes the `unapinet` extension with the **Panasonic_FS-A1ST** system ROMs (any MSX2+ or turbo R machine works, see below).
@@ -34,19 +34,19 @@ SERVER=1 ./run_game.sh       # also starts the level server in the background
 ```
 
 ### What the launcher does (to start it by hand)
-`maniero.tcl` is equivalent to:
+`manor.tcl` is equivalent to:
 ```
 openmsx -machine Panasonic_FS-A1ST -ext unapinet
   (console)  carta unapinet.rom
-  (console)  cartb maniero.rom -romtype Yamanooto
+  (console)  cartb manor.rom -romtype Yamanooto
   (console)  reset
 ```
 - **Slot A must hold `unapinet.rom`.** The BIOS initialises the cartridges in slot order and the game never hands control back, so the UNAPI driver has to start first (otherwise the game says "No UNAPI card"). It is only needed for the network features.
-- **Slot B holds `maniero.rom` with mapper type `Yamanooto`.** With "auto detect" openMSX picks *Konami with SCC*, which has no flash: saving does not work and the menu shows "NO FLASH".
+- **Slot B holds `manor.rom` with mapper type `Yamanooto`.** With "auto detect" openMSX picks *Konami with SCC*, which has no flash: saving does not work and the menu shows "NO FLASH".
 - The extension `unapinet` (openMSXnet UnapiNet) is the network bridge on the openMSX side.
 
 ### Flash persistence
-openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) and it **overrides the ROM file**. `maniero.tcl` deletes the image when `maniero.rom` is newer than it (this erases the draft, the network settings and the progress). If you replace the ROM by hand and the old game keeps starting, delete that folder.
+openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) and it **overrides the ROM file**. `manor.tcl` deletes the image when `manor.rom` is newer than it (this erases the draft, the network settings and the progress). If you replace the ROM by hand and the old game keeps starting, delete that folder.
 
 ### Machines
 | Machine | Result |
@@ -88,7 +88,7 @@ A level must be **cleared by its creator** in test-play before it can be publish
 Set **PLAYERS** to **ONLINE** on both MSX (ENTER cycles 1 / 2 / ONLINE), then *Play the campaign*. Both players connect to the same server
 (see below), pick the same room with LEFT/RIGHT (1-9); the first one in is the host and chooses the level, the other starts automatically.
 Each machine simulates the whole game and they exchange only the keys (lockstep, 5 frames of input delay). Details: [`docs/COOP.md`](docs/COOP.md).
-To try it on one PC: `sh editor/tests/run_online.sh` starts the server and two openMSX.
+To try it on one PC: `sh src/tests/run_online.sh` starts the server and two openMSX.
 
 ## 3. Level server (UDP, port 9100)
 
@@ -131,17 +131,17 @@ Security note: the key travels **in clear text** over UDP; use it only on truste
 
 Needs [sjasmplus](https://github.com/z00m128/sjasmplus) (1.20+); the generators need Python 3 + Pillow.
 ```
-sh editor/build.sh
+sh src/build.sh
 ```
-produces `editor/editor.rom` (the game) and `editor/editor_test.rom` (same without the title menu, used by the automated tests).
-Copy `editor/editor.rom` to `dist/maniero.rom` to run it with the launcher.
+produces `src/editor.rom` (the game) and `src/editor_test.rom` (same without the title menu, used by the automated tests).
+Copy `src/editor.rom` to `dist/manor.rom` to run it with the launcher.
 
 Regenerating assets (only when changing art/levels): `python tools/gen_tiles.py`, `gen_sprites.py`, `gen_swsprites.py`, `gen_music.py`, `make_levels.py` (see `docs/TECHNICAL.md`, section "Tools").
 
 ### Automated tests
-`editor/tests/*.tcl` are openMSX Tcl scripts. Always run them through the wrapper (it deletes the persistent flash first, otherwise openMSX keeps starting the old ROM):
+`src/tests/*.tcl` are openMSX Tcl scripts. Always run them through the wrapper (it deletes the persistent flash first, otherwise openMSX keeps starting the old ROM):
 ```
-sh editor/tests/rt.sh Panasonic_FS-A1ST editor/tests/t_tall.tcl
+sh src/tests/rt.sh Panasonic_FS-A1ST src/tests/t_tall.tcl
 ```
 (scripts contain absolute paths of the author's machine; adjust the `E:/TEMP/Claude/SAMPRWORLD/repo` prefix in the scripts you run). Never run two batches at the same time.
 
@@ -149,7 +149,7 @@ sh editor/tests/rt.sh Panasonic_FS-A1ST editor/tests/t_tall.tcl
 
 ## 5. Repository layout
 - `dist/` - ready-to-run files (ROM, launcher, server)
-- `editor/` - Z80 source (sjasmplus) and `tests/`
+- `src/` - Z80 source (sjasmplus) and `tests/`
 - `tools/` - tile, sprite, music and level generators (Python + Pillow); importers from the Il Maniero ROM
 - `assets/` - generated tileset, sprites, audio, campaign levels, Il Maniero art
 - `net/` - UNAPI bridge driver, level server, test clients and spikes

@@ -1,4 +1,4 @@
-# IL MANIERO - technical overview (for developers and AI assistants)
+# THE MANOR - technical overview (for developers and AI assistants)
 
 This document is meant to be given as context to an AI coding assistant (or read by a new developer) before working on the repository.
 It summarises what the project is, how it is built, the non-obvious constraints, and the traps already hit. Details live in `docs/*.md`
@@ -24,9 +24,9 @@ It summarises what the project is, how it is built, the non-obvious constraints,
   - `C000-FFFF` RAM (page 3). Stack top `0xF380`.
 - **ROM segments (8 KB each)**: 0-1 main code; 2 tile names; **3 engine code (software sprites, scroll, tall levels, HUD, line IRQ) + compiled hero frames**; 4 sprite data (`HEROSEG`); 5, 7, 8 tileset (`tileseg_tab`); 6 campaign levels (`assets/campaign.bin`); 9 network runtime (copied to RAM at boot); 14 HUD font (window 8000); 10-13 compiled sprite frames (`swfr10..13.inc`); 16 network settings flash sector; 24+ draft flash sector. The ROM is padded to 256 KB; flash sectors must be **64 KB aligned**.
 - **Trampolines**: code in segment 3 is entered through trampolines in page 1 (`swspr.asm`: `sw_tr` clobbers A, `seg3_tr` preserves A). **Never call a trampoline from inside segment 3 code** (the window would be unmapped): call the `_i` routines directly.
-- **Key RAM map** (all defined as `equ`s, grep them): `HS0/HS1` 0xC720 (saved hero states), `PXV` 0xC760 (engine variables, 160 bytes, free space at +0x9B..), `MAP` 0xC000 (12 rows, **stride 128**), `V` 0xC800 (editor/game variables), `P` 0xC840 (15-byte VDP command parameter table), `ENT` 0xCA00 (enemies), `FBUF` 0xCC00, `SWO/SWOK/SWX/SWY` 0xCD00.. (software sprite object list), `REC` 0xD000 (draft record), `BIG` 0xD800 (tall level, 32 rows x 64 cols), `TXBUF/RXBUF` 0xE000/E100, `SETREC` 0xE200, `NETRT` 0xE400, IM 2 vector table 0xEC00-0xED00 and ISR at 0xEDED.
+- **Key RAM map** (all defined as `equ`s, grep them): `HS0/HS1` 0xC720 (saved hero states), `PXV` 0xC760 (engine variables, 160 bytes, free space at +0x9B..), `MAP` 0xC000 (12 rows, **stride 128**), `V` 0xC800 (src/game variables), `P` 0xC840 (15-byte VDP command parameter table), `ENT` 0xCA00 (enemies), `FBUF` 0xCC00, `SWO/SWOK/SWX/SWY` 0xCD00.. (software sprite object list), `REC` 0xD000 (draft record), `BIG` 0xD800 (tall level, 32 rows x 64 cols), `TXBUF/RXBUF` 0xE000/E100, `SETREC` 0xE200, `NETRT` 0xE400, IM 2 vector table 0xEC00-0xED00 and ISR at 0xEDED.
 
-## 3. Source layout (`editor/`)
+## 3. Source layout (`src/`)
 | File | Role |
 |---|---|
 | `editor.asm` | entry point, boot, VDP primitives (`wrreg`, `vdp_wait`, `vdp_cmd`, `vram_w*`, `vei`), editor loop, segment layout |
@@ -86,9 +86,9 @@ Only verified in openMSX so far; on real hardware the IM 2 vector comes from the
 `gen_tiles.py`, `gen_maniero.py` (tileset/palette from the Il Maniero art), `gen_sprites.py`, `gen_swsprites.py` (compiled frames), `gen_music.py` (SCC data), `gen_hudfont.py`, `import_rom_levels.py`, `make_tall.py`, `make_levels.py` (builds `assets/campaign.bin` after running the planner/validator), `level.py`, `showlevel.py`, `mk_settings.py`. Python 3 + Pillow. Generated files are committed.
 
 ## 7. Build, run, test
-- Build: `sh editor/build.sh` (sjasmplus) -> `editor/editor.rom` and `editor/editor_test.rom`. Release copy: `dist/maniero.rom`.
+- Build: `sh src/build.sh` (sjasmplus) -> `src/editor.rom` and `src/editor_test.rom`. Release copy: `dist/manor.rom`.
 - Run: see `README.md` (openMSX, Yamanooto mapper type, UNAPI driver in slot A). Server: `dist/levelserver.py`.
-- Tests: `editor/tests/*.tcl` (openMSX scripts). **Always** run through `sh editor/tests/rt.sh <machine> <script>` from the repository root: it deletes the persistent flash image, otherwise openMSX silently keeps running the previous ROM. Never run two batches concurrently. The scripts hard-code the author's paths (`E:/TEMP/Claude/SAMPRWORLD/repo`); change the prefix.
+- Tests: `src/tests/*.tcl` (openMSX scripts). **Always** run through `sh src/tests/rt.sh <machine> <script>` from the repository root: it deletes the persistent flash image, otherwise openMSX silently keeps running the previous ROM. Never run two batches concurrently. The scripts hard-code the author's paths (`E:/TEMP/Claude/SAMPRWORLD/repo`); change the prefix.
 - Useful scripts: `t_tall.tcl`, `t_tall2.tcl` (2 players), `t_tall3.tcl` (lives/game over), `t_coin.tcl`, `t_campbot.tcl` (bot following the planner; `TALL=1 LEVEL=4`), `t_frames.tcl`/`t_perf.tcl` (frame timing), `t_prof*.tcl` (PC-sampling profiler), `t_climb*.tcl`.
 - Handy openMSX debugging: `debug read memory`, `debug read_block VRAM`, `machine_info VDP_msx_y_pos`, `debug set_bp`. `screenshot` is fine for static checks.
 
@@ -111,4 +111,4 @@ Only verified in openMSX so far; on real hardware the IM 2 vector comes from the
 ## 10. Working agreements
 - On-screen strings in English; keep the style of nearby comments (Italian is fine).
 - Prefer adding code in segment 3; keep page 1 free.
-- After changing `editor/` copy the release ROM to `dist/maniero.rom` and re-run the tall-level tests (`t_tall*.tcl`) and, for engine changes, `t_play.tcl`.
+- After changing `src/` copy the release ROM to `dist/manor.rom` and re-run the tall-level tests (`t_tall*.tcl`) and, for engine changes, `t_play.tcl`.

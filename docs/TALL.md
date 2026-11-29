@@ -1,11 +1,11 @@
 # Livelli alti (scorrimento verticale) e HUD
 
-Nella ROM di Il Maniero a cui giocano Fausto e Nicola (`ilmaniero.rom`, V9990) i livelli sono **64x64 tile da 8 px = 512x512 px**
-con scorrimento verticale; il repository pubblicato e' una versione piu' vecchia (64x25). I livelli della campagna di IL MANIERO
+Nella ROM di Il Maniero a cui giocano Fausto e Nicola (`ilmanor.rom`, V9990) i livelli sono **64x64 tile da 8 px = 512x512 px**
+con scorrimento verticale; il repository pubblicato e' una versione piu' vecchia (64x25). I livelli della campagna di THE MANOR
 sono quelli della ROM: `assets/maniero/rom/` (mappe estratte), `tools/import_rom_levels.py` (griglia 32x32 di celle 16x16),
 `tools/make_tall.py` (blob + anteprime), campagna di 4 livelli (stage 1-4 della ROM; il 2 usa la mappa del 1 con altri nemici).
 
-## Scorrimento verticale continuo (`editor/vscroll.asm`, `tall.asm`, `irq.asm`, segmento 3)
+## Scorrimento verticale continuo (`src/vscroll.asm`, `tall.asm`, `irq.asm`, segmento 3)
 Il livello intero (32 righe) sta in RAM (`BIG`, 0xD800: 32 righe x 64 colonne). Master (pagina 3) e viste (pagine 0-2) sono
 **anelli verticali di 192 righe** (12 righe di tile): la riga di livello `k` sta nella casella `k mod 12`, cioe' alle righe di pixel
 `(k mod 12)*16` della pagina. La camera Y (`p_camy`, px del livello, 0..336) segue l'eroe un pixel alla volta (zona morta 8 px,
@@ -59,3 +59,10 @@ una riga sottile di strappo e un salto di scroll a meta' schermo, visibile sopra
 Ora `sw_show_t` scrive solo l'evento 0; gli eventi 1 (cucitura: riga e R#23) e 2 (pagina) li ricava la ISR dai parametri dell'evento 0
 che ha appena applicato (`isr_n2`, irq.asm), quindi in ogni fotogramma sono coerenti. Verifica: nella salita della scala
 (`t_climb18.tcl`) le coppie di fotogrammi con residuo alto dopo la compensazione dello scroll passano da 10 a 0.
+
+## Livelli piatti con lo stesso HUD (29/11/2026)
+I livelli creati nell'editor (128x12) e scaricati dal server si giocano ora col motore dei livelli alti, quindi hanno lo stesso HUD arcade,
+punteggi, vite e camera verticale (192 px di livello, 176 visibili: la camera Y va da 0 a 16). All'avvio `flat_conv` (tall.asm) copia MAP
+in BIG: meta' sinistra (colonne 0-63) nelle righe 0-11, meta' destra (colonne 64-127) nelle righe 16-27; `p_flat = 1`, finestra fissa alla riga 0
+(`cr_clamp`: CRMAX = 0). `win_load`, `tall_wt_i` e `tf_t` (ring.asm, +960 byte per le colonne >= 64) conoscono la divisione. I nemici restano marcatori in MAP.
+Solo V9958 (con V9938 il livello piatto resta col vecchio HUD a tre righe). Vale anche per la prova (T) nell'editor.

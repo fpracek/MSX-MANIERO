@@ -7,8 +7,8 @@ il motore limita la camera all'ultima colonna non vuota.
 
 Il progetto di ogni livello e' una pianta ASCII (vedi LEVELS): la legenda e' in LEGEND. Uscite: assets/levels/NN.lvl (formato
 livello v1 con i record dei nemici, docs/LEVEL.md), assets/campaign.bin (segmento 6: directory + blob), assets/levels/NN.png
-(anteprima) e editor/tests/maps/NN.txt (mappa per i test). Il programma verifica con lo stesso modello dell'editor
-(editor/swreach.asm: salto 3 righe, scale, molle) che partenza, uscita e tutti gli oggetti siano raggiungibili.
+(anteprima) e src/tests/maps/NN.txt (mappa per i test). Il programma verifica con lo stesso modello dell'editor
+(src/swreach.asm: salto 3 righe, scale, molle) che partenza, uscita e tutti gli oggetti siano raggiungibili.
 """
 import os
 import re
@@ -88,7 +88,7 @@ def build(spec):
     return tiles, ents, start, g
 
 
-# ------------------------------------------------------------------------- verifica (modello di editor/swreach.asm)
+# ------------------------------------------------------------------------- verifica (modello di src/swreach.asm)
 def cls(t):
     return CLASSES[t] if t < len(CLASSES) else 0
 

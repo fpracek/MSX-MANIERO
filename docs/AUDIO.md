@@ -10,6 +10,6 @@
 - `snd_tick` va chiamato una volta per frame (nel ciclo di prova, dopo il vblank).
 
 ## Verifica
-`editor/tests/t_audio.tcl` registra l'uscita emulata (`record start -audioonly`). L'analisi spettrale ha confermato le
+`src/tests/t_audio.tcl` registra l'uscita emulata (`record start -audioonly`). L'analisi spettrale ha confermato le
 note del brano (basso D2 73 Hz, melodia A4 440 Hz ... A5 881 Hz) e il jingle di vittoria (1050, 1300, 1550, 2075 Hz).
 Non e' stato ancora ascoltato su hardware reale.
