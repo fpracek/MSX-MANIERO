@@ -63,9 +63,9 @@ namespace IlManiero.Creator.UI
             if (_add.Items.Count > 0) _add.SelectedIndex = 0;
             var c = _p.Campaign;
             _info.Text = string.Format("{0} livelli, {1} byte su {2} del segmento 6 ({3}).   cp_n in campaign.asm = {4}{5}\r\n" +
-                                       "Salvando, se il numero di livelli e' quello della ROM compilata si aggiorna anche il segmento 6 di dist/maniero.rom (si gioca subito); " +
-                                       "altrimenti si aggiorna cp_n in editor/campaign.asm e la ROM va ricompilata (sh editor/build.sh)." +
-                                       (c.NeedsRebuild ? "  ->  dist/maniero.rom ha un altro numero di livelli: ricompilare." : ""),
+                                       "Salvando, se il numero di livelli e' quello della ROM compilata si aggiorna anche il segmento 6 di dist/manor.rom (si gioca subito); " +
+                                       "altrimenti si aggiorna cp_n in src/campaign.asm e la ROM va ricompilata (sh src/build.sh)." +
+                                       (c.NeedsRebuild ? "  ->  dist/manor.rom ha un altro numero di livelli: ricompilare." : ""),
                 c.Entries.Count, c.UsedBytes, Campaign.SegSize, c.UsedBytes > Campaign.SegSize ? "TROPPI" : (Campaign.SegSize - c.UsedBytes) + " liberi",
                 c.CompiledCount, c.Dirty ? ".   (modifiche non salvate)" : ".");
             _info.ForeColor = c.UsedBytes > Campaign.SegSize ? Color.Firebrick : SystemColors.ControlText;

@@ -8,9 +8,9 @@ using System.Text.RegularExpressions;
 namespace IlManiero.Creator.Model
 {
     /// <summary>
-    /// Campagna = segmento 6 della ROM (assets/campaign.bin, 8 KB, editor/campaign.asm):
+    /// Campagna = segmento 6 della ROM (assets/campaign.bin, 8 KB, src/campaign.asm):
     ///   byte 0 = numero di livelli, poi voci da 20 byte: offset(2), lunghezza(2), titolo(16), poi i blob; il resto e' 0xFF.
-    /// Il numero di livelli che il menu mostra e' la costante cp_n di editor/campaign.asm (compilata nella ROM).
+    /// Il numero di livelli che il menu mostra e' la costante cp_n di src/campaign.asm (compilata nella ROM).
     /// </summary>
     public class Campaign
     {
@@ -30,7 +30,7 @@ namespace IlManiero.Creator.Model
         Project _p;
 
         public string BinPath { get { return Path.Combine(_p.Root, "assets", "campaign.bin"); } }
-        public string AsmPath { get { return Path.Combine(_p.Root, "editor", "campaign.asm"); } }
+        public string AsmPath { get { return Path.Combine(Project.SrcDir(_p.Root), "campaign.asm"); } }
 
         public static Campaign Load(Project p)
         {
@@ -118,8 +118,8 @@ namespace IlManiero.Creator.Model
 
         /// <summary>
         /// Scrive assets/campaign.bin. Se il numero di livelli e' quello compilato (cp_n) aggiorna anche il segmento 6
-        /// delle ROM gia' compilate (dist/maniero.rom, editor/*.rom): la campagna nuova si gioca subito.
-        /// Altrimenti aggiorna cp_n in editor/campaign.asm e la ROM va ricompilata (sh editor/build.sh).
+        /// delle ROM gia' compilate (dist/manor.rom, src/*.rom): la campagna nuova si gioca subito.
+        /// Altrimenti aggiorna cp_n in src/campaign.asm e la ROM va ricompilata (sh src/build.sh).
         /// Restituisce un riassunto.
         /// </summary>
         public string Save()
@@ -134,7 +134,7 @@ namespace IlManiero.Creator.Model
                 string text = File.ReadAllText(AsmPath);
                 text = Regex.Replace(text, @"^(cp_n\s+equ\s+)\d+", "${1}" + Entries.Count, RegexOptions.Multiline);
                 File.WriteAllText(AsmPath, text);
-                sb.Append("Numero di livelli cambiato (" + CompiledCount + " -> " + Entries.Count + "): aggiornato cp_n in editor/campaign.asm.\n");
+                sb.Append("Numero di livelli cambiato (" + CompiledCount + " -> " + Entries.Count + "): aggiornato cp_n in src/campaign.asm.\n");
                 CompiledCount = Entries.Count;
             }
             // il numero di voci gia' nel segmento 6 di una ROM e' quello con cui e' stata compilata (cp_n)
@@ -148,18 +148,18 @@ namespace IlManiero.Creator.Model
                 sb.Append("Aggiornato il segmento 6 di " + Rel(rom) + ": la campagna nuova si gioca subito.\n");
             }
             if (rebuild)
-                sb.Append("Le ROM compilate hanno un altro numero di livelli: va ricompilata la ROM (sh editor/build.sh, " +
-                          "poi copiare editor/editor.rom in dist/maniero.rom).\n");
+                sb.Append("Le ROM compilate hanno un altro numero di livelli: va ricompilata la ROM (sh src/build.sh, " +
+                          "poi copiare src/editor.rom in dist/manor.rom).\n");
             Dirty = false;
             return sb.ToString();
         }
 
-        /// <summary>Vero se dist/maniero.rom ha un numero di livelli diverso dalla campagna (serve ricompilare).</summary>
+        /// <summary>Vero se dist/manor.rom ha un numero di livelli diverso dalla campagna (serve ricompilare).</summary>
         public bool NeedsRebuild
         {
             get
             {
-                string rom = Path.Combine(_p.Root, "dist", "maniero.rom");
+                string rom = Project.GameRom(_p.Root);
                 if (!File.Exists(rom)) return false;
                 using (var f = File.OpenRead(rom))
                 {
@@ -176,7 +176,8 @@ namespace IlManiero.Creator.Model
         public static List<string> RomsWithCampaign(string root)
         {
             var list = new List<string>();
-            foreach (var f in new[] { Path.Combine(root, "dist", "maniero.rom"), Path.Combine(root, "editor", "editor.rom"), Path.Combine(root, "editor", "editor_test.rom") })
+            string src = Project.SrcDir(root);
+            foreach (var f in new[] { Project.GameRom(root), Path.Combine(src, "editor.rom"), Path.Combine(src, "editor_test.rom") })
             {
                 if (!File.Exists(f)) continue;
                 var data = File.ReadAllBytes(f);

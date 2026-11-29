@@ -1,8 +1,11 @@
-# IL MANIERO – Creator
+# THE MANOR – Creator
 
-Editor grafico (Windows, C# WinForms) dei **livelli** di IL MANIERO per MSX2+ e della **campagna** della ROM.
+Editor grafico (Windows, C# WinForms) dei **livelli** di THE MANOR per MSX2+ e della **campagna** della ROM.
 Legge e scrive direttamente i file del progetto: `assets/levels/*.lvl` (formato v1, `docs/LEVEL.md`) e `assets/campaign.bin`.
 
+> Percorsi della struttura attuale: sorgenti in `src/`, ROM in `dist/manor.rom`. La struttura precedente (`editor/`,
+> `dist/maniero.rom`) è ancora riconosciuta.
+>
 > Questa versione sostituisce il Creator della versione V9990/MSXgl (mappe `levelNNN.h` da 64×64 tile da 8 px, oggetti nei file
 > di segmento C). Il vecchio programma, con i suoi manuali, è in `tools/Creator_V9990_originale.zip`.
 
@@ -18,7 +21,7 @@ tools\Creator\build.bat      ->  tools\Creator\bin\Release\Creator.exe
 
 ```
 Creator.exe                         cerca la cartella del gioco risalendo da quella dell'eseguibile
-Creator.exe <cartella_gioco>        apre il progetto (la cartella con editor\editor.asm e assets\tileset.inc)
+Creator.exe <cartella_gioco>        apre il progetto (la cartella con src\editor.asm e assets\tileset.inc)
 Creator.exe --selftest <cartella>   rilegge e riscrive in memoria tutti i .lvl e campaign.bin (devono uscire identici byte per byte),
                                     verifica ogni livello e prova le scritture su una copia temporanea
                                     (risultato in %TEMP%\CreatorSelfTest.txt, codice di uscita 0 = OK)
@@ -35,8 +38,8 @@ Creator.exe --snapshot <cartella> <cartella_png>
 | Livelli | `assets/levels/*.lvl` | blob v1: intestazione, record dei nemici, mappa RLE, CRC16 (`tools/level.py`) |
 | Anteprime | `assets/levels/*.png` | riscritte a ogni salvataggio, come fanno gli script Python |
 | Campagna | `assets/campaign.bin` | segmento 6 della ROM: directory (numero, offset, lunghezza, titolo) + blob, 8 KB |
-| Numero di livelli della campagna | `editor/campaign.asm` (`cp_n equ N`) | solo se il numero cambia |
-| Segmento 6 delle ROM compilate | `dist/maniero.rom` (ed `editor/*.rom` se ci sono) | solo se il numero di livelli è quello già compilato |
+| Numero di livelli della campagna | `src/campaign.asm` (`cp_n equ N`) | solo se il numero cambia |
+| Segmento 6 delle ROM compilate | `dist/manor.rom` (ed `src/*.rom` se ci sono) | solo se il numero di livelli è quello già compilato |
 | Tile (sola lettura) | `assets/tiles.png`, `assets/tileset.inc` (T_* e classi), `assets/catalog.json` (nomi) | generati da `tools/gen_tiles.py` |
 | Sprite dei nemici e dell'eroe (sola lettura) | `assets/maniero/src/sprite.png` | soldato 26, medico 64, poliziotto 80, eroe 0 |
 
@@ -52,9 +55,9 @@ usare nomi diversi; se si ritoccano quelli della campagna con il Creator, non ri
 |---|---|---|
 | Dimensione | 128 × 12 tile da 16 px | 64 × 32 (le colonne usate di solito sono 32 = 512 px) |
 | Dove si usa | editor del gioco, server dei livelli, campagna | campagna (scorrimento verticale, HUD, solo MSX2+ / V9958) |
-| Note | la camera si ferma all'ultima colonna non vuota | se c'è una chiave l'uscita si apre solo dopo averla presa |
+| Note | la camera si ferma all'ultima colonna non vuota; si gioca con il motore dei livelli alti (stesso HUD) | |
 
-Il motore accetta solo queste due dimensioni (`blob_decode` in `editor/netui.asm`, `tall_decode` in `editor/tall.asm`).
+In entrambi, se c'è una chiave l'uscita si apre solo dopo averla presa. Il motore accetta solo queste due dimensioni (`blob_decode` in `src/netui.asm`, `tall_decode` e `flat_conv` in `src/tall.asm`).
 Tile 0..`T_COUNT`-1 (oggi 119; l'RLE è a 7 bit, quindi mai oltre 127). Al massimo **16 nemici**.
 
 ## Uso
@@ -87,14 +90,14 @@ Elenco dei problemi del livello; doppio clic su una riga = va alla cella. "Riese
 - uscita mancante o senza la parte alta, portoni senza chiave;
 - più di 16 nemici, record senza marcatore, campi fuori intervallo, goblin senza pavimento;
 - blob oltre i 4096 byte del server, titolo vuoto;
-- **controllo C del gioco** (`editor/swreach.asm`): monete, gemme, chiavi, pozioni e uscita raggiungibili con il modello dell'editor (salto di 3 righe, 7 su una molla, scale). Per i livelli normali è un errore (il gioco rifiuta la pubblicazione), per quelli alti un avviso;
+- **controllo C del gioco** (`src/swreach.asm`): monete, gemme, chiavi, pozioni e uscita raggiungibili con il modello dell'editor (salto di 3 righe, 7 su una molla, scale). Per i livelli normali è un errore (il gioco rifiuta la pubblicazione), per quelli alti un avviso;
 - **pianificatore** (lo stesso di `tools/make_levels.py`: camminata, caduta, salti di buche e gradini, scale): esiste un percorso partenza -> chiave -> uscita, oggetti fuori portata, portone aggirabile senza chiave.
 Il porting dà gli stessi risultati degli script Python su tutti i livelli del repository.
 
 ### Prova livello / Prova da qui...
-- Non serve ricompilare: il Creator copia la ROM compilata più recente con una campagna valida (`dist/maniero.rom`) e sostituisce il segmento 6 con una campagna in cui tutte le voci sono il livello aperto, **anche se non è ancora salvato**.
+- Non serve ricompilare: il Creator copia la ROM compilata più recente con una campagna valida (`dist/manor.rom`) e sostituisce il segmento 6 con una campagna in cui tutte le voci sono il livello aperto, **anche se non è ancora salvato**.
 - La ROM di prova è `%LOCALAPPDATA%\IlManieroCreator\test\creator_test.rom`; la ROM del gioco e i sorgenti non cambiano. La sua flash persistente di openMSX viene cancellata a ogni prova.
-- openMSX parte (macchina `Panasonic_FS-A1ST`, cambiabile in Opzioni) con uno script che, a velocità massima, sceglie "Play the campaign" e il livello 1: il livello parte da solo dopo qualche secondo.
+- openMSX parte (macchina `Panasonic_FS-A1ST`, cambiabile in Opzioni) con uno script che, a velocità massima, preme INVIO finché il programma è nel menu principale o in quello della campagna (i due cicli si trovano nel codice della ROM e si sorvegliano con un breakpoint), poi torna alla velocità normale: il livello parte da solo dopo qualche secondo, qualunque sia la durata del titolo.
 - **Prova da qui...**: il clic successivo sulla mappa sceglie la cella di partenza della prova (destro o Esc = annulla).
 - Prima della prova il Creator esegue la verifica e, se ci sono errori, chiede se continuare.
 - openMSX si cerca in Opzioni > Percorso di openMSX, nella variabile `OPENMSX`, nel PATH e in `C:\Program Files\openMSX`; altrimenti lo chiede una volta e lo ricorda in `%LOCALAPPDATA%\IlManieroCreator\openmsx.txt`.
@@ -104,8 +107,8 @@ Il porting dà gli stessi risultati degli script Python su tutti i livelli del r
 - Una voce di `campaign.bin` che non corrisponde a nessun file `.lvl` è "(solo in campaign.bin)": **Estrai in .lvl** la salva come file.
 - Spazio: tutto deve stare negli 8192 byte del segmento 6; al massimo 12 livelli (righe del menu, progressi a 16 bit).
 - **Salva campagna** scrive `assets/campaign.bin` e:
-  - se il numero di livelli è quello già compilato nella ROM, aggiorna anche il segmento 6 di `dist/maniero.rom`: la campagna nuova si gioca subito;
-  - se cambia, aggiorna `cp_n` in `editor/campaign.asm`: la ROM va ricompilata (`sh editor/build.sh`, poi copiare `editor/editor.rom` in `dist/maniero.rom`).
+  - se il numero di livelli è quello già compilato nella ROM, aggiorna anche il segmento 6 di `dist/manor.rom`: la campagna nuova si gioca subito;
+  - se cambia, aggiorna `cp_n` in `src/campaign.asm`: la ROM va ricompilata (`sh src/build.sh`, poi copiare `src/editor.rom` in `dist/manor.rom`).
 - Salvare un livello che è nella campagna aggiorna la sua voce (la campagna risulta da salvare).
 
 ### Scheda Tile

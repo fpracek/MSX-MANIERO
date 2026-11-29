@@ -40,6 +40,7 @@ namespace IlManiero.Creator
                     var l = Level.Load(args[2]);
                     int c = args.Length >= 5 ? int.Parse(args[3]) : -1, r = args.Length >= 5 ? int.Parse(args[4]) : -1;
                     log = "ROM di prova: " + TestRun.RomPath + " (base " + TestRun.BuildRom(p, l, c, r) + ")";
+                    log += "\r\nscript openMSX: " + TestRun.WriteScript();
                 }
                 catch (Exception ex) { log = "ERRORE: " + ex.Message; }
                 File.WriteAllText(Path.Combine(Path.GetTempPath(), "CreatorTestRom.txt"), log);
@@ -104,10 +105,14 @@ namespace IlManiero.Creator
             string tmp = Path.Combine(Path.GetTempPath(), "CreatorWriteTest");
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
             foreach (var rel in new[] { @"assets\tileset.inc", @"assets\catalog.json", @"assets\tiles.png", @"assets\campaign.bin", @"assets\maniero\src\sprite.png",
-                                        @"editor\editor.asm", @"editor\campaign.asm", @"dist\maniero.rom" })
+                                        Path.Combine("src", "editor.asm"), Path.Combine("src", "campaign.asm"), Path.Combine("dist", "manor.rom") })
             {
+                // i file del progetto vero si cercano anche con la struttura vecchia (editor/, dist/maniero.rom)
+                string from = Path.Combine(root, rel);
+                if (rel.StartsWith("src")) from = Path.Combine(Project.SrcDir(root), Path.GetFileName(rel));
+                if (rel.StartsWith("dist")) from = Project.GameRom(root);
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(tmp, rel)));
-                File.Copy(Path.Combine(root, rel), Path.Combine(tmp, rel));
+                File.Copy(from, Path.Combine(tmp, rel));
             }
             Directory.CreateDirectory(Path.Combine(tmp, "assets", "levels"));
             foreach (var f in Directory.GetFiles(Path.Combine(root, "assets", "levels"), "*.lvl")) File.Copy(f, Path.Combine(tmp, "assets", "levels", Path.GetFileName(f)));
@@ -135,9 +140,9 @@ namespace IlManiero.Creator
             p2.Campaign.Entries.Insert(2, e0);
             p2.Campaign.Dirty = true;
             p2.Campaign.Save();
-            var rom = File.ReadAllBytes(Path.Combine(tmp, "dist", "maniero.rom"));
+            var rom = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
             var seg = File.ReadAllBytes(p2.Campaign.BinPath);
-            chk(rom.Skip(Campaign.Segment * Campaign.SegSize).Take(Campaign.SegSize).SequenceEqual(seg), "campagna da 4: segmento 6 di dist/maniero.rom = campaign.bin");
+            chk(rom.Skip(Campaign.Segment * Campaign.SegSize).Take(Campaign.SegSize).SequenceEqual(seg), "campagna da 4: segmento 6 di dist/manor.rom = campaign.bin");
             var p3 = Project.Open(tmp);
             chk(p3.Campaign.Entries.Select(e => e.Level.Name).SequenceEqual(new[] { "tall_2", "tall_3", "tall_1", "tall_4" }), "nuovo ordine riletto (tall_2, tall_3, tall_1, tall_4)");
 

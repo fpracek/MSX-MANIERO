@@ -26,7 +26,7 @@ namespace IlManiero.Creator.Model
 
     /// <summary>
     /// Verifica di un livello. Riprende le regole di tools/make_levels.py:
-    ///  - modello dell'editor del gioco (editor/swreach.asm, tasto C): salto di 3 righe (7 su una molla), scale;
+    ///  - modello dell'editor del gioco (src/swreach.asm, tasto C): salto di 3 righe (7 su una molla), scale;
     ///  - pianificatore (camminata, caduta, salti di buche e gradini, scale): percorso partenza -> chiave -> uscita;
     /// e i limiti del motore (dimensioni, 16 nemici, tile 0..T_COUNT-1, campi dei record, 4096 byte del server).
     /// </summary>
@@ -112,7 +112,7 @@ namespace IlManiero.Creator.Model
 
             if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (portale: PORTT sopra PORTB)"));
             if (doors > 0 && keys == 0) list.Add(E(Severity.Avviso, "Ci sono portoni ma nessuna chiave"));
-            if (keys > 0 && L.Tall) list.Add(E(Severity.Info, "C'e' una chiave: nei livelli alti l'uscita si apre solo dopo averla presa"));
+            if (keys > 0) list.Add(E(Severity.Info, "C'e' una chiave: l'uscita si apre solo dopo averla presa"));
 
             // nemici
             if (enemies > Level.MaxEnemies)

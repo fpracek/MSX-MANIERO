@@ -9,7 +9,8 @@ using System.Text.RegularExpressions;
 namespace IlManiero.Creator.Model
 {
     /// <summary>
-    /// Il progetto IL MANIERO (MSX2+, assembly): cartella che contiene editor/editor.asm e assets/tileset.inc.
+    /// Il progetto THE MANOR (MSX2+, assembly): cartella che contiene src/editor.asm e assets/tileset.inc
+    /// (prima della rinomina: editor/editor.asm e dist/maniero.rom, ancora accettati).
     /// Livelli = assets/levels/*.lvl, campagna = assets/campaign.bin (segmento 6 della ROM).
     /// </summary>
     public class Project
@@ -25,7 +26,21 @@ namespace IlManiero.Creator.Model
 
         public static bool LooksLikeProject(string dir)
         {
-            return dir != null && File.Exists(Path.Combine(dir, "assets", "tileset.inc")) && File.Exists(Path.Combine(dir, "editor", "editor.asm"));
+            return dir != null && File.Exists(Path.Combine(dir, "assets", "tileset.inc")) && File.Exists(Path.Combine(SrcDir(dir), "editor.asm"));
+        }
+
+        /// <summary>Cartella dei sorgenti Z80: src/ (editor/ nella struttura vecchia).</summary>
+        public static string SrcDir(string root)
+        {
+            string s = Path.Combine(root, "src");
+            return File.Exists(Path.Combine(s, "editor.asm")) ? s : Path.Combine(root, "editor");
+        }
+
+        /// <summary>ROM del gioco pronta da giocare: dist/manor.rom (dist/maniero.rom nella struttura vecchia).</summary>
+        public static string GameRom(string root)
+        {
+            string r = Path.Combine(root, "dist", "manor.rom");
+            return File.Exists(r) || !File.Exists(Path.Combine(root, "dist", "maniero.rom")) ? r : Path.Combine(root, "dist", "maniero.rom");
         }
 
         public static string FindRoot(string start)

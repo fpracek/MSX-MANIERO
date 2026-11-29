@@ -18,7 +18,7 @@ namespace IlManiero.Creator.UI
 
         public MainForm(string root)
         {
-            Text = "IL MANIERO - Creator";
+            Text = "THE MANOR - Creator";
             Size = new Size(1500, 950);
             StartPosition = FormStartPosition.CenterScreen;
             WindowState = FormWindowState.Maximized;
@@ -64,12 +64,12 @@ namespace IlManiero.Creator.UI
         void ChooseProject()
         {
             if (!ConfirmDiscard()) return;
-            using (var dlg = new FolderBrowserDialog { Description = "Cartella del gioco (quella che contiene editor\\ e assets\\)" })
+            using (var dlg = new FolderBrowserDialog { Description = "Cartella del gioco (quella che contiene src\\ e assets\\)" })
             {
                 if (dlg.ShowDialog() != DialogResult.OK) return;
                 if (!Project.LooksLikeProject(dlg.SelectedPath))
                 {
-                    MessageBox.Show("La cartella non contiene editor\\editor.asm e assets\\tileset.inc.", "Apri progetto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("La cartella non contiene src\\editor.asm e assets\\tileset.inc.", "Apri progetto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 LoadProject(dlg.SelectedPath);
@@ -97,7 +97,7 @@ namespace IlManiero.Creator.UI
 
         void UpdateTitle()
         {
-            Text = "IL MANIERO - Creator" + (_p != null && _p.AnyDirty ? "  (modifiche non salvate)" : "");
+            Text = "THE MANOR - Creator" + (_p != null && _p.AnyDirty ? "  (modifiche non salvate)" : "");
         }
 
         void SaveAll()
@@ -120,7 +120,7 @@ namespace IlManiero.Creator.UI
         bool ConfirmDiscard()
         {
             if (_p == null || !_p.AnyDirty) return true;
-            var r = MessageBox.Show("Ci sono modifiche non salvate. Salvarle?", "IL MANIERO - Creator", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            var r = MessageBox.Show("Ci sono modifiche non salvate. Salvarle?", "THE MANOR - Creator", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return false;
             if (r == DialogResult.Yes) SaveAll();
             return true;
@@ -199,11 +199,11 @@ namespace IlManiero.Creator.UI
                 " - Partenza: clic sulla cella dove parte l'eroe (tile START).\n" +
                 " - Verifica: limiti del motore, controllo C del gioco e percorso partenza -> chiave -> uscita.\n" +
                 "   'Percorso' disegna il percorso trovato.\n" +
-                " - Prova livello / Prova da qui: openMSX con una copia di dist/maniero.rom in cui la campagna\n" +
+                " - Prova livello / Prova da qui: openMSX con una copia di dist/manor.rom in cui la campagna\n" +
                 "   contiene solo questo livello (nessuna ricompilazione).\n\n" +
                 "CAMPAGNA (assets/campaign.bin, segmento 6)\n" +
                 " - Ordine dei livelli, spazio (8 KB). Con lo stesso numero di livelli si aggiorna anche\n" +
-                "   dist/maniero.rom; altrimenti cp_n in editor/campaign.asm e si ricompila (sh editor/build.sh).\n\n" +
+                "   dist/manor.rom; altrimenti cp_n in src/campaign.asm e si ricompila (sh src/build.sh).\n\n" +
                 "ATTENZIONE: python tools/make_levels.py rigenera tall_1..4.lvl, 01..07.lvl e campaign.bin\n" +
                 "dai sorgenti Python e sovrascrive le modifiche fatte qui a quei file.",
                 "Guida rapida");

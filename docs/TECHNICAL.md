@@ -84,6 +84,9 @@ Only verified in openMSX so far; on real hardware the IM 2 vector comes from the
 
 ## 6. Tools (`tools/`)
 `gen_tiles.py`, `gen_maniero.py` (tileset/palette from the Il Maniero art), `gen_sprites.py`, `gen_swsprites.py` (compiled frames), `gen_music.py` (SCC data), `gen_hudfont.py`, `import_rom_levels.py`, `make_tall.py`, `make_levels.py` (builds `assets/campaign.bin` after running the planner/validator), `level.py`, `showlevel.py`, `mk_settings.py`. Python 3 + Pillow. Generated files are committed.
+`tools/Creator/` is a Windows level editor (C#, .NET 4.7.2): it edits `assets/levels/*.lvl` (flat 128x12 and tall 64x32), the campaign
+(`assets/campaign.bin` + `cp_n` in `src/campaign.asm`), checks levels with the same rules as `make_levels.py` and test-plays a level in openMSX by
+patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.md`. Note: `make_levels.py` overwrites the files it generates.
 
 ## 7. Build, run, test
 - Build: `sh src/build.sh` (sjasmplus) -> `src/editor.rom` and `src/editor_test.rom`. Release copy: `dist/manor.rom`.
