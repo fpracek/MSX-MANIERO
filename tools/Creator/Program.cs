@@ -1,0 +1,153 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+using IlManiero.Creator.Model;
+using IlManiero.Creator.UI;
+
+namespace IlManiero.Creator
+{
+    static class Program
+    {
+        /// <summary>
+        /// Avvio:
+        ///   Creator.exe                         cerca la cartella del gioco risalendo da quella dell'eseguibile
+        ///   Creator.exe [cartella_gioco]        apre il progetto indicato
+        ///   Creator.exe --selftest cartella     rilegge e riscrive (in memoria) livelli e campagna, verifica che i byte siano identici
+        ///                                       e verifica ogni livello (risultato in %TEMP%\CreatorSelfTest.txt)
+        ///   Creator.exe --testrom cartella file.lvl [colonna riga]   crea la ROM di prova senza avviare openMSX
+        ///   Creator.exe --snapshot cartella cartella_png              immagini dell'interfaccia
+        /// </summary>
+        [STAThread]
+        static int Main(string[] args)
+        {
+            if (args.Length >= 2 && args[0] == "--selftest")
+            {
+                string report;
+                bool ok;
+                try { report = SelfTest(args[1], out ok); }
+                catch (Exception ex) { report = "ERRORE: " + ex; ok = false; }
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "CreatorSelfTest.txt"), report);
+                return ok ? 0 : 1;
+            }
+            if (args.Length >= 3 && args[0] == "--testrom")
+            {
+                string log;
+                try
+                {
+                    var p = Project.Open(args[1]);
+                    var l = Level.Load(args[2]);
+                    int c = args.Length >= 5 ? int.Parse(args[3]) : -1, r = args.Length >= 5 ? int.Parse(args[4]) : -1;
+                    log = "ROM di prova: " + TestRun.RomPath + " (base " + TestRun.BuildRom(p, l, c, r) + ")";
+                }
+                catch (Exception ex) { log = "ERRORE: " + ex.Message; }
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "CreatorTestRom.txt"), log);
+                return log.StartsWith("ERRORE") ? 1 : 0;
+            }
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            if (args.Length >= 3 && args[0] == "--snapshot")
+            {
+                var f = new MainForm(args[1]) { WindowState = FormWindowState.Normal, StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-4000, -4000), ShowInTaskbar = false };
+                f.Show();
+                Application.DoEvents();
+                f.SaveSnapshots(args[2]);
+                f.Dispose();
+                return 0;
+            }
+
+            string root = args.Length > 0 && Directory.Exists(args[0]) ? args[0] : null;
+            Application.Run(new MainForm(root));
+            return 0;
+        }
+
+        static string SelfTest(string root, out bool ok)
+        {
+            ok = true;
+            var sb = new StringBuilder();
+            var p = Project.Open(root);
+            sb.AppendLine("Progetto: " + p.Root);
+            sb.AppendLine("Tile: " + p.Tiles.Count + " (T_COUNT), START " + p.Tiles.Start + ", GOBLIN " + p.Tiles.Goblin + ", BAT " + p.Tiles.Bat + ", PORTB " + p.Tiles.PortB);
+            foreach (var e in p.LoadErrors) { sb.AppendLine("ERRORE lettura: " + e); ok = false; }
+            foreach (var l in p.Levels)
+            {
+                var orig = File.ReadAllBytes(l.FilePath);
+                bool same = l.Encode().SequenceEqual(orig);
+                if (!same) ok = false;
+                var issues = LevelCheck.Run(l, p.Tiles);
+                sb.AppendLine(string.Format("{0,-10} {1}x{2} {3,5} byte, {4,2} nemici  riscrittura identica: {5}   errori {6}, avvisi {7}",
+                    l.Name, l.W, l.H, orig.Length, l.Ents.Count, same ? "SI" : "NO",
+                    issues.Count(i => i.Level == Severity.Errore), issues.Count(i => i.Level == Severity.Avviso)));
+                foreach (var i in issues) sb.AppendLine("    " + i);
+            }
+            var c = p.Campaign;
+            sb.AppendLine("Campagna: " + c.Entries.Count + " livelli (cp_n = " + c.CompiledCount + "), " + c.UsedBytes + " byte: " +
+                          string.Join(", ", c.Entries.Select(e => e.Label)));
+            if (File.Exists(c.BinPath))
+            {
+                bool same = Campaign.Build(c.Items()).SequenceEqual(File.ReadAllBytes(c.BinPath));
+                sb.AppendLine("campaign.bin ricostruito identico: " + (same ? "SI" : "NO"));
+                if (!same) ok = false;
+            }
+            sb.AppendLine("ROM con la campagna: " + string.Join(", ", Campaign.RomsWithCampaign(p.Root)));
+            if (!WriteTest(p.Root, sb)) ok = false;
+            sb.AppendLine(ok ? "RISULTATO: OK" : "RISULTATO: DIFFERENZE");
+            return sb.ToString();
+        }
+
+        /// <summary>Prova di scrittura su una copia temporanea: nuovo livello, campagna da 5 (cp_n cambia) e da 4 (segmento 6 della ROM).</summary>
+        static bool WriteTest(string root, StringBuilder sb)
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "CreatorWriteTest");
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+            foreach (var rel in new[] { @"assets\tileset.inc", @"assets\catalog.json", @"assets\tiles.png", @"assets\campaign.bin", @"assets\maniero\src\sprite.png",
+                                        @"editor\editor.asm", @"editor\campaign.asm", @"dist\maniero.rom" })
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(tmp, rel)));
+                File.Copy(Path.Combine(root, rel), Path.Combine(tmp, rel));
+            }
+            Directory.CreateDirectory(Path.Combine(tmp, "assets", "levels"));
+            foreach (var f in Directory.GetFiles(Path.Combine(root, "assets", "levels"), "*.lvl")) File.Copy(f, Path.Combine(tmp, "assets", "levels", Path.GetFileName(f)));
+
+            bool ok = true;
+            Action<bool, string> chk = (c, what) => { sb.AppendLine("  scrittura: " + what + ": " + (c ? "SI" : "NO")); if (!c) ok = false; };
+            var p = Project.Open(tmp);
+            var l = NewLevelDialog.Make(p.Tiles, true, 32, true, "Prova scrittura");
+            l.FilePath = Path.Combine(p.LevelsDir, "prova.lvl");
+            p.Levels.Add(l);
+            p.SaveLevel(l);
+            var issues = LevelCheck.Run(l, p.Tiles);
+            chk(!issues.Any(i => i.Level == Severity.Errore), "livello nuovo (cornice) senza errori");
+            chk(Level.Load(l.FilePath).Encode().SequenceEqual(l.Encode()) && File.Exists(Path.ChangeExtension(l.FilePath, ".png")), "livello nuovo salvato e riletto, anteprima PNG");
+
+            p.Campaign.Add(l);
+            p.Campaign.Save();
+            chk(Campaign.ReadCpN(p.Campaign.AsmPath) == 5, "campagna da 5: cp_n = 5 in campaign.asm");
+            var p2 = Project.Open(tmp);
+            chk(p2.Campaign.Entries.Count == 5 && p2.Campaign.Entries.All(e => e.Level != null), "campagna da 5 riletta, voci legate ai file");
+
+            p2.Campaign.Entries.RemoveAt(4);
+            var e0 = p2.Campaign.Entries[0];
+            p2.Campaign.Entries.RemoveAt(0);
+            p2.Campaign.Entries.Insert(2, e0);
+            p2.Campaign.Dirty = true;
+            p2.Campaign.Save();
+            var rom = File.ReadAllBytes(Path.Combine(tmp, "dist", "maniero.rom"));
+            var seg = File.ReadAllBytes(p2.Campaign.BinPath);
+            chk(rom.Skip(Campaign.Segment * Campaign.SegSize).Take(Campaign.SegSize).SequenceEqual(seg), "campagna da 4: segmento 6 di dist/maniero.rom = campaign.bin");
+            var p3 = Project.Open(tmp);
+            chk(p3.Campaign.Entries.Select(e => e.Level.Name).SequenceEqual(new[] { "tall_2", "tall_3", "tall_1", "tall_4" }), "nuovo ordine riletto (tall_2, tall_3, tall_1, tall_4)");
+
+            // un livello della campagna modificato e salvato aggiorna la voce
+            var t4 = p3.Levels.First(x => x.Name == "tall_4");
+            t4.Title = "Tower X"; t4.Dirty = true;
+            p3.SaveLevel(t4);
+            chk(p3.Campaign.Dirty && p3.Campaign.Entries[3].Title == "Tower X", "salvare un livello della campagna aggiorna la voce");
+            Directory.Delete(tmp, true);
+            return ok;
+        }
+    }
+}

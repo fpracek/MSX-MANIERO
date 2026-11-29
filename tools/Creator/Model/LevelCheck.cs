@@ -1,0 +1,403 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace IlManiero.Creator.Model
+{
+    public enum Severity { Errore, Avviso, Info }
+
+    public class Issue
+    {
+        public Severity Level;
+        public string Text;
+        public int Col = -1, Row = -1;      // cella da mostrare (facoltativa)
+        public override string ToString()
+        {
+            return Level.ToString().ToUpperInvariant().PadRight(7) + "  " + (Col >= 0 ? "(" + Col + "," + Row + ")  " : "") + Text;
+        }
+    }
+
+    public struct Step
+    {
+        public string Kind;   // run, up, down
+        public int Col, Row;
+        public override string ToString() { return Kind + " " + Col + " " + Row; }
+    }
+
+    /// <summary>
+    /// Verifica di un livello. Riprende le regole di tools/make_levels.py:
+    ///  - modello dell'editor del gioco (editor/swreach.asm, tasto C): salto di 3 righe (7 su una molla), scale;
+    ///  - pianificatore (camminata, caduta, salti di buche e gradini, scale): percorso partenza -> chiave -> uscita;
+    /// e i limiti del motore (dimensioni, 16 nemici, tile 0..T_COUNT-1, campi dei record, 4096 byte del server).
+    /// </summary>
+    public class LevelCheck
+    {
+        readonly Level L;
+        readonly TileSet T;
+        readonly int W, H;
+
+        public List<Step> Route;                 // percorso del bot (null = nessuno)
+        public HashSet<int> Reach = new HashSet<int>();      // punti d'appoggio raggiungibili (porte aperte): r*W+c
+        HashSet<int> _closed = new HashSet<int>();
+
+        LevelCheck(Level l, TileSet t) { L = l; T = t; W = l.W; H = l.H; }
+
+        int Tile(int c, int r) { return c >= 0 && c < W && r >= 0 && r < H ? L.Tiles[r * W + c] : 0xFF; }
+        int Cls(int t) { return t == 0xFF ? -1 : (int)T.Cls(t); }
+
+        public static List<Issue> Run(Level l, TileSet ts) { List<Step> r; return Run(l, ts, out r); }
+
+        public static List<Issue> Run(Level l, TileSet ts, out List<Step> route)
+        {
+            var k = new LevelCheck(l, ts);
+            var list = new List<Issue>();
+            k.Structure(list);
+            route = null;
+            if (!list.Any(i => i.Level == Severity.Errore && i.Text.StartsWith("Partenza")) && k.HasStart())
+            {
+                k.EditorModel(list);
+                k.Planner(list);
+                route = k.Route;
+            }
+            return list;
+        }
+
+        bool HasStart() { return L.Inside(L.StartX, L.StartY); }
+
+        static Issue E(Severity s, string t, int c = -1, int r = -1) { return new Issue { Level = s, Text = t, Col = c, Row = r }; }
+
+        // ------------------------------------------------------------------ struttura e limiti del motore
+        void Structure(List<Issue> list)
+        {
+            bool sizeOk = (W == Level.NormalW && H == Level.NormalH) || (W == Level.TallW && H == Level.TallH);
+            if (!sizeOk)
+                list.Add(E(Severity.Errore, string.Format("Dimensione {0}x{1}: il motore legge solo livelli 128x12 (normali) o 64x32 (alti)", W, H)));
+
+            int used = L.UsedWidth();
+            if (used == 0) { list.Add(E(Severity.Errore, "Mappa vuota")); return; }
+            if (used < 16) list.Add(E(Severity.Avviso, "Il livello e' largo solo " + used + " colonne (una schermata ne mostra 16)"));
+
+            var starts = new List<int>();
+            int exits = 0, exitTops = 0, keys = 0, doors = 0, enemies = 0;
+            for (int r = 0; r < H; r++)
+                for (int c = 0; c < W; c++)
+                {
+                    int t = L[c, r];
+                    if (t >= T.Count) list.Add(E(Severity.Errore, "Tile " + t + " inesistente (oltre T_COUNT = " + T.Count + "): il gioco lo rende vuoto", c, r));
+                    if (t == T.Start) starts.Add(r * W + c);
+                    if (t == T.PortB)
+                    {
+                        exits++;
+                        if (L[c, r - 1] == T.PortT) exitTops++;
+                        else list.Add(E(Severity.Avviso, "Portale senza la parte alta (PORTT) sopra", c, r));
+                    }
+                    if (t == T.Key) keys++;
+                    if (t == T.DoorT || t == T.DoorB) doors++;
+                    if (T.IsEnemy(t)) enemies++;
+                }
+
+            // partenza: tile START e intestazione
+            if (!HasStart()) list.Add(E(Severity.Errore, "Partenza fuori dalla mappa"));
+            else
+            {
+                if (L[L.StartX, L.StartY] != T.Start)
+                    list.Add(E(Severity.Avviso, "Nella cella di partenza non c'e' il tile START", L.StartX, L.StartY));
+                int below = L[L.StartX, L.StartY + 1];
+                var cb = Cls(below);
+                if (cb != 1 && cb != 2 && cb != 6)
+                    list.Add(E(Severity.Info, "La partenza non poggia direttamente su un pavimento: l'eroe cade", L.StartX, L.StartY));
+            }
+            if (starts.Count == 0) list.Add(E(Severity.Errore, "Manca il tile START (partenza)"));
+            if (starts.Count > 1) list.Add(E(Severity.Avviso, starts.Count + " tile START: vale la partenza dell'intestazione (" + L.StartX + "," + L.StartY + ")", starts[1] % W, starts[1] / W));
+
+            if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (portale: PORTT sopra PORTB)"));
+            if (doors > 0 && keys == 0) list.Add(E(Severity.Avviso, "Ci sono portoni ma nessuna chiave"));
+            if (keys > 0 && L.Tall) list.Add(E(Severity.Info, "C'e' una chiave: nei livelli alti l'uscita si apre solo dopo averla presa"));
+
+            // nemici
+            if (enemies > Level.MaxEnemies)
+                list.Add(E(Severity.Errore, enemies + " nemici: il motore ne gestisce al massimo " + Level.MaxEnemies + " (gli altri spariscono)"));
+            if (L.Ents.Count > Level.MaxEnemies)
+                list.Add(E(Severity.Errore, L.Ents.Count + " record di nemici: al massimo " + Level.MaxEnemies));
+            var seen = new HashSet<int>();
+            foreach (var e in L.Ents)
+            {
+                if (!L.Inside(e.Col, e.Row)) { list.Add(E(Severity.Errore, "Record di nemico fuori dalla mappa")); continue; }
+                if (!T.IsEnemy(L[e.Col, e.Row])) list.Add(E(Severity.Avviso, "Record di nemico senza goblin/pipistrello nella cella: non viene usato", e.Col, e.Row));
+                if (!seen.Add(e.Row * W + e.Col)) list.Add(E(Severity.Avviso, "Due record per la stessa cella", e.Col, e.Row));
+                if (e.Ai > 3) list.Add(E(Severity.Errore, "Comportamento " + e.Ai + " sconosciuto (0-3)", e.Col, e.Row));
+                if (e.Speed < 1 || e.Speed > 3) list.Add(E(Severity.Errore, "Velocita' " + e.Speed + " fuori da 1-3", e.Col, e.Row));
+                if (e.Hp < 1 || e.Hp > 3) list.Add(E(Severity.Errore, "Vita " + e.Hp + " fuori da 1-3", e.Col, e.Row));
+                if (e.Detect < 1 || e.Detect > 15) list.Add(E(Severity.Errore, "Rilevamento " + e.Detect + " fuori da 1-15", e.Col, e.Row));
+                if (e.Sprite > 3) list.Add(E(Severity.Errore, "Sprite " + e.Sprite + " sconosciuto (0-3)", e.Col, e.Row));
+                if (L[e.Col, e.Row] == T.Goblin)
+                {
+                    int cb = Cls(L[e.Col, e.Row + 1]);
+                    if (cb != 1 && cb != 2 && cb != 6) list.Add(E(Severity.Info, "Goblin senza pavimento sotto: cade", e.Col, e.Row));
+                }
+            }
+
+            // dimensione del blob
+            int size;
+            try { size = L.Encode().Length; }
+            catch (Exception ex) { list.Add(E(Severity.Errore, ex.Message)); return; }
+            if (size > Level.ServerMaxSize) list.Add(E(Severity.Errore, "Blob di " + size + " byte: il server accetta al massimo " + Level.ServerMaxSize));
+            else list.Add(E(Severity.Info, "Blob di " + size + " byte" + (L.Tall ? "" : " (server: max " + Level.ServerMaxSize + ")")));
+            if (string.IsNullOrEmpty(L.Title)) list.Add(E(Severity.Avviso, "Titolo vuoto (si vede nel menu della campagna e nell'elenco del server)"));
+        }
+
+        // ------------------------------------------------------------------ modello dell'editor (swreach.asm / make_levels.check)
+        void EditorModel(List<Issue> list)
+        {
+            var low = Enumerable.Repeat(255, W).ToArray();
+            var rch = Enumerable.Repeat(255, W).ToArray();
+            Func<int, int, bool> stand = (c, r) =>
+            {
+                if (r >= H - 1) return false;
+                int b = Tile(c, r + 1);
+                if (b == 0xFF) return false;
+                int cb = Cls(b);
+                if (cb != 1 && cb != 2 && cb != 6) return false;
+                int t = Tile(c, r);
+                int ct = Cls(t);
+                return t != 0xFF && ct != 1 && ct != 2 && ct != 3 && ct != 6;
+            };
+            Func<int, int, bool> upd = (c, r) =>
+            {
+                int e = Tile(c, r) == T.Spring ? 7 : 3;
+                int a = Math.Max(r - e, 0);
+                bool ch = false;
+                if (a < rch[c]) { rch[c] = a; ch = true; }
+                if (r < low[c]) { low[c] = r; ch = true; }
+                return ch;
+            };
+            int sx = L.StartX, rr0 = L.StartY;
+            while (rr0 < H && !stand(sx, rr0)) rr0++;
+            if (rr0 >= H) { list.Add(E(Severity.Errore, "Partenza: sotto non c'e' nessun appoggio", L.StartX, L.StartY)); return; }
+            upd(sx, rr0);
+            Func<int, bool> col = c =>
+            {
+                bool ch = false;
+                int lo = Math.Max(c - 4, 0), hi = Math.Min(c + 4, W - 1), t = 255;
+                for (int k = lo; k <= hi; k++) if (k != c && rch[k] < t) t = rch[k];
+                if (t != 255)
+                    for (int r = t; r < H - 1; r++)
+                        if (stand(c, r) && upd(c, r)) ch = true;
+                return ch;
+            };
+            Func<int, bool> lad = c =>
+            {
+                if (low[c] == 255 || Cls(Tile(c, low[c])) != 5) return false;
+                int r0 = low[c], r = r0;
+                while (r > 0 && Cls(Tile(c, r - 1)) == 5) r--;
+                return r < r0 && upd(c, r);
+            };
+            bool changed = true;
+            int guard = 0;
+            while (changed && guard++ < 10000)
+            {
+                changed = false;
+                for (int i = 0; i < 2 * W; i++)
+                {
+                    int c = i < W ? i : 2 * W - 1 - i;
+                    if (col(c)) changed = true;
+                    if (lad(c)) changed = true;
+                }
+            }
+            Func<int, int, bool> coinOk = (c, r) =>
+            {
+                for (int k = Math.Max(c - 2, 0); k <= Math.Min(c + 2, W - 1); k++)
+                {
+                    int a = low[k];
+                    if (a == 255) continue;
+                    int d = a - r;
+                    if (d < 4) return true;
+                    if (d == 4) { int cb = Cls(Tile(c, r + 1)); if (cb != 1 && cb != 6) return true; }
+                }
+                return false;
+            };
+            int bad = 0;
+            for (int r = 0; r < H; r++)
+                for (int c = 0; c < W; c++)
+                    if (T.IsPickup(Tile(c, r)) && !coinOk(c, r))
+                    {
+                        bad++;
+                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: oggetto irraggiungibile", c, r));
+                    }
+            for (int r = 0; r < H; r++)
+                for (int c = 0; c < W; c++)
+                    if (Tile(c, r) == T.PortB && !coinOk(c, r))
+                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: uscita irraggiungibile", c, r));
+        }
+
+        // ------------------------------------------------------------------ pianificatore (make_levels.plan)
+        bool _open;
+        bool Full(int c, int r)
+        {
+            int t = Tile(c, r);
+            if (t == 0xFF) return true;
+            int k = Cls(t);
+            return k == 1 || k == 6 || (!_open && (t == T.DoorT || t == T.DoorB));
+        }
+        bool Stand(int c, int r)
+        {
+            if (r >= H - 1) return false;
+            int b = Tile(c, r + 1);
+            if (b == 0xFF) return false;
+            int cb = Cls(b);
+            return (cb == 1 || cb == 2 || cb == 6) && !Full(c, r) && Cls(Tile(c, r)) != 3;
+        }
+        bool Ladder(int c, int r) { return Cls(Tile(c, r)) == 5; }
+
+        List<Step> Moves(int c, int r)
+        {
+            var o = new List<Step>();
+            Action<int, int, string> add = (cc, rr, k) => o.Add(new Step { Col = cc, Row = rr, Kind = k });
+            foreach (int d in new[] { -1, 1 })
+            {
+                int n = c + d;
+                bool blocked = Full(n, r);
+                if (blocked) { }
+                else if (Stand(n, r)) add(n, r, "run");
+                else if (!Ladder(n, r) && Cls(Tile(n, r)) != 3)
+                {
+                    int rr = r;
+                    while (rr < H - 1 && !Full(n, rr + 1) && !Stand(n, rr))
+                    {
+                        rr++;
+                        if (Cls(Tile(n, rr)) == 3) break;
+                    }
+                    if (rr < H - 1 && Stand(n, rr) && rr > r) add(n, rr, "run");
+                }
+                if (Ladder(n, r) && !blocked) add(n, r, "run");
+                foreach (int k in new[] { 2, 3, 4 })              // salto di una buca
+                {
+                    int m = c + d * k;
+                    bool clear = true;
+                    for (int j = 1; j <= k; j++) if (Full(c + d * j, r)) { clear = false; break; }
+                    if (Stand(m, r) && clear && !Stand(c + d, r)) { add(m, r, "run"); break; }
+                }
+                foreach (int k in new[] { 2, 3 })                 // salto di una buca verso un gradino di una riga
+                {
+                    int m = c + d * k;
+                    bool clear = true;
+                    for (int j = 1; j < k; j++) if (Full(c + d * j, r) || Full(c + d * j, r - 1)) { clear = false; break; }
+                    if (Stand(m, r - 1) && !Full(m, r - 1) && clear && !Stand(c + d, r)) { add(m, r - 1, "run"); break; }
+                }
+                foreach (int up in new[] { 1, 2 })                // gradino
+                {
+                    if (!Full(n, r - up) && Stand(n, r - up))
+                    {
+                        bool clear = true;
+                        for (int j = 1; j <= up; j++) if (Full(c, r - j)) { clear = false; break; }
+                        if (clear) add(n, r - up, "run");
+                    }
+                }
+            }
+            if (Ladder(c, r))
+            {
+                int rt = r; while (Ladder(c, rt - 1)) rt--;
+                int rb = r; while (Ladder(c, rb + 1)) rb++;
+                if (rt != r) add(c, rt, "up");
+                if (rb != r) add(c, rb, "down");
+            }
+            return o;
+        }
+
+        HashSet<int> Flood(int src)
+        {
+            var seen = new HashSet<int> { src };
+            var q = new Queue<int>();
+            q.Enqueue(src);
+            while (q.Count > 0)
+            {
+                int n = q.Dequeue();
+                foreach (var m in Moves(n % W, n / W))
+                    if (seen.Add(m.Row * W + m.Col)) q.Enqueue(m.Row * W + m.Col);
+            }
+            return seen;
+        }
+
+        List<Step> Leg(int src, int goal)
+        {
+            var prev = new Dictionary<int, KeyValuePair<int, string>> { { src, new KeyValuePair<int, string>(-1, null) } };
+            var q = new Queue<int>();
+            q.Enqueue(src);
+            bool found = false;
+            while (q.Count > 0)
+            {
+                int cur = q.Dequeue();
+                if (cur == goal) { found = true; break; }
+                foreach (var m in Moves(cur % W, cur / W))
+                {
+                    int id = m.Row * W + m.Col;
+                    if (!prev.ContainsKey(id)) { prev[id] = new KeyValuePair<int, string>(cur, m.Kind); q.Enqueue(id); }
+                }
+            }
+            if (!found) return null;
+            var steps = new List<Step>();
+            for (int cur = goal; prev[cur].Key >= 0; cur = prev[cur].Key)
+                steps.Add(new Step { Kind = prev[cur].Value, Col = cur % W, Row = cur / W });
+            steps.Reverse();
+            return steps;
+        }
+
+        void Planner(List<Issue> list)
+        {
+            int sx = L.StartX, r = L.StartY;
+            _open = false;
+            while (r < H - 1 && !Stand(sx, r)) r++;
+            if (!Stand(sx, r)) return;          // gia' segnalato dal modello dell'editor
+            int cur = r * W + sx;
+
+            var goals = new List<int>();
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.Key) goals.Add(y * W + x);
+            int exit = -1;
+            for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.PortB) { exit = y * W + x; break; }
+            bool hasKey = goals.Count > 0;
+
+            _open = false;
+            _closed = Flood(cur);
+            _open = true;
+            Reach = Flood(cur);
+
+            // oggetti lontani da ogni punto raggiungibile (stessa tolleranza di make_levels.py: +-2 colonne, 0..3 righe sotto)
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    if (!T.IsPickup(Tile(x, y))) continue;
+                    bool ok = false;
+                    for (int dx = -2; dx <= 2 && !ok; dx++)
+                        for (int dy = 0; dy < 4 && !ok; dy++)
+                        {
+                            int cx = x + dx, cy = y + dy;
+                            if (cx >= 0 && cx < W && cy >= 0 && cy < H && Reach.Contains(cy * W + cx)) ok = true;
+                        }
+                    if (!ok) list.Add(E(Severity.Avviso, "Pianificatore: oggetto fuori dalla portata dell'eroe", x, y));
+                }
+
+            if (exit < 0) return;
+            goals.Add(exit);
+            if (hasKey && _closed.Contains(exit) && Enumerable.Range(0, W * H).Any(i => L.Tiles[i] == T.DoorT))
+                list.Add(E(Severity.Avviso, "Il portone si puo' aggirare: l'uscita si raggiunge senza la chiave", exit % W, exit / W));
+
+            var route = new List<Step>();
+            for (int gi = 0; gi < goals.Count; gi++)
+            {
+                _open = gi == goals.Count - 1 && goals.Count > 1;      // il portone si apre dopo aver preso la chiave
+                var steps = Leg(cur, goals[gi]);
+                if (steps == null)
+                {
+                    int g = goals[gi];
+                    list.Add(E(Severity.Errore, gi == goals.Count - 1 ? "Pianificatore: nessun percorso fino all'uscita" : "Pianificatore: nessun percorso fino alla chiave", g % W, g / W));
+                    Route = null;
+                    return;
+                }
+                route.AddRange(steps);
+                if (steps.Count > 0) cur = steps[steps.Count - 1].Row * W + steps[steps.Count - 1].Col;
+            }
+            Route = route;
+            list.Add(E(Severity.Info, "Pianificatore: percorso partenza -> " + (hasKey ? "chiave -> " : "") + "uscita trovato (" + route.Count + " passi)"));
+        }
+    }
+}
