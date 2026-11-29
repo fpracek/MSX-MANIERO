@@ -472,6 +472,10 @@ o_ack:  db 0
 o_gst:  db 0
 o_t:    db 0
 o_wt:   dw 0
+o_title: ds 17                  ; titolo del livello in preparazione (titolo.asm); vuoto = "Draft"
+v_tres  equ o_tres
+o_tres: db 0
+m_exists: db "  Name already used",0     ; (in RAM: la pagina 1 e' piena)
 
 ; solo UDP_RCV (senza UDP_STATE): NZ = datagramma in RXBUF
 net_poll2:

@@ -75,7 +75,7 @@ Editor keys (full list: [`docs/EDITOR_KEYS.pdf`](docs/EDITOR_KEYS.pdf)):
 | SPACE | place the selected tile | S / L | save / reload the draft (flash) |
 | X or DEL | erase | C | check that coins and exit are reachable |
 | `,` `.` | previous / next tile | SELECT | new level (erases the draft) |
-| P | pick the tile under the cursor | U | publish to the server |
+| P | pick the tile under the cursor | U | name the level and publish it (the name must not exist on the server yet) |
 | TAB | block list (arrows, ENTER to choose) | D | browse server levels |
 | ENTER on an enemy | enemy properties | N | network settings |
 | F1 | menu (saves the draft first) | | |
@@ -103,7 +103,7 @@ python levelserver.py 0.0.0.0         # reachable from the LAN / internet (open 
 ```
 or double-click `start_server.bat` (Windows) / run `./start_server.sh`.
 
-On the first start it creates a `store/` folder with 3 example levels and the user `testuser` / key `TESTKEY-0123456` (the same values the game ships with in its network settings).
+On the first start it creates a `store/` folder with the 4 campaign levels (tall levels, same graphics and HUD as the local game) and the user `testuser` / key `TESTKEY-0123456` (the same values the game ships with in its network settings).
 
 ### Create users
 ```

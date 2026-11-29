@@ -64,6 +64,9 @@ do_publish:
         call load_settings
         ld hl,m_nosett
         jr c,dpm
+        call ask_title          ; nome del livello (segmento 3); ESC annulla (uscita: NZ = annullato)
+        ld hl,0
+        jr nz,dpm
         call build_record       ; REC <- mappa corrente (CRC16 compreso)
         ld hl,m_pubing
         ld (v_msg),hl
@@ -87,6 +90,9 @@ do_publish:
         cp 5
         jr z,dpm
         ld a,(n_status)         ; altro rifiuto: mostra lo stato
+        cp 10                   ; 10 = nome gia' presente sul server
+        ld hl,m_exists
+        jr z,dpm
         ld l,a
         ld h,0
         ld (v_msgnum),hl

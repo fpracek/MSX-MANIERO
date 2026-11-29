@@ -24,7 +24,8 @@ Gioco in due da remoto (relay, nessun stato di gioco sul server):
   12 PING   : 12 rid payload...  -> 92 rid payload... (eco, per misurare la latenza)
   Una stanza si libera dopo 120 s senza traffico; un giocatore muto da 15 s lascia il posto a chi si unisce.
 
-status: 0 ok, 1 autenticazione, 2 formato, 3 troppo grande, 4 upload sconosciuto,
+status: 0 ok, 1 autenticazione, 2 formato, 3 troppo grande, 4 upload sconosciuto, 10 titolo gia' presente (senza distinzione
+fra maiuscole e minuscole),
         5 offset fuori sequenza, 6 livello inesistente, 7 limite utente, 9 richiesta errata
 
 Un livello e' un blob opaco: "LV" ... CRC16 (CCITT-FALSE, little-endian) negli ultimi 2 byte.
@@ -204,6 +205,8 @@ class Server:
             return bytes([0x83, rid, 1, 0])
         if size > MAX_SIZE or size < 6:
             return bytes([0x83, rid, 3, 0])
+        if self.title_taken(title):
+            return bytes([0x83, rid, 10, 0])
         mine = sum(1 for e in self.store.index.values() if e["author"] == user)
         if mine >= MAX_PER_USER:
             return bytes([0x83, rid, 7, 0])
@@ -215,6 +218,10 @@ class Server:
         self.uploads[(addr, upid)] = {"user": user, "title": title, "size": size,
                                       "buf": bytearray(), "t": now}
         return bytes([0x83, rid, 0, upid])
+
+    def title_taken(self, title):
+        t = title.strip().casefold()
+        return any(e["title"].strip().casefold() == t for e in self.store.index.values())
 
     def h_putchk(self, op, rid, d, addr):
         upid = d[2]
@@ -238,6 +245,9 @@ class Server:
         if len(up["buf"]) != up["size"] or not valid_blob(bytes(up["buf"])):
             del self.uploads[(addr, upid)]
             return bytes([0x85, rid, 2, 0, 0])
+        if self.title_taken(up["title"]):          # (un altro giocatore ha pubblicato lo stesso titolo nel frattempo)
+            del self.uploads[(addr, upid)]
+            return bytes([0x85, rid, 10, 0, 0])
         lid = self.store.add(up["title"], up["user"], bytes(up["buf"]))
         del self.uploads[(addr, upid)]
         return bytes([0x85, rid, 0]) + struct.pack("<H", lid)

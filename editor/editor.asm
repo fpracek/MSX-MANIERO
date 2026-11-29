@@ -1116,6 +1116,7 @@ tile_names_end:
         include "swreach.asm"
         include "swprops.asm"
         include "swcam.asm"
+        include "titolo.asm"
         include "tall.asm"
         include "hud.asm"
         include "irq.asm"

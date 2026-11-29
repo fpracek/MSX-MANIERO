@@ -184,7 +184,10 @@ build_record:
         call ept_prune
         ld hl,lvhdr
         ld de,REC+5
-        ld bc,25
+        ld bc,8
+        ldir
+        ld hl,o_title           ; titolo del livello (tasto U lo chiede)
+        ld c,16
         ldir
         ld a,(ept_n)
         ld (REC+5+24),a         ; n_ent
@@ -571,9 +574,7 @@ m_nofl2:  db "  NO FLASH: not saved",0
 m_bad:    db "  Draft corrupt",0
 m_incomp: db "  Draft incompatible",0
 ; intestazione livello v1 (25 byte): LV, ver, w, h, start x/y, tema, titolo[16], n_ent
-lvhdr:  db "LV",1,MAPW,MAPH,1,10,0
-        db "Draft",0,0,0,0,0,0,0,0,0,0,0
-        db 0
+lvhdr:  db "LV",1,MAPW,MAPH,1,10,0     ; 8 byte; poi titolo[16] (o_title, RAM) e n_ent
 
 ; routine che toccano la flash: eseguite in RAM (la flash in programmazione non e' leggibile)
 flashrt_rom:

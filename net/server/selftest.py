@@ -20,7 +20,7 @@ def req(op, payload):
 # LIST
 r = req(1, bytes([0]))
 total, page, count = struct.unpack_from("<HBB", r, 3)
-assert r[:3] == bytes([0x81, rid[0], 0]) and total == 3 and count == 3, r
+assert r[:3] == bytes([0x81, rid[0], 0]) and total == 4 and count == 4, r
 print("LIST ok:", total, "livelli")
 
 # GET completo del livello 2 a pezzi da 128
@@ -56,6 +56,12 @@ assert r[2] == 0
 newid = struct.unpack_from("<H", r, 3)[0]
 print("PUT ok: nuovo id", newid)
 
+# titolo gia' presente (anche con maiuscole diverse): rifiutato
+for t in ("Mio livello", "MIO LIVELLO", "cellar"):
+    r = req(3, ls.fixed("testuser", 12) + ls.fixed("TESTKEY-0123456", 16) + ls.fixed(t, 16) + struct.pack("<H", len(newblob)))
+    assert r[2] == 10, (t, r)
+print("titolo duplicato rifiutato")
+
 # PUT con CRC rotto
 bad = bytearray(newblob)
 bad[10] ^= 1
@@ -70,5 +76,5 @@ print("PUT con CRC rotto rifiutato")
 
 # LIST finale
 r = req(1, bytes([0]))
-assert struct.unpack_from("<H", r, 3)[0] == 4
+assert struct.unpack_from("<H", r, 3)[0] == 5
 print("self-test: TUTTO OK")
