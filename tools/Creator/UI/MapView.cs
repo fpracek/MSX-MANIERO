@@ -322,6 +322,23 @@ namespace IlManiero.Creator.UI
 
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hover = new Point(-1, -1); Invalidate(); }
 
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            var host = Parent as ScrollableControl;
+            if (host != null)
+            {
+                int step = Math.Max(1, Cell);
+                int delta = (int)(e.Delta / 120.0 * step * 2);
+                int curX = -host.AutoScrollPosition.X;
+                int curY = -host.AutoScrollPosition.Y;
+                if ((ModifierKeys & Keys.Shift) != 0)
+                    host.AutoScrollPosition = new Point(Math.Max(0, curX - delta), curY);
+                else
+                    host.AutoScrollPosition = new Point(curX, Math.Max(0, curY - delta));
+            }
+        }
+
         protected override bool IsInputKey(Keys k) { return k == Keys.Delete || k == Keys.Escape || base.IsInputKey(k); }
 
         protected override void OnKeyDown(KeyEventArgs e)

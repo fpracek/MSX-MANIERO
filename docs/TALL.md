@@ -66,3 +66,19 @@ punteggi, vite e camera verticale (192 px di livello, 176 visibili: la camera Y 
 in BIG: meta' sinistra (colonne 0-63) nelle righe 0-11, meta' destra (colonne 64-127) nelle righe 16-27; `p_flat = 1`, finestra fissa alla riga 0
 (`cr_clamp`: CRMAX = 0). `win_load`, `tall_wt_i` e `tf_t` (ring.asm, +960 byte per le colonne >= 64) conoscono la divisione. I nemici restano marcatori in MAP.
 Solo V9958 (con V9938 il livello piatto resta col vecchio HUD a tre righe). Vale anche per la prova (T) nell'editor.
+
+## Rallentamento camminando con la camera che scorre (02/12/2026)
+Con la camera in movimento orizzontale il ciclo durava ~21 ms (16,7 disponibili): 43-47 fotogrammi/s, e la musica (`snd_tick` una
+volta per ciclo) rallentava. Misure (openMSX, FS-A1ST, `sw_update`): ~6 ms per disegnare le strisce entranti nel master (`ring_seg`:
+un HMMM per casella, ciascuno in attesa del precedente), ~3 ms di attesa del VDP per una prima copia della cucitura (`vs_mirror_d`)
+identica a quella fatta dopo gli sprite, ~2,5 ms di attesa fissa della copia della striscia nella vista D prima di disegnare.
+Correzioni (swengine.asm):
+- `sws_to`/`sws_strip`/`sws_seg`: copia nel segmento 3 del disegno delle strisce; il ritaglio si calcola una volta per colonna e le
+  caselle vuote consecutive (tile 0) diventano un solo HMMV.
+- `lo` arrotondato a 8 px (`(cam+7)&~7`) invece che a 2: con MSK (R#25) lo schermo mostra [cam+8, cam+256), quindi ogni lo in
+  [cam, cam+8] va bene; le strisce si disegnano una volta ogni 8 px di camera invece che a ogni fotogramma.
+- tolta la prima `vs_mirror_d` (resta quella dopo gli sprite).
+- prima i disegni in D (CPU) mentre il VDP copia la striscia, poi le cancellazioni in E; `sw_dwait` aspetta il VDP solo se
+  l'oggetto tocca le colonne copiate o se entrano righe intere (camera Y).
+Risultato: 60 fotogrammi/s camminando avanti e indietro (gli sforamenti isolati li assorbe il flag del vblank); a camera ferma le
+tre viste coincidono col master tranne gli sprite. Lo scorrimento verticale veloce (scale) resta a ~54 fotogrammi/s, come prima.

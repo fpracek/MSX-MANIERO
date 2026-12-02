@@ -8,13 +8,28 @@ using IlManiero.Creator.Model;
 
 namespace IlManiero.Creator.UI
 {
+    /// <summary>Pannello di scorrimento della mappa che impedisce lo scatto a (0,0) quando MapView riceve il focus.</summary>
+    class MapScrollPanel : Panel
+    {
+        public MapScrollPanel()
+        {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.ResizeRedraw, true);
+        }
+
+        protected override Point ScrollToControl(Control activeControl)
+        {
+            return DisplayRectangle.Location;
+        }
+    }
+
     /// <summary>Scheda "Livelli": elenco dei file assets/levels/*.lvl, mappa, foglio dei tile, proprieta' di livello e nemici.</summary>
     public class MapTab : TabPage
     {
         Project _p;
         readonly ToolStripComboBox _levels = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 340 };
         readonly MapView _view = new MapView();
-        readonly Panel _scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.FromArgb(40, 40, 40) };
+        readonly MapScrollPanel _scroll = new MapScrollPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.FromArgb(40, 40, 40) };
         readonly TilePalette _palette = new TilePalette();
         readonly PropertyGrid _grid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false, HelpVisible = true, PropertySort = PropertySort.Categorized };
         readonly Label _status = new Label { Dock = DockStyle.Bottom, Height = 22, Padding = new Padding(4, 4, 0, 0), BackColor = SystemColors.ControlLight };

@@ -136,24 +136,51 @@ su2:    ld (sw_E),a
         ld (bc_pg),a
         call vm_rows_master     ; livelli alti: righe entranti nel master
         ld hl,(p_cam)
-        call ring_strips_to
+        call sws_to             ; (come ring_strips_to, ma con le caselle vuote fuse: vedi sws_seg)
         ld hl,(r_lo)
         ld (sw_lo+6),hl
-        call vm_rows_view       ; livelli alti: righe entranti nella vista D
-        call sw_view_strip      ; vista D: le stesse colonne, copiate dal master
-        call vs_mirror_d        ; livelli alti: copia della cucitura dell'anello
+        xor a
+        ld (sw_vn),a            ; nessuna copia verso D in corso
+        ld (sw_vf),a
+        ld a,(p_tall)           ; righe intere entranti nella vista D (camera Y): si aspetta il VDP prima di ogni disegno
+        or a
+        jr z,su_nv
+        ld a,(sw_D)
+        ld e,a
+        ld d,0
+        ld hl,vs_kt
+        add hl,de
+        ld a,(vs_kt+3)
+        cp (hl)
+        jr z,su_nv
+        ld a,1
+        ld (sw_vf),a
+su_nv:  call vm_rows_view       ; livelli alti: righe entranti nella vista D
+        call sw_view_strip      ; vista D: le stesse colonne, copiate dal master (sw_vx/sw_vn)
+        ; (niente copia della cucitura qui: la fa vs_mirror_d dopo gli sprite. Una prima copia identica costava ~3 ms di
+        ; attesa del VDP a ogni fotogramma, e camminando con la camera che scorre il ciclo sforava il vblank)
         call hud_frame_i        ; HUD dei livelli alti (hud.asm)
-        call vdp_wait           ; (le strisce di D devono essere finite prima di disegnarci)
         call sw_objs            ; lista degli oggetti: nemici, eroe
+        ; Prima si disegnano gli oggetti nella vista D (CPU) mentre il VDP copia la striscia entrante: si aspetta il VDP solo
+        ; se l'oggetto tocca le colonne copiate (sw_dwait). Poi le cancellazioni nella vista E (comandi VDP, pagina diversa).
+        ; Prima c'era un'attesa fissa della copia (~2,5 ms con la camera che scorre) prima di ogni disegno.
         xor a
         ld (sw_j),a
-suo_l:  call sw_erase           ; vista E: via lo sprite vecchio (il VDP lavora mentre la CPU disegna in D)
+sud_l:  call sw_dwait
         call sw_draw
         ld a,(sw_j)
         inc a
         ld (sw_j),a
         cp SWN
-        jr nz,suo_l
+        jr nz,sud_l
+        xor a
+        ld (sw_j),a
+sue_l:  call sw_erase           ; vista E: via lo sprite vecchio
+        ld a,(sw_j)
+        inc a
+        ld (sw_j),a
+        cp SWN
+        jr nz,sue_l
         call vs_mirror_d        ; la copia della cucitura deve includere anche gli sprite appena disegnati (righe 0-3 dell'anello)
         ld a,(sw_D)
         add a,a
@@ -166,6 +193,313 @@ suo_l:  call sw_erase           ; vista E: via lo sprite vecchio (il VDP lavora 
         inc hl
         ld (hl),d
         jp vs_store_cy
+
+; prima del disegno dell'oggetto sw_j in D: se una copia verso D e' in corso e l'oggetto (x dell'anello [rx, rx+16)) tocca
+; le colonne copiate [sw_vx, sw_vx+sw_vn) (modulo 256), o se entrano righe intere, si aspetta la fine dei comandi VDP
+sw_dwait:
+        ld a,(sw_vf)
+        or a
+        jr nz,sdw_w
+        ld a,(sw_vn)
+        or a
+        ret z
+        ld a,(sw_j)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,SWO
+        add hl,de
+        ld a,(hl)
+        cp 0xFF
+        ret z                   ; oggetto assente
+        inc hl
+        ld a,(hl)
+        and 0xFE                ; x dell'anello
+        ld c,a
+        ld hl,sw_vx
+        sub (hl)                ; (rx - vx) mod 256 < n: l'oggetto comincia dentro la striscia
+        ld hl,sw_vn
+        cp (hl)
+        jr c,sdw_w
+        ld a,(sw_vx)
+        sub c                   ; (vx - rx) mod 256 < 16: la striscia comincia dentro l'oggetto
+        cp 16
+        ret nc
+sdw_w:  xor a
+        ld (sw_vn),a
+        ld (sw_vf),a
+        jp vdp_wait
+
+; ---- strisce entranti nel master (copia di ring_strips_to / ring_strip / ring_seg di ring.asm, che sta nella pagina 1 piena).
+; ring_seg disegna ogni casella della colonna con blit_cell: un HMMM per casella, ognuno in attesa del precedente, e il
+; ritaglio ricalcolato ogni volta. Con la camera che scorre erano ~6 ms per fotogramma e il ciclo sforava il vblank
+; (gioco e musica rallentati). Qui il ritaglio si calcola una volta per colonna e le caselle vuote (tile 0, tutto a colore 0)
+; consecutive diventano un solo HMMV.
+r_run   equ FBUF+0xD6           ; caselle vuote in attesa
+r_rs    equ FBUF+0xD7           ; prima riga della serie vuota
+bc_sc   equ FBUF+0xD8           ; scarto della parte visibile dentro la cella
+sw_vx   equ FBUF+0xD9           ; colonne dell'anello copiate verso la vista D in questo fotogramma: x
+sw_vn   equ FBUF+0xDA           ; larghezza (0 = nessuna copia in corso)
+sw_vf   equ FBUF+0xDB           ; 1 = righe intere copiate verso D: attesa prima del primo disegno
+
+; HL = camera: strisce da r_lo a (cam+7)&~7 nella pagina bc_pg.
+; Lo schermo mostra le x [cam+8, cam+256) (R#25 MSK nasconde gli 8 px a sinistra), quindi l'anello [lo, lo+256) va bene per
+; ogni lo in [cam, cam+8]: arrotondando a 8 (invece che a 2) le strisce si disegnano una volta ogni 8 px di camera e non a ogni
+; fotogramma (a 2 px per fotogramma: una volta su quattro). Master e viste usano lo stesso lo (sw_view_strip copia dal master).
+sws_to: ld de,7
+        add hl,de
+        ld a,l
+        and 0xF8
+        ld l,a
+        ld (r_nlo),hl
+        ld de,(r_lo)
+        or a
+        sbc hl,de
+        jr z,swt_e
+        xor a
+        ld (r_r0),a
+        ld a,(p_vr1)
+        ld (r_r1),a
+        bit 7,h
+        jr nz,swt_l
+        ld hl,(r_lo)            ; verso destra: [lo+256, lo'+256)
+        ld de,256
+        add hl,de
+        ex de,hl
+        ld hl,(r_nlo)
+        ld bc,256
+        add hl,bc
+        call sws_strip
+        jr swt_e
+swt_l:  ld de,(r_nlo)           ; verso sinistra: [lo', lo)
+        ld hl,(r_lo)
+        call sws_strip
+swt_e:  ld hl,(r_nlo)
+        ld (r_lo),hl
+        ret
+
+; striscia di mondo [DE, HL) per le righe r0..r1
+sws_strip:
+        ld (r_a),de
+        ld (r_z),hl
+sws_l:  ld hl,(r_a)
+        ld de,(r_z)
+        or a
+        sbc hl,de
+        ret nc
+        ld hl,(r_a)
+        ld l,255
+        inc hl                  ; prossimo confine dell'anello
+        ld de,(r_z)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        jr c,sws_s
+        ex de,hl
+sws_s:  push hl
+        call sws_seg
+        pop hl
+        ld (r_a),hl
+        jr sws_l
+
+; segmento [r_a, HL) sullo stesso giro dell'anello
+sws_seg:
+        ld (r_e),hl
+        ld a,(r_a)
+        ld l,a
+        ld h,0
+        ld de,16
+        add hl,de
+        ld (bc_w0),hl           ; finestra (bias +16)
+        ld hl,(r_e)
+        ld de,(r_a)
+        or a
+        sbc hl,de
+        ld de,(bc_w0)
+        add hl,de
+        ld (bc_w1),hl
+        ld hl,(r_a)
+        call div16
+        ld (r_c),a
+        ld hl,(r_e)
+        dec hl
+        call div16
+        ld (bs_c1),a
+sws_c:  xor a
+        ld (r_tf),a
+        ld (r_run),a
+        ld a,(r_c)
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,0
+        ld de,16
+        add hl,de
+        ld (bc_x),hl            ; origine della cella nell'anello (bias +16)
+        call sws_clip
+        jp c,sws_n              ; colonna fuori dalla finestra
+        ld a,(r_r0)
+        ld (bs_r),a
+sws_r:  ld a,(bs_r)
+        ld (bc_r),a
+        ld a,(p_tall)
+        or a
+        jr z,sws_m
+        call tf_t
+        jr sws_b
+sws_m:  ld a,(bc_r)
+        ld h,a
+        ld l,0
+        srl h
+        rr l
+        ld de,MAP
+        add hl,de
+        ld a,(r_c)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld a,(hl)
+sws_b:  or a
+        jr nz,sws_t
+        ld hl,r_run             ; casella vuota: si allunga la serie
+        ld a,(hl)
+        or a
+        jr nz,sws_ri
+        ld a,(bs_r)
+        ld (r_rs),a
+sws_ri: inc (hl)
+        jr sws_nx
+sws_t:  push af
+        call sws_flush
+        pop af
+        call sws_tile
+sws_nx: ld a,(r_r1)
+        ld hl,bs_r
+        cp (hl)
+        jr z,sws_f
+        inc (hl)
+        jr sws_r
+sws_f:  call sws_flush
+sws_n:  ld a,(r_c)
+        ld hl,bs_c1
+        cp (hl)
+        ret z
+        inc a
+        ld (r_c),a
+        jp sws_c
+
+; parte visibile della colonna (come blit_cell): imposta DX, NX, pagina in P e bc_sc; C = niente da disegnare
+sws_clip:
+        ld hl,(bc_x)            ; vis0 = max(x, w0)
+        ld de,(bc_w0)
+        or a
+        sbc hl,de
+        ld hl,(bc_x)
+        jr nc,swc0
+        ld hl,(bc_w0)
+swc0:   ld (bc_v0),hl
+        ld hl,(bc_x)            ; vis1 = min(x+16, w1)
+        ld de,16
+        add hl,de
+        ld de,(bc_w1)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        jr c,swc1
+        ex de,hl
+swc1:   ld de,(bc_v0)
+        or a
+        sbc hl,de               ; NX = vis1 - vis0
+        jr z,swc_e
+        jr c,swc_e
+        ld a,l
+        ld (P+8),a              ; NX
+        xor a
+        ld (P+9),a
+        ld (P+11),a             ; NY alto
+        ld (P+12),a             ; colore (HMMV) = 0
+        ld (P+13),a             ; ARG
+        ex de,hl
+        ld de,16
+        or a
+        sbc hl,de
+        ld (P+4),hl             ; DX = vis0 - 16
+        ld a,(bc_pg)
+        ld (P+7),a              ; DY alto = pagina
+        ld a,(bc_v0)
+        ld hl,bc_x
+        sub (hl)
+        ld (bc_sc),a
+        or a
+        ret
+swc_e:  scf
+        ret
+
+; A = riga dell'anello -> A = DY basso (riga*16, piu' p_voff nelle viste)
+sws_dy: add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld c,a
+        ld a,(bc_pg)
+        cp 3
+        ld a,c
+        ret z
+        ld hl,p_voff
+        add a,(hl)
+        ret
+
+; A = tile (non vuoto) nella riga bc_r: HMMM dal tileset
+sws_tile:
+        ld (bc_t),a
+        and 15
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld hl,bc_sc
+        add a,(hl)
+        ld (P+0),a              ; SX
+        xor a
+        ld (P+1),a
+        ld a,(bc_t)
+        call tile_sy
+        ld (P+2),hl             ; SY
+        ld a,(bc_r)
+        call sws_dy
+        ld (P+6),a
+        ld a,16
+        ld (P+10),a             ; NY
+        ld a,0xD0
+        ld (P+14),a
+        ld hl,P
+        jp vdp_cmd
+
+; serie di caselle vuote in attesa: un solo HMMV a colore 0
+sws_flush:
+        ld a,(r_run)
+        or a
+        ret z
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld (P+10),a             ; NY = caselle * 16 (al massimo 192)
+        xor a
+        ld (r_run),a
+        ld a,(r_rs)
+        call sws_dy
+        ld (P+6),a
+        ld a,0xC0               ; HMMV
+        ld (P+14),a
+        ld hl,P
+        jp vdp_cmd
 
 ; lista oggetti SWO (SWN x 4 byte: frame, x (2), y; frame 0xFF = assente): 0-7 nemici, 8 giocatore 2, 9 giocatore 1.
 ; Si disegnano nell'ordine: gli ultimi stanno sopra.
@@ -335,7 +669,11 @@ svs_left:
         ld a,e
         sub l
         ld (sx_x),a
-svs_do: xor a
+svs_do: ld a,(sx_x)             ; per sw_dwait
+        ld (sw_vx),a
+        ld a,(sx_n)
+        ld (sw_vn),a
+        xor a
         ld (sx_y),a
         ld a,(p_vh)
         ld (sx_h),a
