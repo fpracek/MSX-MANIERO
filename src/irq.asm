@@ -11,14 +11,25 @@ RG0SAV  equ 0xF3DF
 ISRADR  equ 0xEDED              ; indirizzo del gestore = valore di ogni byte della tabella (0xED) x2
 ISRTAB  equ 0xEC00              ; 257 byte di vettori: I = 0xEC
 LTOP    equ 5                   ; R#19: la ISR parte all'inizio della riga 7 (ultima riga dell'HUD alto): il gioco comincia alla riga 8
-LBOT    equ 180                 ; la ISR parte nell'ultima riga di gioco (183): l'HUD basso comincia alla riga 184
+LBOT    equ 181                 ; la ISR parte nell'ultima riga di gioco (183): l'HUD basso comincia alla riga 184
 
 irq_start_i:
         di
-        ld hl,0x7600+40         ; lista sprite chiusa al piano 10: niente HUD a sprite lasciato da un livello piatto 
+        ld hl,0x7600+40         ; sprite hardware 10-12: tre strisce blu di 16x1 a x = 0, 16, 32 alla riga 184 (il filetto dell'HUD basso).
+        call vram_w             ; Se la ISR cambia R#23 qualche pixel dopo l'inizio della riga 184, la parte sinistra mostrerebbe ancora
+        ld hl,bl_sat            ; la riga di gioco: lo sprite la copre di blu (gli sprite non seguono R#23). Il piano 13 chiude la lista:
+        ld bc,0x0D98            ; niente HUD a sprite lasciato da un livello piatto
+        otir
+        ld hl,0x7800+252*8      ; pattern 252: riga 0 tutta accesa (16 px)
         call vram_w
-        ld a,216
-        out (0x98),a
+        ld hl,bl_pat
+        ld bc,0x2098
+        otir
+        ld hl,0x7400+10*16      ; colori dei piani 10-12: blu (14) nella riga 0
+        call vram_w
+        ld hl,bl_col
+        ld bc,0x3098
+        otir
         ld hl,ISRTAB
         ld de,ISRTAB+1
         ld bc,256
@@ -136,6 +147,12 @@ irq_stop_i:
         ld a,0x8F
         out (0x99),a
         ret
+
+bl_sat: db 183,0,252,0, 183,16,252,0, 183,32,252,0, 216
+bl_pat: db 0xFF,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0xFF,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0
+bl_col: db 14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        db 14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        db 14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 
 ; HL = camera (px) -> C = R#27 = (8 - cam%8) % 8, B = R#26 = ((cam%256) + 7) / 8
 irq_regs:

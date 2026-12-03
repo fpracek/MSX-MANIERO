@@ -302,6 +302,33 @@ sst_m:  or a
         jr c,sst_k
         xor a                   ; 190-191: si arrotonda alla cucitura (scarto <= 2 px)
 sst_k:  ld d,a                  ; D = v
+        push bc
+        cp 21                   ; strisce blu (sprite 10-12) sulla riga 184 contro il trattino a sinistra del filetto dell'HUD basso:
+        jr c,sst_y1             ; gli sprite seguono R#23, quindi Y = riga dell'anello vista dalla riga 184 con R#23 prima del cambio - 1:
+        add a,239               ; con la cucitura (v >= 21) R#23 = v - 200 -> v - 17, senza v + 175
+        jr sst_y2
+sst_y1: add a,175
+sst_y2: ld e,a
+        ld hl,0x7600+40
+        call vram_w
+        ld b,3
+        ld c,0
+sst_sl: ld a,e
+        out (0x98),a
+        ld a,c
+        out (0x98),a
+        ld a,252
+        out (0x98),a
+        xor a
+        out (0x98),a
+        ld a,c
+        add a,16
+        ld c,a
+        djnz sst_sl
+        ld a,216
+        out (0x98),a
+        pop bc
+        ld a,d
         sub 8
         di
         ld hl,isr_ev+1          ; evento 0 (riga 8): R#23 = v - 8, scroll, pagina mostrata
