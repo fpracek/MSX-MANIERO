@@ -107,7 +107,7 @@ namespace IlManiero.Creator.Model
             return EnemySprites[s];
         }
 
-        public bool AnyDirty { get { return Levels.Any(l => l.Dirty) || (Campaign != null && Campaign.Dirty); } }
+        public bool AnyDirty { get { return Levels.Any(l => l.Dirty) || (Campaign != null && Campaign.Dirty) || (Tiles != null && Tiles.Dirty); } }
 
         public string NextFreeName(string prefix)
         {

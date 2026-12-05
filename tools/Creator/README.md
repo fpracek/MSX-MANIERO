@@ -40,10 +40,24 @@ Creator.exe --snapshot <cartella> <cartella_png>
 | Campagna | `assets/campaign.bin` | segmento 6 della ROM: directory (numero, offset, lunghezza, titolo) + blob, 8 KB |
 | Numero di livelli della campagna | `src/campaign.asm` (`cp_n equ N`) | solo se il numero cambia |
 | Segmento 6 delle ROM compilate | `dist/manor.rom` (ed `src/*.rom` se ci sono) | solo se il numero di livelli è quello già compilato |
-| Tile (sola lettura) | `assets/tiles.png`, `assets/tileset.inc` (T_* e classi), `assets/catalog.json` (nomi) | generati da `tools/gen_tiles.py` |
+| Tile: pixel (Tile Studio) | `assets/tiles.bin`, `assets/tiles.png`, `assets/tiles_seg*.bin`, `assets/tile_edits.json` | scritti al salvataggio; i segmenti 5/7/8 delle ROM compilate si aggiornano senza ricompilare |
+| Tile: nomi e classi (sola lettura) | `assets/tileset.inc` (T_* e classi), `assets/catalog.json` (nomi), `assets/palette.bin` | generati da `tools/gen_tiles.py` |
 | Sprite dei nemici e dell'eroe (sola lettura) | `assets/maniero/src/sprite.png` | soldato 26, medico 64, poliziotto 80, eroe 0 |
 
-Tile e sprite non si modificano qui: sono generati dagli script Python (`tools/gen_tiles.py`, `gen_maniero.py`, `gen_swsprites.py`).
+## Tile Studio (scheda "Tile")
+
+Editor dei pixel dei tile del gioco (16×16, 16 colori della palette del gioco, colore 0 = cielo):
+matita, linea, rettangolo (Maiusc = pieno), riempi, contagocce (anche Ctrl+clic), specchia, ruota, sposta di un pixel,
+svuota, annulla/ripeti (Ctrl+Z / Ctrl+Y), **Originale** (torna al tile generato da `gen_tiles.py`). Sinistro = colore primario,
+destro = secondario. Anteprima 1×, 2× e ripetuta 3×3 per vedere i raccordi; le modifiche si vedono subito nella mappa.
+
+**Salva tutto** (Ctrl+S) scrive `tiles.bin`, `tiles.png`, `tiles_seg*.bin` e `tile_edits.json` e copia i nuovi tile nei segmenti
+5/7/8 di `dist/manor.rom` (e `src/editor.rom`, `src/editor_test.rom`) se sono state compilate con il tileset di prima; altrimenti
+indica le ROM da ricompilare (`sh src/build.sh`). `tile_edits.json` conserva i tile modificati (pixel nuovi e originali):
+`tools/gen_tiles.py` li riapplica, quindi rigenerare il tileset non cancella le modifiche. Si cambiano solo i pixel: nomi,
+classi di collisione e palette restano quelli di `gen_tiles.py`.
+
+Gli sprite non si modificano qui: sono generati dagli script Python (`tools/gen_maniero.py`, `gen_swsprites.py`).
 
 **Attenzione:** `python tools/make_levels.py` rigenera `01..07.lvl`, `tall_1..4.lvl` e `campaign.bin` dai sorgenti Python
 (`levels_orig.json`, `levels_rom.json`) e sovrascrive le modifiche fatte con il Creator a quei file. Per i livelli nuovi conviene

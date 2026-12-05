@@ -94,6 +94,20 @@ namespace IlManiero.Creator
                 if (!same) ok = false;
             }
             sb.AppendLine("ROM con la campagna: " + string.Join(", ", Campaign.RomsWithCampaign(p.Root)));
+            if (p.Tiles.Editable)
+            {
+                var a = Path.Combine(p.Root, "assets");
+                bool same = p.Tiles.Encode().SequenceEqual(File.ReadAllBytes(Path.Combine(a, "tiles.bin")));
+                var segs = p.Tiles.Segments();
+                for (int k = 0; k < segs.Length; k++)
+                {
+                    string f = Path.Combine(a, k == 0 ? "tiles_seg.bin" : "tiles_seg" + (k + 1) + ".bin");
+                    same &= File.Exists(f) && segs[k].SequenceEqual(File.ReadAllBytes(f));
+                }
+                sb.AppendLine("Tile: tiles.bin e tiles_seg*.bin ricostruiti identici: " + (same ? "SI" : "NO") + ", modificati: " + p.Tiles.EditedIds.Count());
+                if (!same) ok = false;
+            }
+            else { sb.AppendLine("Tile: assets/tiles.bin mancante o corto"); ok = false; }
             if (!WriteTest(p.Root, sb)) ok = false;
             sb.AppendLine(ok ? "RISULTATO: OK" : "RISULTATO: DIFFERENZE");
             return sb.ToString();
@@ -105,6 +119,7 @@ namespace IlManiero.Creator
             string tmp = Path.Combine(Path.GetTempPath(), "CreatorWriteTest");
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
             foreach (var rel in new[] { @"assets\tileset.inc", @"assets\catalog.json", @"assets\tiles.png", @"assets\campaign.bin", @"assets\maniero\src\sprite.png",
+                                        @"assets\tiles.bin", @"assets\palette.bin", @"assets\tiles_seg.bin", @"assets\tiles_seg2.bin", @"assets\tiles_seg3.bin",
                                         Path.Combine("src", "editor.asm"), Path.Combine("src", "campaign.asm"), Path.Combine("dist", "manor.rom") })
             {
                 // i file del progetto vero si cercano anche con la struttura vecchia (editor/, dist/maniero.rom)
@@ -151,6 +166,38 @@ namespace IlManiero.Creator
             t4.Title = "Tower X"; t4.Dirty = true;
             p3.SaveLevel(t4);
             chk(p3.Campaign.Dirty && p3.Campaign.Entries[3].Title == "Tower X", "salvare un livello della campagna aggiorna la voce");
+
+            // Tile Studio: un tile modificato e salvato finisce in tiles.bin, tile_edits.json e nei segmenti 5/7/8 della ROM
+            if (File.Exists(Path.Combine(tmp, @"assets\tiles_seg.bin")) && File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom")).Skip(5 * TileSet.SegSize).Take(TileSet.SegSize)
+                    .SequenceEqual(File.ReadAllBytes(Path.Combine(tmp, @"assets\tiles_seg.bin"))))
+            {
+                var romBefore = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
+                var pt = Project.Open(tmp);
+                int id = pt.Tiles.T["BRICK"], id2 = pt.Tiles.Count - 1;
+                var px = (byte[])pt.Tiles.Pix[id].Clone();
+                for (int i = 0; i < 16; i++) px[i * 17] = 15;              // diagonale bianca
+                pt.Tiles.SetPixels(id, px);
+                var px2 = (byte[])pt.Tiles.Pix[id2].Clone();
+                px2[0] = (byte)((px2[0] + 1) & 15);
+                pt.Tiles.SetPixels(id2, px2);
+                sb.AppendLine("  " + pt.Tiles.Save(tmp));
+                var rom2 = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
+                var segs = pt.Tiles.Segments();
+                chk(TileSet.TileSegments.Select((s, k) => rom2.Skip(s * TileSet.SegSize).Take(TileSet.SegSize).SequenceEqual(segs[k])).All(x => x),
+                    "tile: segmenti 5/7/8 di dist/manor.rom = tiles_seg*.bin nuovi");
+                chk(rom2.Length == romBefore.Length && Enumerable.Range(0, rom2.Length / TileSet.SegSize).Where(s => !TileSet.TileSegments.Contains(s))
+                    .All(s => rom2.Skip(s * TileSet.SegSize).Take(TileSet.SegSize).SequenceEqual(romBefore.Skip(s * TileSet.SegSize).Take(TileSet.SegSize))),
+                    "tile: gli altri segmenti della ROM non cambiano");
+                var pr = Project.Open(tmp);
+                chk(pr.Tiles.Pix[id].SequenceEqual(px) && pr.Tiles.Pix[id2].SequenceEqual(px2) && pr.Tiles.EditedIds.SequenceEqual(new[] { id, id2 }),
+                    "tile: modifiche rilette da tiles.bin e tile_edits.json");
+                pr.Tiles.SetPixels(id, pr.Tiles.Orig[id]);
+                pr.Tiles.SetPixels(id2, pr.Tiles.Orig[id2]);
+                pr.Tiles.Save(tmp);
+                chk(!File.Exists(TileSet.EditsFile(tmp)) && File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom")).SequenceEqual(romBefore),
+                    "tile: ripristino degli originali = ROM e file di partenza, tile_edits.json cancellato");
+            }
+            else sb.AppendLine("  scrittura dei tile: saltata (dist/manor.rom non e' compilata con assets/tiles_seg.bin)");
             Directory.Delete(tmp, true);
             return ok;
         }

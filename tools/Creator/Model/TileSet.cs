@@ -20,11 +20,11 @@ namespace IlManiero.Creator.Model
     }
 
     /// <summary>
-    /// Tileset del gioco (sola lettura): immagine assets/tiles.png (16 tile 16x16 per riga, colori della palette del gioco),
-    /// costanti T_* e classi da assets/tileset.inc, nomi e descrizioni da assets/catalog.json.
-    /// Tutti questi file sono generati da tools/gen_tiles.py.
+    /// Tileset del gioco: immagine assets/tiles.png (16 tile 16x16 per riga, colori della palette del gioco),
+    /// costanti T_* e classi da assets/tileset.inc, nomi e descrizioni da assets/catalog.json (generati da tools/gen_tiles.py).
+    /// I pixel si possono modificare (Tile Studio, scheda "Tile"): vedi SetPixels e Save.
     /// </summary>
-    public class TileSet
+    public partial class TileSet
     {
         public const int Size = 16, PerRow = 16, MaxIds = 128;
         public readonly Dictionary<string, int> T = new Dictionary<string, int>();
@@ -97,6 +97,7 @@ namespace IlManiero.Creator.Model
             ts.Start = t("START"); ts.Goblin = t("GOBLIN"); ts.Bat = t("BAT");
             ts.PortT = t("PORTT"); ts.PortB = t("PORTB"); ts.DoorT = t("DOORT"); ts.DoorB = t("DOORB");
             ts.Key = t("KEY"); ts.Coin = t("COIN"); ts.Spring = t("SPRING"); ts.Ladder = t("LADDER"); ts.Chkpt = t("CHKPT");
+            ts.LoadPixels(root);
             return ts;
         }
 

@@ -53,6 +53,7 @@ namespace IlManiero.Creator.UI
 
             _mapTab.Changed += (s, e) => UpdateTitle();
             _campTab.Changed += (s, e) => { _mapTab.AfterExternalSave(); UpdateTitle(); };
+            _tilesTab.Changed += (s, e) => { _mapTab.Refresh(); UpdateTitle(); };
 
             Shown += (s, e) =>
             {
@@ -109,9 +110,12 @@ namespace IlManiero.Creator.UI
                 foreach (var l in _p.Levels.Where(l => l.Dirty).ToList()) { _p.SaveLevel(l); n++; }
                 bool camp = _p.Campaign.Dirty;
                 if (camp) _campTab.Save(false);
+                string tiles = _p.Tiles.Dirty ? _p.Tiles.Save(_p.Root) : null;
+                _tilesTab.RefreshMarks();
                 _mapTab.AfterExternalSave();
                 _campTab.RefreshAll();
-                _status.Text = "Salvati " + n + " livelli" + (camp ? " e la campagna" + (_p.Campaign.NeedsRebuild ? " (ricompilare la ROM: il numero di livelli e' cambiato)" : "") : "");
+                _status.Text = "Salvati " + n + " livelli" + (camp ? " e la campagna" + (_p.Campaign.NeedsRebuild ? " (ricompilare la ROM: il numero di livelli e' cambiato)" : "") : "") +
+                               (tiles != null ? "   |   " + tiles : "");
                 UpdateTitle();
             }
             catch (Exception ex) { MessageBox.Show("Errore nel salvataggio:\n" + ex.Message, "Salva", MessageBoxButtons.OK, MessageBoxIcon.Error); }
@@ -201,6 +205,11 @@ namespace IlManiero.Creator.UI
                 "   'Percorso' disegna il percorso trovato.\n" +
                 " - Prova livello / Prova da qui: openMSX con una copia di dist/manor.rom in cui la campagna\n" +
                 "   contiene solo questo livello (nessuna ricompilazione).\n\n" +
+                "TILE (Tile Studio)\n" +
+                " - Scheda 'Tile': scegli un tile e ridisegnalo (matita, linea, rettangolo, riempi, contagocce,\n" +
+                "   specchia/ruota/sposta, annulla/ripeti, 'Originale' = tile generato da gen_tiles.py).\n" +
+                " - 'Salva tutto' scrive assets/tiles.bin, tiles.png, tiles_seg*.bin e tile_edits.json e aggiorna i\n" +
+                "   segmenti 5/7/8 di dist/manor.rom (nessuna ricompilazione). gen_tiles.py riapplica tile_edits.json.\n\n" +
                 "CAMPAGNA (assets/campaign.bin, segmento 6)\n" +
                 " - Ordine dei livelli, spazio (8 KB). Con lo stesso numero di livelli si aggiorna anche\n" +
                 "   dist/manor.rom; altrimenti cp_n in src/campaign.asm e si ricompila (sh src/build.sh).\n\n" +

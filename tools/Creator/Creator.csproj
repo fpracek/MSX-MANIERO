@@ -41,6 +41,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Model\Level.cs" />
     <Compile Include="Model\TileSet.cs" />
+    <Compile Include="Model\TileEdit.cs" />
     <Compile Include="Model\Project.cs" />
     <Compile Include="Model\Campaign.cs" />
     <Compile Include="Model\LevelCheck.cs" />
