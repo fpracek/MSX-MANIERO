@@ -75,8 +75,10 @@ namespace IlManiero.Creator.UI
         [Category("2 Comportamento"), DisplayName("Velocita'"), Description("Lenta = un passo ogni 2 fotogrammi, Normale = un passo, Veloce = due passi.")]
         public Velocita Velocita { get { return (Velocita)Clamp(_e.Speed, 1, 3); } set { Set(() => _e.Speed = (int)value); } }
 
-        [Category("2 Comportamento"), DisplayName("Raggio (tile)"), Description("0 = illimitato; oltre il raggio dalla partenza torna indietro (pipistrello: durata dell'andata).")]
-        public int Raggio { get { return _e.Range; } set { Set(() => _e.Range = Clamp(value, 0, 255)); } }
+        [Category("2 Comportamento"), DisplayName("Raggio (tile)"),
+         Description("0-15. 0 = illimitato (pipistrello: 6 tile); oltre il raggio dalla partenza torna indietro (pipistrello: durata dell'andata, verso destra). " +
+                     "Il gioco usa raggio x 16 px in un byte: oltre 15 non funziona. La riga rossa sotto il nemico e' l'escursione reale (raggio, muri, bordi).")]
+        public int Raggio { get { return _e.Range; } set { Set(() => _e.Range = Clamp(value, 0, 15)); } }
 
         [Category("2 Comportamento"), DisplayName("Vita"), Description("1-3 balzi sulla testa per ucciderlo.")]
         public int Vita { get { return _e.Hp; } set { Set(() => _e.Hp = Clamp(value, 1, 3)); } }

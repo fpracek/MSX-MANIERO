@@ -38,6 +38,7 @@ namespace IlManiero.Creator.UI
         readonly ComboBox _newType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
         readonly ComboBox _newSprite = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
         readonly ComboBox _newAi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
+        readonly NumericUpDown _newRange = new NumericUpDown { Minimum = 0, Maximum = 15, Value = 0, Width = 45, Margin = new Padding(0, 4, 3, 0) };
         ToolStripButton _undoB, _redoB, _route;
         CheckDialog _check;
 
@@ -100,6 +101,10 @@ namespace IlManiero.Creator.UI
             var nw = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(_palette.Width, 0) };
             nw.Controls.Add(new Label { Text = "Nuovi nemici:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) });
             nw.Controls.Add(_newType); nw.Controls.Add(_newSprite); nw.Controls.Add(_newAi);
+            nw.Controls.Add(new Label { Text = "Raggio:", AutoSize = true, Margin = new Padding(6, 6, 2, 0) });
+            nw.Controls.Add(_newRange);
+            new ToolTip().SetToolTip(_newRange, "Escursione dei nemici nuovi, 0-15 tile (0 = illimitata; pipistrello: 6 tile). " +
+                                                "Per un nemico gia' piazzato: selezionalo e cambia Raggio (tile) nel pannello sotto.");
             top.Controls.Add(nw);
             _newType.Items.AddRange(new object[] { TipoNemico.Goblin, TipoNemico.Pipistrello });
             foreach (var v in Enum.GetValues(typeof(SpriteNemico))) _newSprite.Items.Add(v);
@@ -108,6 +113,7 @@ namespace IlManiero.Creator.UI
             _newType.SelectedIndexChanged += (s, e) => { _view.NewEnemyIsBat = _newType.SelectedIndex == 1; };
             _newSprite.SelectedIndexChanged += (s, e) => _view.NewEnemy.Sprite = _newSprite.SelectedIndex;
             _newAi.SelectedIndexChanged += (s, e) => _view.NewEnemy.Ai = _newAi.SelectedIndex;
+            _newRange.ValueChanged += (s, e) => _view.NewEnemy.Range = (int)_newRange.Value;
             _view.NewEnemy.Sprite = 1;
             right.Controls.Add(_grid);
             right.Controls.Add(top);
@@ -268,6 +274,7 @@ namespace IlManiero.Creator.UI
                 _view.NewEnemy = e.Clone();
                 _newSprite.SelectedIndex = Math.Min(3, e.Sprite);
                 _newAi.SelectedIndex = Math.Min(3, e.Ai);
+                _newRange.Value = Math.Max(0, Math.Min(15, e.Range));
                 _newType.SelectedIndex = l[e.Col, e.Row] == _p.Tiles.Bat ? 1 : 0;
                 _grid.SelectedObject = new EnemyProps(e, () => l[e.Col, e.Row] == _p.Tiles.Bat, bat => _view.SelectedTypeChanged(bat),
                                                       () => _view.PushUndo(), () => { l.Dirty = true; _view.Invalidate(); AfterEdit(); });

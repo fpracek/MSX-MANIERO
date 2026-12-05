@@ -43,6 +43,7 @@
     <Compile Include="Model\TileSet.cs" />
     <Compile Include="Model\TileEdit.cs" />
     <Compile Include="Model\GameBuild.cs" />
+    <Compile Include="Model\EnemySim.cs" />
     <Compile Include="UI\BuildDialog.cs">
       <SubType>Form</SubType>
     </Compile>

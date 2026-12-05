@@ -93,16 +93,19 @@ Tile 0..`T_COUNT`-1 (oggi 119; l'RLE è a 7 bit, quindi mai oltre 127). Al massi
 - **Pennello**: clic su un tile del foglio a destra; trascinando si sceglie un blocco. I pulsanti **Blocchi** danno i pezzi che nel foglio non sono uno sopra l'altro: portale (uscita, PORTT sopra PORTB), portone, trave, lava, acqua, albero. Passando sul foglio un suggerimento dice nome, costante `T_` e classe del tile.
 - **Strumenti**:
   - Matita (tasto destro = cancella), Rettangolo (destro = svuota il rettangolo), Riempi, Contagocce, Gomma;
-  - **Nemici**: clic sul vuoto aggiunge un nemico con i valori di "Nuovi nemici" (tipo goblin o pipistrello, sprite, comportamento); clic su un nemico lo seleziona (e "Nuovi nemici" ne copia i valori); trascinamento = sposta (solo su celle vuote); destro o Canc = elimina;
+  - **Nemici**: clic sul vuoto aggiunge un nemico con i valori di "Nuovi nemici" (tipo goblin o pipistrello, sprite, comportamento, raggio 0-15); clic su un nemico lo seleziona (e "Nuovi nemici" ne copia i valori); trascinamento = sposta (solo su celle vuote); destro o Canc = elimina;
   - **Partenza**: clic sulla cella dove parte l'eroe (tile START e intestazione del blob restano coerenti; nel livello c'è sempre un solo START).
-- **Pannello delle proprietà**: senza nemico selezionato mostra il livello (titolo di 16 caratteri ASCII, tema, partenza, formato, colonne usate); con un nemico mostra il suo record (`docs/LEVEL.md`): tipo, sprite, comportamento (pattuglia, dormiglione, inseguitore, pauroso), velocità, raggio di pattuglia, vita, rilevamento.
+- **Pannello delle proprietà**: senza nemico selezionato mostra il livello (titolo di 16 caratteri ASCII, tema, partenza, formato, colonne usate); con un nemico mostra il suo record (`docs/LEVEL.md`): tipo, sprite, comportamento (pattuglia, dormiglione, inseguitore, pauroso), velocità, raggio di pattuglia (0-15 tile: il gioco lo usa x 16 px in un byte), vita, rilevamento.
 - **Mostra**:
   - Griglia;
   - Classi: blu = solido/colpibile, linea azzurra = piattaforma, verde = scala, rosso = pericolo, celeste = liquido, giallo = oggetto da raccogliere;
   - Sprite: nemici ed eroe disegnati con il loro sprite invece del tile marcatore (`B` = pipistrello);
   - Schermate: righe tratteggiate ogni 16 colonne (una schermata) e linea rossa dopo l'ultima colonna usata;
   - Percorso: il percorso partenza -> chiave -> uscita trovato dal pianificatore.
-  - Sul nemico selezionato: linea arancione = raggio di pattuglia, cerchio = rilevamento.
+  - Sotto ogni nemico: **riga rossa = escursione reale**, simulata con le regole del motore (`src/enemy.asm`): il goblin si gira
+    a fine raggio, contro i muri e sul bordo dei precipizi; il pipistrello parte verso destra e vola per raggio x 16 px (96 se 0)
+    o fino a un muro. Senza riga = il goblin non ha pavimento sotto e cade.
+  - Sul nemico selezionato: tratteggio arancione = raggio impostato, cerchio = rilevamento.
 - La barra in basso mostra colonna, riga, pixel, tile e classe sotto il mouse.
 
 ### Verifica...

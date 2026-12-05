@@ -93,6 +93,16 @@ namespace IlManiero.Creator
                     l.Name, l.W, l.H, orig.Length, l.Ents.Count, same ? "SI" : "NO",
                     issues.Count(i => i.Level == Severity.Errore), issues.Count(i => i.Level == Severity.Avviso)));
                 foreach (var i in issues) sb.AppendLine("    " + i);
+                for (int rr = 0; rr < l.H; rr++)
+                    for (int cc = 0; cc < l.W; cc++)
+                    {
+                        if (!p.Tiles.IsEnemy(l[cc, rr])) continue;
+                        var en = l.EnemyAt(cc, rr) ?? new EnemyRec { Col = cc, Row = rr };
+                        int a, b;
+                        bool ok2 = EnemySim.Extent(l, p.Tiles, en, out a, out b);
+                        sb.AppendLine(string.Format("    escursione {0} ({1},{2}) raggio {3}: {4}", l[cc, rr] == p.Tiles.Bat ? "pipistrello" : "goblin", cc, rr, en.Range,
+                                                    ok2 ? "x " + a + ".." + b + " px" : "nessuna (cade)"));
+                    }
             }
             var c = p.Campaign;
             sb.AppendLine("Campagna: " + c.Entries.Count + " livelli (cp_n = " + c.CompiledCount + "), " + c.UsedBytes + " byte: " +

@@ -451,20 +451,38 @@ namespace IlManiero.Creator.UI
                             g.DrawLine(p2, used * cs, 0, used * cs, _l.H * cs);
                 }
 
-            // nemici: raggio di pattuglia e rilevamento
+            // nemici: riga rossa = escursione reale (simulata con le regole del motore: raggio, muri, bordi), per tutti i nemici;
+            // i marcatori senza record usano i valori predefiniti del gioco (pattuglia, raggio illimitato)
+            for (int r = 0; r < _l.H; r++)
+                for (int c = 0; c < _l.W; c++)
+                {
+                    if (!ts.IsEnemy(_l[c, r])) continue;
+                    var en = _l.EnemyAt(c, r) ?? new EnemyRec { Col = c, Row = r };
+                    int xMin, xMax;
+                    if (!EnemySim.Extent(_l, ts, en, out xMin, out xMax)) continue;
+                    bool sel = Selected != null && Selected.Col == c && Selected.Row == r;
+                    float z = cs / 16f;
+                    int x0 = (int)(xMin * z), x1 = (int)((xMax + 16) * z), y = r * cs + cs - 1;
+                    using (var pen = new Pen(sel ? Color.Red : Color.FromArgb(210, 230, 30, 30), sel ? 3 : 2))
+                    {
+                        g.DrawLine(pen, x0, y, x1, y);
+                        g.DrawLine(pen, x0, y - 4, x0, y + 1);
+                        g.DrawLine(pen, x1, y - 4, x1, y + 1);
+                    }
+                }
+
+            // nemico selezionato: raggio impostato (se piu' largo dell'escursione reale, tratteggio arancione) e rilevamento
             foreach (var en in _l.Ents)
             {
                 if (!_l.Inside(en.Col, en.Row)) continue;
                 bool sel = en == Selected;
                 var rc = new Rectangle(en.Col * cs, en.Row * cs, cs, cs);
                 int cx = rc.X + cs / 2, cy = rc.Y + cs / 2;
-                if (en.Range > 0)
-                    using (var pen = new Pen(sel ? Color.Orange : Color.FromArgb(150, 255, 160, 0), sel ? 2 : 1))
+                if (sel && en.Range > 0 && _l[en.Col, en.Row] != ts.Bat)
+                    using (var pen = new Pen(Color.Orange, 1) { DashStyle = DashStyle.Dash })
                     {
-                        int y = rc.Bottom - 2;
+                        int y = rc.Bottom - 5;
                         g.DrawLine(pen, cx - en.Range * cs, y, cx + en.Range * cs, y);
-                        g.DrawLine(pen, cx - en.Range * cs, y - 4, cx - en.Range * cs, y + 2);
-                        g.DrawLine(pen, cx + en.Range * cs, y - 4, cx + en.Range * cs, y + 2);
                     }
                 if (sel)
                 {
