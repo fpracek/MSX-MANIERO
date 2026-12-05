@@ -12,6 +12,7 @@ ISRADR  equ 0xEDED              ; indirizzo del gestore = valore di ogni byte de
 ISRTAB  equ 0xEC00              ; 257 byte di vettori: I = 0xEC
 LTOP    equ 5                   ; R#19: la ISR parte all'inizio della riga 7 (ultima riga dell'HUD alto): il gioco comincia alla riga 8
 LBOT    equ 181                 ; la ISR parte nell'ultima riga di gioco (183): l'HUD basso comincia alla riga 184
+ISYNC   equ 180                 ; v >= ISYNC: la cucitura (riga 200 - v <= 20) la fa la ISR dell'evento 0 contando le righe
 
 irq_start_i:
         di
@@ -301,6 +302,8 @@ isr_n2:
         cp 21
         jr c,isr_x1
         ld l,a
+        cp ISYNC
+        jr nc,isr_sy            ; cucitura entro la riga 20: troppo vicina per un'altra IRQ, la fa questa ISR
         ld a,198                ; evento 1 alla riga W = 200 - v (ingresso W-1 -> valore W-2), R#23 = v - 200
         sub l
         ld (isr_ev+5),a
@@ -316,6 +319,29 @@ isr_x2:
         ld a,1
         jr nz,isr_s
         inc a
+        jr isr_s
+; Cucitura vicina alla cima (v >= ISYNC, W = 200 - v <= 20). Se la si lasciasse a una IRQ, R#19 verrebbe scritto (~2,4 righe dopo
+; la riga 8) quando la riga di confronto e' gia' passata: l'evento 1 si perde, R#23 resta v - 8 per tutto il fotogramma (righe 192-255
+; della pagina a video, HUD alto del fotogramma dopo mancante). Qui si contano i fronti di HR (S#2 e' ancora selezionato):
+; 192 - v = W - 8 fronti a partire dalla riga 8. Se la ISR e' gia' oltre la riga 8 il cambio arriva 1-2 righe dopo la riga W:
+; quelle righe mostrano 192.. = lo specchio delle righe 0.. dell'anello, identiche (mai in anticipo, che mostrerebbe la riga 255).
+isr_sy: ld a,192
+        sub l
+        ld h,a                  ; fronti da aspettare
+isr_y1: in a,(0x99)
+        and 0x20
+        jr nz,isr_y1
+isr_y2: in a,(0x99)
+        and 0x20
+        jr z,isr_y2
+        dec h
+        jr nz,isr_y1
+        ld a,l
+        add a,56
+        ld b,a                  ; R#23 = v - 200
+        out (c),b
+        out (c),d
+        ld a,2                  ; evento 1 fatto: il prossimo e' l'HUD basso (R#19 = LBOT + B in isr_s)
         jr isr_s
 isr_a1: cp 3
         jr z,isr_a0
