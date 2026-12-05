@@ -208,6 +208,8 @@ namespace IlManiero.Creator.UI
                 "TILE (Tile Studio)\n" +
                 " - Scheda 'Tile': scegli un tile e ridisegnalo (matita, linea, rettangolo, riempi, contagocce,\n" +
                 "   specchia/ruota/sposta, annulla/ripeti, 'Originale' = tile generato da gen_tiles.py).\n" +
+                " - 'Classe di collisione': come il motore tratta il tile (solido, piattaforma, pericolo...).\n" +
+                "   Al salvataggio cambiano tileset.inc, catalog.json e la tabella tile_class delle ROM compilate.\n" +
                 " - 'Salva tutto' scrive assets/tiles.bin, tiles.png, tiles_seg*.bin e tile_edits.json e aggiorna i\n" +
                 "   segmenti 5/7/8 di dist/manor.rom (nessuna ricompilazione). gen_tiles.py riapplica tile_edits.json.\n\n" +
                 "CAMPAGNA (assets/campaign.bin, segmento 6)\n" +

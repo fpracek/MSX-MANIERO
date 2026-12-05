@@ -41,7 +41,8 @@ Creator.exe --snapshot <cartella> <cartella_png>
 | Numero di livelli della campagna | `src/campaign.asm` (`cp_n equ N`) | solo se il numero cambia |
 | Segmento 6 delle ROM compilate | `dist/manor.rom` (ed `src/*.rom` se ci sono) | solo se il numero di livelli è quello già compilato |
 | Tile: pixel (Tile Studio) | `assets/tiles.bin`, `assets/tiles.png`, `assets/tiles_seg*.bin`, `assets/tile_edits.json` | scritti al salvataggio; i segmenti 5/7/8 delle ROM compilate si aggiornano senza ricompilare |
-| Tile: nomi e classi (sola lettura) | `assets/tileset.inc` (T_* e classi), `assets/catalog.json` (nomi), `assets/palette.bin` | generati da `tools/gen_tiles.py` |
+| Tile: classi di collisione (Tile Studio) | tabella `tile_class` di `assets/tileset.inc`, campo `classe` di `assets/catalog.json` | scritte al salvataggio; la tabella `tile_class` delle ROM compilate si aggiorna senza ricompilare |
+| Tile: nomi e palette (sola lettura) | `assets/tileset.inc` (T_*), `assets/catalog.json` (nomi), `assets/palette.bin` | generati da `tools/gen_tiles.py` |
 | Sprite dei nemici e dell'eroe (sola lettura) | `assets/maniero/src/sprite.png` | soldato 26, medico 64, poliziotto 80, eroe 0 |
 
 ## Tile Studio (scheda "Tile")
@@ -54,8 +55,15 @@ destro = secondario. Anteprima 1×, 2× e ripetuta 3×3 per vedere i raccordi; l
 **Salva tutto** (Ctrl+S) scrive `tiles.bin`, `tiles.png`, `tiles_seg*.bin` e `tile_edits.json` e copia i nuovi tile nei segmenti
 5/7/8 di `dist/manor.rom` (e `src/editor.rom`, `src/editor_test.rom`) se sono state compilate con il tileset di prima; altrimenti
 indica le ROM da ricompilare (`sh src/build.sh`). `tile_edits.json` conserva i tile modificati (pixel nuovi e originali):
-`tools/gen_tiles.py` li riapplica, quindi rigenerare il tileset non cancella le modifiche. Si cambiano solo i pixel: nomi,
-classi di collisione e palette restano quelli di `gen_tiles.py`.
+`tools/gen_tiles.py` li riapplica, quindi rigenerare il tileset non cancella le modifiche. Nomi e palette restano quelli di `gen_tiles.py`.
+
+**Classe di collisione**: il menu "Classe di collisione" cambia come il motore tratta il tile (vuoto, solido, piattaforma,
+pericolo, liquido, scalabile, colpibile, oggetto, marcatore, decorazione); sotto c'e' l'effetto nel gioco. Alcuni effetti
+dipendono anche dal tile preciso: un *colpibile* reagisce ai colpi solo se e' BREAK, RUNE o CRUMB, un *marcatore* fa qualcosa
+solo se e' portale, portone, molla, checkpoint, partenza o nemico (gli altri si attraversano). I tile con un ruolo nel motore
+sono segnalati in rosso. Al salvataggio cambiano la tabella `tile_class` di `tileset.inc`, il campo `classe` di
+`catalog.json` e la stessa tabella dentro le ROM compilate (cercata con i valori di prima: deve comparire una sola volta);
+`tile_edits.json` registra `class` e `orig_class`, che `gen_tiles.py` riapplica. **Originale** ripristina pixel e classe.
 
 Gli sprite non si modificano qui: sono generati dagli script Python (`tools/gen_maniero.py`, `gen_swsprites.py`).
 
@@ -126,10 +134,11 @@ Il porting dà gli stessi risultati degli script Python su tutti i livelli del r
 - Salvare un livello che è nella campagna aggiorna la sua voce (la campagna risulta da salvare).
 
 ### Scheda Tile
-Catalogo in sola lettura: immagine, id, costante `T_`, nome, classe di collisione, categoria e descrizione di ogni tile.
+Tile Studio: catalogo (immagine, id, costante `T_`, nome, classe, categoria, colonna *mod.* per i tile cambiati, descrizione)
+e editor di pixel e classe di collisione del tile scelto (vedi "Tile Studio" sopra).
 
 ## Limiti
-- Tile, palette e sprite non si modificano (si rigenerano con gli script Python di `tools/`).
+- Dei tile si modificano pixel e classe di collisione; nomi, palette, numero di tile e sprite no (si rigenerano con gli script Python di `tools/`).
 - Il Creator non pubblica sul server: un livello normale si pubblica dall'editor del gioco (tasto U) dopo averlo superato
   (`docs/VALIDATION.md`), oppure si aggiunge ai livelli di esempio di `net/server/seedlevels.py`.
 - La ricompilazione della ROM (solo quando cambia il numero di livelli della campagna) richiede sjasmplus.

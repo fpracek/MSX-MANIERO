@@ -935,23 +935,30 @@ def add_maniero(tiles):
 
 
 def apply_edits(tiles):
-    """Riapplica i tile ridisegnati con il Creator (Tile Studio, tools/Creator): assets/tile_edits.json contiene, per ogni tile
-    modificato, 16 righe di 16 cifre esadecimali (indici della palette, 0 = cielo). Senza il file non cambia nulla."""
+    """Riapplica i tile modificati con il Creator (Tile Studio, tools/Creator). assets/tile_edits.json contiene, per ogni tile
+    modificato, "pixels" (16 righe di 16 cifre esadecimali: indici della palette, 0 = cielo) e/o "class" (classe di collisione
+    0..9, vedi CLASS_NAMES). Senza il file non cambia nulla."""
     path = os.path.join(OUT, "tile_edits.json")
     if not os.path.exists(path):
         return
     n = 0
     for e in json.load(open(path, encoding="utf-8"))["tiles"]:
-        i, rows = e["id"], e["pixels"]
+        i = e["id"]
         if i >= len(tiles):
             print("tile_edits.json: tile %d ignorato (il tileset ne ha %d)" % (i, len(tiles)))
             continue
-        assert len(rows) == 16 and all(len(r) == 16 for r in rows), "tile_edits.json: tile %d non e' 16x16" % i
-        t = Tile(SKY)
-        for y in range(16):
-            for x in range(16):
-                t.p[y][x] = int(rows[y][x], 16)
-        tiles[i] = t
+        if "pixels" in e:
+            rows = e["pixels"]
+            assert len(rows) == 16 and all(len(r) == 16 for r in rows), "tile_edits.json: tile %d non e' 16x16" % i
+            t = Tile(SKY)
+            for y in range(16):
+                for x in range(16):
+                    t.p[y][x] = int(rows[y][x], 16)
+            tiles[i] = t
+        if "class" in e:
+            c = int(e["class"])
+            assert 0 <= c < len(CLASS_NAMES), "tile_edits.json: classe %d del tile %d non valida" % (c, i)
+            CATALOG[i] = CATALOG[i][:3] + (c,) + CATALOG[i][4:]
         n += 1
     print("%d tile modificati riapplicati da tile_edits.json" % n)
 

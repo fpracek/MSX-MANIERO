@@ -196,6 +196,28 @@ namespace IlManiero.Creator
                 pr.Tiles.Save(tmp);
                 chk(!File.Exists(TileSet.EditsFile(tmp)) && File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom")).SequenceEqual(romBefore),
                     "tile: ripristino degli originali = ROM e file di partenza, tile_edits.json cancellato");
+
+                // classe di collisione: tileset.inc, catalog.json, tabella tile_class della ROM, tile_edits.json
+                string incf = Path.Combine(tmp, @"assets\tileset.inc"), catf = Path.Combine(tmp, @"assets\catalog.json");
+                var incBefore = File.ReadAllBytes(incf); var catBefore = File.ReadAllBytes(catf);
+                var oldTab = TileSet.ReadClassTable(File.ReadAllText(incf)).Take(pr.Tiles.Count).ToArray();
+                int hitsBefore = Enumerable.Range(0, romBefore.Length - oldTab.Length).Count(i => romBefore.Skip(i).Take(oldTab.Length).SequenceEqual(oldTab));
+                chk(hitsBefore == 1, "classi: tabella tile_class trovata una sola volta in dist/manor.rom");
+                var pc = Project.Open(tmp);
+                pc.Tiles.SetClass(id, TileClass.Piattaforma);
+                sb.AppendLine("  " + pc.Tiles.Save(tmp));
+                var newTab = pc.Tiles.ClassTable();
+                var rom3 = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
+                int at = Enumerable.Range(0, rom3.Length - newTab.Length).FirstOrDefault(i => rom3.Skip(i).Take(newTab.Length).SequenceEqual(newTab));
+                chk(at > 0 && rom3[at + id] == (byte)TileClass.Piattaforma && rom3.Where((b, i) => b != romBefore[i]).Count() == 1, "classi: un solo byte cambiato nella ROM (tile_class)");
+                var pc2 = Project.Open(tmp);
+                chk(pc2.Tiles.Cls(id) == TileClass.Piattaforma && pc2.Tiles.IsClassEdited(id) && !pc2.Tiles.IsPixelEdited(id) &&
+                    File.ReadAllText(catf).Contains("\"classe\": \"piattaforma\"") && TileSet.ReadClassTable(File.ReadAllText(incf))[id] == 2,
+                    "classi: riletta da tileset.inc, catalog.json e tile_edits.json");
+                pc2.Tiles.SetClass(id, pc2.Tiles.OrigClass[id]);
+                pc2.Tiles.Save(tmp);
+                chk(File.ReadAllBytes(incf).SequenceEqual(incBefore) && File.ReadAllBytes(catf).SequenceEqual(catBefore) && !File.Exists(TileSet.EditsFile(tmp)) &&
+                    File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom")).SequenceEqual(romBefore), "classi: ripristino = tileset.inc, catalog.json e ROM identici");
             }
             else sb.AppendLine("  scrittura dei tile: saltata (dist/manor.rom non e' compilata con assets/tiles_seg.bin)");
             Directory.Delete(tmp, true);

@@ -26,6 +26,9 @@ namespace IlManiero.Creator.UI
         readonly PaletteStrip _pal = new PaletteStrip();
         readonly TilePreview _prev = new TilePreview();
         readonly Label _title = new Label { AutoSize = false, Height = 22, Dock = DockStyle.Top, Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold) };
+        readonly ToolStripComboBox _cls = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 130, ToolTipText = "Classe di collisione: come il motore tratta il tile" };
+        readonly Label _clsInfo = new Label { AutoSize = false, Height = 36, Padding = new Padding(4, 2, 4, 2) };
+        bool _loading;
         readonly Label _hint = new Label { AutoSize = false, Height = 20, Dock = DockStyle.Bottom };
         readonly Dictionary<PixTool, ToolStripButton> _toolBtn = new Dictionary<PixTool, ToolStripButton>();
         ToolStripButton _bUndo, _bRedo, _bOrig;
@@ -70,7 +73,7 @@ namespace IlManiero.Creator.UI
             Btn(ops, "↓", "Sposta di un pixel in basso", () => Transform((x, y) => new Point(x, (y + 15) & 15)));
             ops.Items.Add(new ToolStripSeparator());
             Btn(ops, "Svuota", "Riempie tutto il tile con il colore secondario", () => { Push(); for (int i = 0; i < _px.Length; i++) _px[i] = (byte)_pal.Secondary; Commit(); });
-            _bOrig = Btn(ops, "Originale", "Ripristina il tile generato da tools/gen_tiles.py", Original);
+            _bOrig = Btn(ops, "Originale", "Ripristina pixel e classe del tile generato da tools/gen_tiles.py", Original);
 
             _canvas.Location = new Point(8, 8);
             _canvas.Stroke += (s, e) => Push();
@@ -90,13 +93,23 @@ namespace IlManiero.Creator.UI
                 Location = new Point(_canvas.Right + 16, _prev.Bottom + 10), Size = new Size(230, 230),
                 Text = "Sinistro = colore primario, destro = secondario.\r\nCtrl+clic = contagocce.\r\nTavolozza: sinistro/destro sceglie il colore.\r\n" +
                        "Il colore 0 e' il cielo (sfondo del livello).\r\n\r\nLe modifiche si vedono subito nella mappa. 'Salva tutto' (Ctrl+S) scrive " +
-                       "assets/tiles.*, tiles_seg*.bin, tile_edits.json e aggiorna le ROM compilate.\r\nLa classe di collisione non cambia."
+                       "assets/tiles.*, tiles_seg*.bin, tileset.inc e catalog.json (classi), tile_edits.json e aggiorna le ROM compilate."
             });
 
             var right = new Panel { Dock = DockStyle.Fill };
+            // classe di collisione
+            var clsBar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Dock = DockStyle.Top };
+            clsBar.Items.Add(new ToolStripLabel("Classe di collisione:"));
+            foreach (TileClass c in Enum.GetValues(typeof(TileClass))) _cls.Items.Add(c);
+            _cls.SelectedIndexChanged += (s, e) => ClassChosen();
+            clsBar.Items.Add(_cls);
+            _clsInfo.Dock = DockStyle.Top;
+
             right.Controls.Add(work);
             right.Controls.Add(ops);
             right.Controls.Add(tools);
+            right.Controls.Add(_clsInfo);
+            right.Controls.Add(clsBar);
             right.Controls.Add(_title);
             right.Controls.Add(_hint);
 
@@ -190,7 +203,8 @@ namespace IlManiero.Creator.UI
             _undo.Clear(); _redo.Clear();
             _canvas.Px = _px; _prev.Px = _px;
             var t = _p.Tiles.Info[id];
-            _title.Text = string.Format("Tile {0}  {1}{2}   classe {3}", id, t.Name, t.Key.Length > 0 ? "  (T_" + t.Key + ")" : "", t.Class);
+            _title.Text = string.Format("Tile {0}  {1}{2}", id, t.Name, t.Key.Length > 0 ? "  (T_" + t.Key + ")" : "");
+            ShowClass();
             _hint.Text = HintText();
             _canvas.Invalidate(); _prev.Invalidate();
             UpdateButtons();
@@ -227,12 +241,72 @@ namespace IlManiero.Creator.UI
             Commit();
         }
 
+        void ShowClass()
+        {
+            _loading = true;
+            _cls.SelectedIndex = _id >= 0 ? (int)_p.Tiles.Info[_id].Class : -1;
+            _loading = false;
+            _clsInfo.Text = _id >= 0 ? ClassEffect(_id) : "";
+            _clsInfo.ForeColor = _id >= 0 && Special(_id) ? Color.DarkRed : SystemColors.ControlText;
+        }
+
+        void ClassChosen()
+        {
+            if (_loading || _id < 0 || _cls.SelectedIndex < 0) return;
+            _p.Tiles.SetClass(_id, (TileClass)_cls.SelectedIndex);
+            _list.Items[_id].SubItems[3].Text = _p.Tiles.Info[_id].Class.ToString();
+            _list.Items[_id].SubItems[5].Text = _p.Tiles.IsEdited(_id) ? "sì" : "";
+            ShowClass();
+            UpdateButtons();
+            if (Changed != null) Changed(this, EventArgs.Empty);
+        }
+
+        /// <summary>Tile con un ruolo fisso nel motore (cambiarne la classe ne cambia il comportamento speciale).</summary>
+        bool Special(int id)
+        {
+            var t = _p.Tiles;
+            return id == t.Start || id == t.Goblin || id == t.Bat || id == t.PortT || id == t.PortB || id == t.DoorT || id == t.DoorB ||
+                   id == t.Spring || id == t.Chkpt || id == t.Ladder || t.IsPickup(id) ||
+                   new[] { "BREAK", "RUNE", "RUNEU", "CRUMB" }.Any(k => t.T.ContainsKey(k) && t.T[k] == id);
+        }
+
+        /// <summary>Che cosa fa il motore (src/play.asm, blocks.asm, enemy.asm) con la classe del tile.</summary>
+        string ClassEffect(int id)
+        {
+            var t = _p.Tiles;
+            string s;
+            switch (t.Info[id].Class)
+            {
+                case TileClass.Vuoto: s = "Si attraversa."; break;
+                case TileClass.Solido: s = "Ferma eroe e nemici: muro, pavimento, soffitto."; break;
+                case TileClass.Piattaforma: s = "Ci si sale saltando da sotto e ci si appoggia sopra; di lato si attraversa."; break;
+                case TileClass.Pericolo: s = "Uccide al contatto."; break;
+                case TileClass.Liquido: s = "L'eroe nuota (il punto centrale della figura e' nel tile)."; break;
+                case TileClass.Scalabile: s = "Ci si arrampica con su/giu'."; break;
+                case TileClass.Colpibile: s = "Solido; colpito da sotto reagisce solo se e' BREAK (si rompe), RUNE (si consuma) o CRUMB (crolla)."; break;
+                case TileClass.Oggetto: s = "Si raccoglie e sparisce: KEY = chiave, GEM = 5 monete, gli altri 1 moneta."; break;
+                case TileClass.Marcatore: s = "Effetto solo per i tile del motore (portale, portone, molla, checkpoint, partenza, nemici); per gli altri si attraversa."; break;
+                default: s = "Solo grafica: si attraversa."; break;
+            }
+            if (t.IsClassEdited(id)) s += "  (originale: " + t.OrigClass[id] + ")";
+            if (Special(id)) s += "  Attenzione: tile con un ruolo nel motore.";
+            return s;
+        }
+
         void Original()
         {
+            if (_p.Tiles.IsClassEdited(_id))
+            {
+                _p.Tiles.SetClass(_id, _p.Tiles.OrigClass[_id]);
+                _list.Items[_id].SubItems[3].Text = _p.Tiles.Info[_id].Class.ToString();
+                ShowClass();
+            }
             byte[] o;
-            if (!_p.Tiles.Orig.TryGetValue(_id, out o) || o.SequenceEqual(_px)) return;
-            Push();
-            Array.Copy(o, _px, _px.Length);
+            if (_p.Tiles.Orig.TryGetValue(_id, out o) && !o.SequenceEqual(_px))
+            {
+                Push();
+                Array.Copy(o, _px, _px.Length);
+            }
             Commit();
         }
 

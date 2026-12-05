@@ -1,0 +1,7 @@
+{
+ "info": "Tile modificati con il Creator (Tile Studio). tools/gen_tiles.py li riapplica dopo aver generato il tileset. pixels/orig = indici della palette (0 = cielo), una stringa per riga; class/orig_class = classe di collisione (0..9, CLASS_NAMES).",
+ "tiles": [
+  {"id": 97, "key": "M51", "name": "Barrel",
+   "class": 9, "class_name": "decorazione", "orig_class": 1}
+ ]
+}
