@@ -216,6 +216,22 @@ isr_m:  ld a,1
 isr_g:  push bc
         push de
         ld a,(isr_st)
+        cp 2
+        jr nz,isr_gn
+        ld a,(isr_ev+11)        ; evento 2 (HUD basso): percorso corto, cosi' la ISR arriva all'attesa di HR a meta' riga e
+        ld b,a                  ; tollera un ritardo di ingresso di ~50 us
+        ld a,(isr_ev+14)
+        ld e,a
+        ld a,(isr_ev+12)
+        ld (isr_s26),a
+        ld a,(isr_ev+13)
+        ld (isr_s27),a
+        ld c,0x99
+        ld d,0x97
+        ld h,0x82
+        ld l,2
+        jr isr_ws
+isr_gn: ld a,(isr_st)
         ld l,a
         add a,a
         add a,a
@@ -233,8 +249,6 @@ isr_g:  push bc
         ld (isr_s27),a
         inc hl
         ld e,(hl)               ; R#2: pagina mostrata
-        ld a,b
-        ld (isr_v),a            ; la riga di confronto di R#19 e' (riga a video + R#23): serve per l'evento dopo
         ld c,0x99
         ld d,0x97
         ld h,0x82
@@ -242,7 +256,7 @@ isr_g:  push bc
         cp 1
         jr z,isr_o              ; il ritorno a capo dell'anello non si sincronizza (lo copre lo specchio)
         ld l,a
-        ld a,2                  ; S#2: si aspetta l'inizio del ritorno orizzontale (HR): i registri cambiano fra una riga e l'altra
+isr_ws: ld a,2                  ; S#2: si aspetta l'inizio del ritorno orizzontale (HR): i registri cambiano fra una riga e l'altra
         out (0x99),a
         ld a,0x8F
         out (0x99),a
@@ -317,8 +331,7 @@ isr_s:  ld (isr_st),a
         ld l,a
         ld h,isr_ev >> 8
         ld a,(hl)               ; riga (a video - 1) dell'evento successivo: R#19 = riga + R#23 attuale
-        ld hl,isr_v
-        add a,(hl)
+        add a,b                 ; la riga di confronto di R#19 e' (riga a video + R#23 appena scritto)
         out (0x99),a
         ld a,0x93
         out (0x99),a
