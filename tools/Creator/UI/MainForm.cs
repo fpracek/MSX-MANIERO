@@ -32,12 +32,16 @@ namespace IlManiero.Creator.UI
             file.DropDownItems.Add(new ToolStripMenuItem("&Salva tutto", null, (s, e) => SaveAll(), Keys.Control | Keys.S));
             file.DropDownItems.Add(new ToolStripSeparator());
             file.DropDownItems.Add(new ToolStripMenuItem("&Esci", null, (s, e) => Close()));
+            var game = new ToolStripMenuItem("&Gioco");
+            game.DropDownItems.Add(new ToolStripMenuItem("&Compila", null, (s, e) => BuildGame(false), Keys.F7));
+            game.DropDownItems.Add(new ToolStripMenuItem("Compila e &avvia in openMSX", null, (s, e) => BuildGame(true), Keys.F5));
             var opt = new ToolStripMenuItem("&Opzioni");
             opt.DropDownItems.Add(new ToolStripMenuItem("Percorso di openMSX...", null, (s, e) => ChooseOpenMsx()));
+            opt.DropDownItems.Add(new ToolStripMenuItem("Percorso di sjasmplus...", null, (s, e) => ChooseSjasm()));
             opt.DropDownItems.Add(new ToolStripMenuItem("Macchina per la prova...", null, (s, e) => ChooseMachine()));
             var help = new ToolStripMenuItem("&?");
             help.DropDownItems.Add(new ToolStripMenuItem("Guida rapida", null, (s, e) => ShowHelp()));
-            menu.Items.Add(file); menu.Items.Add(opt); menu.Items.Add(help);
+            menu.Items.Add(file); menu.Items.Add(game); menu.Items.Add(opt); menu.Items.Add(help);
 
             _tabs.TabPages.Add(_mapTab);
             _tabs.TabPages.Add(_campTab);
@@ -146,6 +150,51 @@ namespace IlManiero.Creator.UI
             }
         }
 
+        void ChooseSjasm()
+        {
+            using (var d = new OpenFileDialog { Filter = "sjasmplus.exe|sjasmplus.exe|Programmi|*.exe", Title = "Dov'e' sjasmplus?" })
+            {
+                string cur = GameBuild.FindSjasm();
+                if (cur != null) d.InitialDirectory = Path.GetDirectoryName(cur);
+                if (d.ShowDialog(this) == DialogResult.OK) Project.SetSetting("sjasmplus", d.FileName);
+            }
+        }
+
+        /// <summary>Menu Gioco: compila la ROM (come src/build.sh) e la copia in dist/manor.rom; con launch avvia openMSX come run_game.bat.</summary>
+        void BuildGame(bool launch)
+        {
+            if (_p == null) return;
+            if (_p.AnyDirty)
+            {
+                var r = MessageBox.Show("Ci sono modifiche non salvate: la ROM si compila dai file su disco. Salvarle prima?",
+                                        "Compila", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (r == DialogResult.Cancel) return;
+                if (r == DialogResult.Yes) { SaveAll(); if (_p.AnyDirty) return; }
+            }
+            if (GameBuild.FindSjasm() == null)
+            {
+                MessageBox.Show("sjasmplus non trovato: indicare dov'e'.", "Compila", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ChooseSjasm();
+                if (GameBuild.FindSjasm() == null) return;
+            }
+            string openmsx = null;
+            if (launch)
+            {
+                openmsx = TestRun.FindOpenMsx();
+                if (openmsx == null)
+                {
+                    MessageBox.Show("openMSX non trovato: indicare dov'e' openmsx.exe.", "Compila e avvia", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ChooseOpenMsx();
+                    openmsx = TestRun.FindOpenMsx();
+                    if (openmsx == null) return;
+                }
+            }
+            bool ok;
+            using (var dlg = new BuildDialog(_p.Root, launch, openmsx)) { dlg.ShowDialog(this); ok = dlg.Ok; }
+            _status.Text = ok ? "Compilazione riuscita: " + Project.GameRom(_p.Root) + (launch ? " (avviata in openMSX)" : "") : "Compilazione fallita";
+            if (ok) _campTab.RefreshAll();     // la ROM ricompilata puo' cambiare lo stato della campagna (cp_n)
+        }
+
         void ChooseMachine()
         {
             string m = Microsoft.VisualBasic.Interaction.InputBox("Macchina openMSX per la prova (serve un MSX2+ o turbo R, V9958):", "Macchina", TestRun.Machine);
@@ -215,6 +264,9 @@ namespace IlManiero.Creator.UI
                 "CAMPAGNA (assets/campaign.bin, segmento 6)\n" +
                 " - Ordine dei livelli, spazio (8 KB). Con lo stesso numero di livelli si aggiorna anche\n" +
                 "   dist/manor.rom; altrimenti cp_n in src/campaign.asm e si ricompila (sh src/build.sh).\n\n" +
+                "GIOCO\n" +
+                " - Compila (F7): sjasmplus come src/build.sh, poi copia src/editor.rom in dist/manor.rom.\n" +
+                " - Compila e avvia in openMSX (F5): come sopra, poi avvia il gioco come dist/run_game.bat.\n\n" +
                 "ATTENZIONE: python tools/make_levels.py rigenera tall_1..4.lvl, 01..07.lvl e campaign.bin\n" +
                 "dai sorgenti Python e sovrascrive le modifiche fatte qui a quei file.",
                 "Guida rapida");

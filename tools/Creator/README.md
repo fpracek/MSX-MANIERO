@@ -29,6 +29,7 @@ Creator.exe --testrom <cartella> <file.lvl> [colonna riga]
                                     crea la ROM di prova senza avviare openMSX (%TEMP%\CreatorTestRom.txt)
 Creator.exe --snapshot <cartella> <cartella_png>
                                     salva le immagini dell'interfaccia
+Creator.exe --build <cartella>      compila la ROM come Gioco > Compila (uscita in %TEMP%\CreatorBuild.txt, codice 0 = OK)
 ```
 
 ## Cosa legge e scrive
@@ -137,8 +138,16 @@ Il porting dà gli stessi risultati degli script Python su tutti i livelli del r
 Tile Studio: catalogo (immagine, id, costante `T_`, nome, classe, categoria, colonna *mod.* per i tile cambiati, descrizione)
 e editor di pixel e classe di collisione del tile scelto (vedi "Tile Studio" sopra).
 
+### Menu Gioco
+- **Compila** (F7): salva prima le modifiche (se si conferma), compila come `src/build.sh` (`sjasmplus editor.asm`, poi
+  `sjasmplus -DTESTBUILD editor.asm` in `src/`) e copia `src/editor.rom` in `dist/manor.rom`. La finestra mostra l'uscita di
+  sjasmplus (senza gli avvisi attesi "RAM limit exceeded"); se ci sono errori `dist/manor.rom` non cambia.
+- **Compila e avvia in openMSX** (F5): come sopra, poi avvia il gioco come `dist/run_game.bat`
+  (`-machine <macchina> -ext unapinet -script dist/manor.tcl`; macchina da Opzioni > Macchina per la prova).
+- sjasmplus si cerca in Opzioni > Percorso di sjasmplus, nella variabile `SJASMPLUS` e nel `PATH`.
+
 ## Limiti
 - Dei tile si modificano pixel e classe di collisione; nomi, palette, numero di tile e sprite no (si rigenerano con gli script Python di `tools/`).
 - Il Creator non pubblica sul server: un livello normale si pubblica dall'editor del gioco (tasto U) dopo averlo superato
   (`docs/VALIDATION.md`), oppure si aggiunge ai livelli di esempio di `net/server/seedlevels.py`.
-- La ricompilazione della ROM (solo quando cambia il numero di livelli della campagna) richiede sjasmplus.
+- La ricompilazione della ROM (menu Gioco, o quando cambia il numero di livelli della campagna) richiede sjasmplus.

@@ -18,6 +18,7 @@ namespace IlManiero.Creator
         ///                                       e verifica ogni livello (risultato in %TEMP%\CreatorSelfTest.txt)
         ///   Creator.exe --testrom cartella file.lvl [colonna riga]   crea la ROM di prova senza avviare openMSX
         ///   Creator.exe --snapshot cartella cartella_png              immagini dell'interfaccia
+        ///   Creator.exe --build cartella        compila la ROM come il menu Gioco > Compila (%TEMP%\CreatorBuild.txt)
         /// </summary>
         [STAThread]
         static int Main(string[] args)
@@ -29,6 +30,15 @@ namespace IlManiero.Creator
                 try { report = SelfTest(args[1], out ok); }
                 catch (Exception ex) { report = "ERRORE: " + ex; ok = false; }
                 File.WriteAllText(Path.Combine(Path.GetTempPath(), "CreatorSelfTest.txt"), report);
+                return ok ? 0 : 1;
+            }
+            if (args.Length >= 2 && args[0] == "--build")
+            {
+                var sbl = new StringBuilder();
+                bool ok;
+                try { ok = GameBuild.Build(Path.GetFullPath(args[1]), l => { lock (sbl) sbl.AppendLine(l); }); }
+                catch (Exception ex) { sbl.AppendLine("ERRORE: " + ex.Message); ok = false; }
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "CreatorBuild.txt"), sbl.ToString());
                 return ok ? 0 : 1;
             }
             if (args.Length >= 3 && args[0] == "--testrom")
