@@ -1,0 +1,122 @@
+# Allineamento con "Il Maniero" originale (ALLINEAMENTO_GIOCO.pdf)
+
+Verifica di THE MANOR (MSX2+/V9958, Z80 asm) rispetto alla checklist del gioco originale di Nicola Brogelli
+(https://github.com/nicolabrogelli/MSXIlManiero, V9990 + MSXgl/SDCC). La numerazione segue il PDF.
+
+**Premessa.** Non e' un porting del codice: THE MANOR e' una reimplementazione che riusa grafica e livelli dell'originale.
+Il PDF descrive il motore C su V9990 e la sua "variante di rete": i capitoli 2 (segmenti/V9990), 5.4-5.5 (palette V9990) e
+11.3 non hanno senso qui e sono marcati **N/A**. Stato: **OK** = presente e collaudato, **PARZ** = presente in forma diversa
+o incompleta, **DA FARE** = assente, **N/A** = non applicabile.
+
+Metodo: lettura del codice e della documentazione del repo (tile/classi in `assets/tileset.inc`, `src/play.asm`, `blocks.asm`,
+`props.asm`, `hud.asm`, `audio.asm`, `coop.asm`, `campaign.asm`). Le voci marcate "da verificare" non sono state provate in
+esecuzione in questa passata.
+
+## 1. Quadro generale
+| Punto | Stato | Note |
+|---|---|---|
+| 1.1 Piattaforma | N/A / PARZ | Qui MSX2+/turbo R con V9958 (screen 5), SCC per l'audio, ROM 2 MB su Yamanooto/flash. Non serve GFX9000 |
+| 1.2 Storia e 9 capitoli | DA FARE | Campagna di 4 livelli alti (512x512 px) importati dalla ROM originale; niente storia, capitoli, diario, boss |
+| 1.3 Ciclo di gioco | PARZ | Esplora, monete/gemme/chiavi, uscita con chiave: si. Sparo, forzieri-premio, diario, riepilogo con bonus: no |
+| 1.4 Modalita' | PARZ | 1 giocatore e co-op sullo stesso computer: si (+ co-op online via relay UDP). **Turni (stile cabinato): no** |
+| 1.5 Comandi | PARZ | Frecce+SPAZIO / joystick 1; P2 joystick 2 o A D W S Z. Niente tasto sparo/azione, niente REDEFINE KEYS |
+| 1.6 Schermate | PARZ | Titolo e menu si; niente attract con classifica/crediti, password, game over con password |
+
+## 2. Architettura  -> tutto N/A
+2.1 segmenti ROM/trampolini, 2.2 tabelle in RAM, 2.3 moduli MSXgl, 2.4 copia RAM sprite/scroll al V-Blank, 2.5 maschera dei
+solidi: concetti equivalenti esistono (segmenti ASCII8 con trampolini `seg3_tr`/`sw_tr`, `tile_class` a 1 byte per tile, IM2 per
+l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
+
+## 3. Meccaniche del giocatore
+| Punto | Stato | Note |
+|---|---|---|
+| 3.1 Movimento, salto, gravita' | OK (diverso) | Fisica a virgola fissa 8.8, salto max 29 px, head-bump, coyote time. Parametri propri, non quelli dell'originale (1 px/frame, JUMP_FORCE). Da verificare: buffer del salto (3 frame) |
+| 3.2 Scale | OK | Tile ladder classe "scalabile", salita/discesa, test `t_climb*.tcl`. Da verificare: animazione ferma se non si muove |
+| 3.3 Terreni lenti | DA FARE | Nessun legno/fango che rallenti |
+| 3.4 Sparo e proiettili | DA FARE | Non implementato (nel `TECHNICAL.md` §9); l'HUD mostra AMMO vuoti. Nemici si eliminano saltandoci sopra (SFX_STOMP) |
+| 3.5 Vite, colpi, morte | PARZ | Vite, morte, checkpoint (`T_CHKPT`), game over che torna al menu: si. Niente riserva/vita extra a punteggio, niente password al game over |
+| 3.6 Raccolte (monete, chiavi, cuori, bonus) | PARZ | Moneta 1 / gemma 5 / chiave / cuore (livelli alti). Punteggio a 6 cifre su HUD 1UP/HI/2UP. Niente moneta bonus sprite ne' messaggio "NOW GRAB THE BONUS COIN" |
+| 3.7 Porta d'uscita | PARZ | Porta (`T_PORTT/B`) che richiede la chiave se il livello ne ha una: si. Si esce al contatto, **senza tasto azione**; niente "THE DOOR IS LOCKED", niente porta d'ingresso finta |
+| 3.8 Camera | PARZ | Scroll orizzontale+verticale con camera di co-op condivisa; lo scroll verticale e' a scatti (`TECHNICAL.md` §9). Niente camera morbida selezionabile |
+
+## 4. Giocatori e controlli
+| Punto | Stato | Note |
+|---|---|---|
+| 4.1 1P / turni / co-op | PARZ | 1P e co-op OK; **turni** da fare; stato per giocatore (punteggio, vite) presente |
+| 4.2 Scambio rapido stato co-op | N/A | Il motore ha due blocchi eroe separati, non uno scambio di variabili globali |
+| 4.3 Tasti ridefinibili, tasto azione | DA FARE | Mappa fissa |
+| 4.4 Joystick | OK | Joystick 1 e 2 letti dal PSG (`docs/COOP.md`); pulsante B non usato |
+| 4.5 Prestazioni co-op | OK | Ciclo misurato (`t_frames/t_perf`, profiler); flicker dell'HUD verificato dopo la fusione |
+
+## 5. Dati e livelli
+| Punto | Stato | Note |
+|---|---|---|
+| 5.1 Riorganizzazione tile oggetti | N/A | Tileset proprio (`gen_tiles.py`/`gen_maniero.py`, 64+ tile); le mappe originali sono state importate e rimappate |
+| 5.2 Palette/musica/testo per livello | PARZ | Un campo `theme` per livello (prato/caverna/castello) con sfondo/musica; niente testo di capitolo ne' cartello STAGE |
+| 5.3 Livelli dei capitoli | PARZ | 4 livelli alti dall'originale (`import_maniero_levels.py`), non 9; i livelli 1-3 non sono completati dal bot di prova (`TECHNICAL.md` §9) |
+| 5.4 Dissolvenze di palette | DA FARE | Non presenti |
+| 5.5 Torce animate | DA FARE | Il tile `T_TORCH` esiste ma e' statico (da verificare) |
+| 5.6 Sprite aggiornati | OK | Eroe a frame compilati (`swfr*`), goblin/pipistrello/drago importati dall'arte originale |
+
+## 6. Nemici
+| Punto | Stato | Note |
+|---|---|---|
+| 6.1 Scheduler IA | PARZ | Nemici gestiti in `enemy.asm`/`swprops.asm` (fino a 8 entita'); niente budget/cursore circolare, non serve ancora |
+| 6.2 Tipi di IA | PARZ | 4 tipi: pattuglia, dormiglione, inseguitore, pauroso (`props.asm`), con velocita', raggio, vita, rilevamento. Mancano LEADER, FOLLOWER, SIGNALMAN (allarme), TELEPORTER, JUMPER |
+| 6.3 CLIMBER con percorso | DA FARE | Nessun nemico che usa le scale |
+
+## 7. Oggetti di livello
+| Punto | Stato | Note |
+|---|---|---|
+| 7.1 Struttura oggetti/tile dinamiche | PARZ | Tile dinamiche (`settile`/`cell_changed`) ok; niente tabella oggetti generica |
+| 7.2 Checkpoint | OK | `T_CHKPT`: si riparte da li' |
+| 7.3 Leve e cancelli | DA FARE | Esistono porte con chiave (`T_DOORT/B`), non leve/cancelli |
+| 7.4 Piattaforme che crollano | OK | `T_CRUMB` con timer (`blocks.asm`) |
+| 7.5 Spuntoni | OK | `T_SPIKES` (e lava) = pericolo che uccide al contatto |
+| 7.6 Pagine del diario, finale completo | DA FARE | |
+| 7.7 Boss (colonnello) | DA FARE | |
+| 7.8 Piattaforme mobili | DA FARE | Ci sono ponti, sporgenze e blocchi sotto cui si urta (rune/forzieri), non piattaforme che si muovono |
+| (extra) molla, lava, acqua, blocchi rompibili | OK | Sono in piu' rispetto al PDF (`T_SPRING`, `T_BREAK`, `T_RUNE`) |
+
+## 8. Forzieri ed economia
+| Punto | Stato | Note |
+|---|---|---|
+| 8.1 Forziere e contenuti | PARZ | `T_CHEST` si colpisce da sotto e da' una gemma (5). Niente tipi di contenuto (vita, proiettili, diario, reliquia, esca) ne' suono SFX_CHEST dedicato |
+| 8.2 Economia, vita extra a punteggio | PARZ | Una vita ogni tot punti nei livelli alti; formula e riserva diverse dall'originale |
+| 8.3 Forziere-esca | DA FARE | |
+| 8.4 Reliquiari | DA FARE | |
+| 8.5 Riepilogo di fine livello | PARZ | C'e' la schermata *LEVEL CLEARED!* con tempo/oggetti/vite perse e classifica server (`LEADERBOARD.md`): e' altra cosa dal riepilogo con bonus/PERFECT dell'originale |
+
+## 9. Audio
+| Punto | Stato | Note |
+|---|---|---|
+| 9.1 Musica per capitolo | PARZ | Un brano in loop (`gen_music.py`, re minore) su SCC; niente brani per capitolo |
+| 9.2 Effetti sonori | PARZ | JUMP, COIN, STOMP, HIT, DIE, WIN, KEY. Mancano CHEST, TALLY, PERFECT, ALARM |
+
+## 10. Interfaccia
+| Punto | Stato | Note |
+|---|---|---|
+| 10.1 HUD | OK | 1UP/HI/2UP in alto, LIFE/AMMO/KEY in basso, fisso via interrupt di riga (`irq.asm`); AMMO sempre vuoto |
+| 10.2 Menu e attract | PARZ | Menu titolo con 1P/2P/campagna/livelli del server/editor; niente ciclo attract ne' MODE turni |
+| 10.3 Password di livello | DA FARE | |
+| 10.4 Classifica BEST 5 | PARZ | Classifica per livello **sul server** (punti da tempo, oggetti, vite perse; soli e coppie; tempi certificati). Niente BEST 5 locale a punteggio |
+| 10.5 Schermate di testo/avvisi | PARZ | Messaggi di rete/errore in inglese; nessun banner in gioco |
+
+## 11. Strumenti e collaudo
+| Punto | Stato | Note |
+|---|---|---|
+| 11.1 Generatori dei livelli | OK | `tools/make_levels.py`, `make_tall.py`, `import_*` con verifica di raggiungibilita' (`swreach.asm`) |
+| 11.2 Test di regressione | OK | Script Tcl in `src/tests/` (campagna, co-op, rete, classifiche, flicker, bot) |
+| 11.3 Avvio in openMSX | N/A | Qui `-machine Panasonic_FS-A1ST` (+ `-ext unapinet` per la rete); niente V9990 |
+
+## Sintesi
+- **Gia' funzionante** (equivalente): fisica e scale, raccolte base, checkpoint, crumble, spuntoni/lava, co-op (anche online),
+  joystick, HUD fisso, livelli importati, generatori e test, sprite, classifiche server con certificazione.
+- **Parziali**: porta d'uscita (manca tasto azione/avviso), forziere (un solo contenuto), vite extra, camera, audio, IA (4 tipi su 9).
+- **Da portare**, in ordine di rapporto valore/costo suggerito: (1) tasto azione + "THE DOOR IS LOCKED" e porta d'ingresso finta;
+  (2) sparo e proiettili con AMMO nell'HUD (il piu' grosso e riempie il vuoto gia' visibile); (3) moneta bonus + messaggio;
+  (4) terreni lenti; (5) leve/cancelli e piattaforme mobili; (6) altri tipi di IA e CLIMBER; (7) forzieri a contenuti, reliquiari,
+  diario, boss e finale; (8) modalita' a turni; (9) tasti ridefinibili, password, BEST 5 locale, attract; (10) musica per capitolo,
+  dissolvenze, torce animate, capitoli 5-9.
+- **Vincolo di spazio**: la pagina 1 della ROM e' piena (2 byte liberi): ogni funzione nuova va nel segmento 3 o in moduli su richiesta
+  (come `netscore.asm`).
