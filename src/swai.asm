@@ -22,8 +22,12 @@ ai_i:
         ret
 
 ept_prune_i:
+        IFDEF DBGIN
+        ret                     ; build diagnostica: niente potatura (serve spazio per dbg_in)
+        ELSE
         ld hl,epp_x             ; il corpo sta nel segmento 14 (ai.asm)
         jp b14c
+        ENDIF
 
 ; ---- dissolvenze (ALLINEAMENTO 5.4): la palette si scrive dalla ROM (palette) scalata di A/8, A = 0 (nero) .. 8 (normale)
 pal_i:  ld c,a

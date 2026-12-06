@@ -864,6 +864,10 @@ hs_pg:  ld (h_pg),a
 
 ; ogni fotogramma (da sw_update_i): ridisegna se serve e sincronizza le viste
 hud_frame_i:
+        IFDEF DBGIN
+        ld hl,dbg_in
+        call b14c
+        ENDIF
         ld a,(p_win)            ; il tempo corre fino alla vittoria
         or a
         jr nz,hf_n
@@ -958,5 +962,3 @@ err_msg_i:
         ret z
         ld hl,m_srverr
         ret
-
-

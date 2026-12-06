@@ -245,6 +245,7 @@ axs_n:  or a
         ret
 
 ; ept_prune (props.asm): toglie i record EPT senza nemico sulla mappa. Spostata qui da swai.asm (segmento 3 pieno).
+        IFNDEF DBGIN
 epp_x:
         xor a
         ld (ept_i),a
@@ -292,3 +293,72 @@ epp_k:  pop hl
         ld hl,ept_i
         inc (hl)
         jr epp_l
+
+        ENDIF
+
+        IFDEF DBGIN
+; ---- DIAGNOSTICA (solo con -DDBGIN): a ogni cambio degli ingressi mostra nella fascia bassa "Kxx Jyy"
+; K = riga 8 della tastiera (bit0 spazio, 4 sinistra, 5 su, 6 giu', 7 destra; premuto = 1), J = joystick 1 (bit0 su, 1 giu', 2 sinistra, 3 destra, 4 A, 5 B)
+dbg_l   equ 0xE3FA              ; 2 byte: ultimo K, J
+dbg_in:
+        ld a,8
+        call readrow
+        cpl
+        and 0xF1
+        ld c,a
+        ld a,15
+        out (0xA0),a
+        in a,(0xA2)
+        and 0xBF
+        out (0xA1),a
+        ld a,14
+        out (0xA0),a
+        in a,(0xA2)
+        cpl
+        and 0x3F
+        ld e,a
+        ld hl,(dbg_l)
+        ld a,l
+        cp c
+        jr nz,dbg_ch
+        ld a,h
+        cp e
+        ret z
+dbg_ch: ld l,c
+        ld h,e
+        ld (dbg_l),hl
+        ld hl,h_buf
+        ld (hl),'K'
+        inc hl
+        ld a,c
+        call dbg_hx
+        ld (hl),' '
+        inc hl
+        ld (hl),'J'
+        inc hl
+        ld a,e
+        call dbg_hx
+        ld (hl),0
+        ld hl,h_buf
+        ld (bn_s),hl
+        ld a,60
+        ld (bn_t),a
+        ld hl,h_dirty
+        set 5,(hl)
+        ret
+dbg_hx: push af
+        rrca
+        rrca
+        rrca
+        rrca
+        call dbg_nb
+        pop af
+dbg_nb: and 15
+        add a,'0'
+        cp '9'+1
+        jr c,dbg_ok
+        add a,7
+dbg_ok: ld (hl),a
+        inc hl
+        ret
+        ENDIF
