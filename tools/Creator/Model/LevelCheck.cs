@@ -125,11 +125,11 @@ namespace IlManiero.Creator.Model
                 if (!L.Inside(e.Col, e.Row)) { list.Add(E(Severity.Errore, "Record di nemico fuori dalla mappa")); continue; }
                 if (!T.IsEnemy(L[e.Col, e.Row])) list.Add(E(Severity.Avviso, "Record di nemico senza goblin/pipistrello nella cella: non viene usato", e.Col, e.Row));
                 if (!seen.Add(e.Row * W + e.Col)) list.Add(E(Severity.Avviso, "Due record per la stessa cella", e.Col, e.Row));
-                if (e.Ai > 3) list.Add(E(Severity.Errore, "Comportamento " + e.Ai + " sconosciuto (0-3)", e.Col, e.Row));
+                if (e.Ai > 7) list.Add(E(Severity.Errore, "Comportamento " + e.Ai + " sconosciuto (0-7)", e.Col, e.Row));
                 if (e.Speed < 1 || e.Speed > 3) list.Add(E(Severity.Errore, "Velocita' " + e.Speed + " fuori da 1-3", e.Col, e.Row));
                 if (e.Hp < 1 || e.Hp > 3) list.Add(E(Severity.Errore, "Vita " + e.Hp + " fuori da 1-3", e.Col, e.Row));
                 if (e.Detect < 1 || e.Detect > 15) list.Add(E(Severity.Errore, "Rilevamento " + e.Detect + " fuori da 1-15", e.Col, e.Row));
-                if (e.Sprite > 3) list.Add(E(Severity.Errore, "Sprite " + e.Sprite + " sconosciuto (0-3)", e.Col, e.Row));
+                if (e.Sprite > 3) list.Add(E(Severity.Errore, "Sprite " + e.Sprite + " sconosciuto (0-7)", e.Col, e.Row));
                 if (L[e.Col, e.Row] == T.Goblin)
                 {
                     int cb = Cls(L[e.Col, e.Row + 1]);

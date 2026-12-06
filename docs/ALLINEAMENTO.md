@@ -62,8 +62,8 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | Punto | Stato | Note |
 |---|---|---|
 | 6.1 Scheduler IA | PARZ | Nemici gestiti in `enemy.asm`/`swprops.asm` (fino a 8 entita'); niente budget/cursore circolare, non serve ancora |
-| 6.2 Tipi di IA | PARZ | 4 tipi: pattuglia, dormiglione, inseguitore, pauroso (`props.asm`), con velocita', raggio, vita, rilevamento. Mancano LEADER, FOLLOWER, SIGNALMAN (allarme), TELEPORTER, JUMPER |
-| 6.3 CLIMBER con percorso | DA FARE | Nessun nemico che usa le scale |
+| 6.2 Tipi di IA | OK | 8 tipi (`ai.asm`): pattuglia, dormiglione, inseguitore, pauroso + SENTRY (allarme: sveglia tutti), LEADER, FOLLOWER (segue il capo, senza capo diventa inseguitore). Provato in openMSX (`t_ai.tcl`). JUMPER e TELEPORTER sono disattivi anche nell'originale |
+| 6.3 CLIMBER con percorso | PARZ | IA 5 (`ai.asm`): pattuglia, si avvicina a una scala nel verso di marcia, la sale/scende e riprende. Provato su una scala di prova. Manca il percorso a passi (WALK_TO/CLIMB_TO/WAIT/LOOP): sceglie da solo; in cima, senza un appoggio laterale che lo regga, ricade (le 4 mappe della campagna non hanno scale) |
 
 ## 7. Oggetti di livello
 | Punto | Stato | Note |
@@ -118,5 +118,5 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
   (4) terreni lenti; (5) leve/cancelli e piattaforme mobili; (6) altri tipi di IA e CLIMBER; (7) forzieri a contenuti, reliquiari,
   diario, boss e finale; (8) modalita' a turni; (9) tasti ridefinibili, password, BEST 5 locale, attract; (10) musica per capitolo,
   dissolvenze, torce animate, capitoli 5-9.
-- **Vincolo di spazio**: la pagina 1 della ROM e' piena (2 byte liberi): ogni funzione nuova va nel segmento 3 o in moduli su richiesta
+- **Vincolo di spazio**: la pagina 1 della ROM e' piena (~50 byte liberi): ogni funzione nuova va nel segmento 3 o in moduli su richiesta
   (come `netscore.asm`).

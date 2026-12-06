@@ -1,0 +1,245 @@
+; ai.asm - IA estese dei nemici (ALLINEAMENTO 6.2 / 6.3). Incluso da bullets.asm: coda del segmento 14 (finestra 8000).
+; gob_update (enemy.asm) lo chiama per i comportamenti >= 4 attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
+; proprieta' (ENP). L'esito va in ai_r: 0 = il goblin cammina come pattuglia (con la direzione scelta qui), 1 = resta fermo (solo gravita'),
+; 2 = nessuna gravita' (il nemico si muove da se', sulle scale).
+;   4 SENTRY   sentinella: sta ferma e guarda l'eroe; quando lo vede (stessa fila, entro il rilevamento) da' l'allarme: suona e tutti i
+;              nemici che pattugliano o dormono diventano inseguitori con raggio 15 tile (una volta sola)
+;   5 CLIMBER  pattuglia e, se incontra una scala, la percorre (su o giu') e poi riprende la pattuglia. Stato in ix+7 (1 su, 2 giu'),
+;              pausa dopo la scala: stato 3, contatore in ix+6
+;   6 LEADER   come l'inseguitore: segue l'eroe se e' entro il rilevamento, altrimenti pattuglia
+;   7 FOLLOWER segue il primo LEADER vivo (si ferma a meno di 24 px); senza capo diventa inseguitore
+; Dal segmento 14 non si chiamano routine che cambiano BANKW: il suono dell'allarme resta in bl_snd.
+
+ai_x:
+        xor a
+        ld (ai_r),a
+        ld a,(iy+0)
+        cp 5
+        jp z,ax_clm
+        cp 6
+        jr z,ax_lead
+        cp 7
+        jr z,ax_fol
+        cp 4
+        ret nz                  ; valore ignoto: pattuglia
+; ---- sentinella
+        call ax_see
+        ld a,1
+        ld (ai_r),a             ; sempre ferma
+        ret nc
+        ld (ix+4),b             ; guarda l'eroe
+        ld a,(iy+7)
+        cp 0xFF
+        ret z                   ; allarme gia' dato
+        ld (iy+7),0xFF
+        ld a,SFX_HIT+1
+        ld (bl_snd),a
+        ld hl,ENP
+        ld de,ENT
+        ld b,E_MAX
+ax_w:   ld a,(de)
+        or a
+        jr z,ax_wn
+        ld a,(hl)
+        cp 2
+        jr nc,ax_wn             ; solo pattuglia (0) e dormiglione (1)
+        ld (hl),2
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        ld (hl),240             ; rilevamento 15 tile
+        dec hl
+        dec hl
+        dec hl
+        dec hl
+ax_wn:  ld a,l
+        add a,8
+        ld l,a
+        ld a,e
+        add a,8
+        ld e,a
+        djnz ax_w
+        ret
+
+; ---- capo
+ax_lead:
+        call ep_near            ; C = 1 se l'eroe e' entro il rilevamento, B = 1 se e' a sinistra
+        ld a,c
+        or a
+        ret z
+        ld (ix+4),b
+        ret
+
+; ---- seguace
+ax_fol: ld hl,ENP
+        ld de,ENT
+        ld b,E_MAX
+axf_l:  ld a,(de)
+        or a
+        jr z,axf_n
+        ld a,(hl)
+        cp 6
+        jr z,axf_f
+axf_n:  ld a,l
+        add a,8
+        ld l,a
+        ld a,e
+        add a,8
+        ld e,a
+        djnz axf_l
+        ld (iy+0),2             ; nessun capo: diventa inseguitore
+        ret
+axf_f:  inc de                  ; x del capo
+        ld a,(de)
+        ld l,a
+        inc de
+        ld a,(de)
+        ld h,a
+        ld e,(ix+1)
+        ld d,(ix+2)
+        or a
+        sbc hl,de               ; capo - io
+        ld b,0
+        bit 7,h
+        jr z,axf_p
+        call neg_hl
+        ld b,1
+axf_p:  ld a,h
+        or a
+        jr nz,axf_m
+        ld a,l
+        cp 24
+        jr c,axf_s
+axf_m:  ld (ix+4),b
+        ret
+axf_s:  ld a,1                  ; vicino al capo: fermo
+        ld (ai_r),a
+        ret
+
+; ---- scalatore
+ax_clm: ld a,(ix+7)
+        cp 1
+        jp z,axc_up
+        cp 2
+        jp z,axc_dn
+        cp 3
+        jr nz,axc_go
+        dec (ix+6)              ; pausa dopo una scala (stato 3, contatore in ix+6)
+        ret nz
+        ld (ix+7),0
+        ret
+axc_go: ld bc,0x0808            ; punto centrale: gia' su una scala?
+        call ax_p
+        cp 5
+        jr z,axc_in
+        ld b,24                 ; una scala subito davanti (nel verso di marcia): ci si avvicina di 1 px
+        bit 0,(ix+4)
+        jr z,axc_s
+        ld b,-8
+axc_s:  ld c,8
+        call ax_p
+        cp 5
+        ret nz                  ; niente scala: pattuglia normale
+        ld e,(ix+1)
+        ld d,(ix+2)
+        bit 0,(ix+4)
+        jr nz,axc_l
+        inc de
+        jr axc_m
+axc_l:  dec de
+axc_m:  ld (ix+1),e
+        ld (ix+2),d
+        jr axc_ok
+axc_in: ld bc,0x08F8            ; sopra la testa c'e' ancora scala?
+        call ax_p
+        sub 5
+        ld d,a                  ; D = 0: si puo' salire
+        ld bc,0x0818            ; sotto i piedi?
+        call ax_p
+        sub 5                   ; A = 0: si puo' scendere
+        ld e,a
+        ld a,d
+        or a
+        jr nz,axc_d1
+        ld a,e
+        or a
+        jr nz,axc_u1
+        ld a,(p_tick)           ; a meta' scala: su o giu' a seconda del momento
+        and 2
+        jr nz,axc_d
+axc_u1: ld a,1
+        jr axc_st
+axc_d1: ld a,e
+        or a
+        jr nz,axc_no
+axc_d:  ld a,2
+axc_st: ld (ix+7),a
+axc_ok: ld a,2
+        ld (ai_r),a
+        ret
+axc_no: ld (ix+7),3             ; scala di una sola casella: si ignora per un po'
+        ld (ix+6),60
+        ret
+axc_up: ld bc,0x0807            ; appena sopra il centro
+        call ax_p
+        cp 5
+        jr nz,axc_end
+        dec (ix+3)
+        jr axc_ok
+axc_dn: ld bc,0x0810            ; sotto i piedi
+        call ax_p
+        cp 5
+        jr nz,axc_end
+        inc (ix+3)
+        jr axc_ok
+axc_end:
+        ld (ix+7),3             ; fine della scala: pausa e gravita'
+        ld (ix+6),90
+        ld a,1
+        ld (ai_r),a
+        ret
+
+; classe del tile al punto (x + B, y + C) del nemico IX; B e C con segno -> A = classe (tclass)
+ax_p:   ld a,b
+        ld e,a
+        add a,a
+        sbc a,a
+        ld d,a
+        ld l,(ix+1)
+        ld h,(ix+2)
+        add hl,de
+        push hl
+        ld a,c
+        ld e,a
+        add a,a
+        sbc a,a
+        ld d,a
+        ld l,(ix+3)
+        ld h,0
+        add hl,de
+        ex de,hl
+        pop hl
+        jp tclass
+
+; CF = 1 se l'eroe e' visibile dalla sentinella IX: entro il rilevamento in orizzontale e a meno di 20 px in verticale; B = 1 se a sinistra
+ax_see: call ep_near
+        ld a,c
+        or a
+        ret z
+        ld hl,(p_y)
+        ld e,(ix+3)
+        ld d,0
+        or a
+        sbc hl,de
+        bit 7,h
+        jr z,axs_p
+        call neg_hl
+axs_p:  ld a,h
+        or a
+        jr nz,axs_n
+        ld a,l
+        cp 20
+        ret
+axs_n:  or a
+        ret

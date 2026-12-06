@@ -1,6 +1,7 @@
-; swprops.asm - finestra delle proprieta' dei nemici (segmento 3, finestra A000; ingresso in props.asm)
+; swprops.asm - finestra delle proprieta' dei nemici. Codice in coda al segmento 14 (finestra 8000, incluso da bullets.asm); dalla pagina 1
+; si arriva con do_eprops -> do_eprops_i (swai.asm, segmento 3) -> ep_ui. print_char deve restare nel segmento 14: pc_bk = 0x31 (vedi swai.asm).
 ; ------------------------------------------------------------------------- finestra delle proprieta'
-do_eprops_i:
+ep_ui:
         ld a,(v_curx)
         ld b,a
         ld a,(v_cury)
@@ -190,10 +191,10 @@ epd_n:  ld a,c
 
 p_epbox: db 0,0,0,0, 24,0,50,0, 208,0,108,0, 0x11,0,0xC0
 ep_min:  db 0,1,0,1,1,0
-ep_max:  db 3,3,15,3,15,3
+ep_max:  db 7,3,15,3,15,3
 ep_lab:  dw s_eplai,s_eplsp,s_eplrg,s_eplhp,s_epldt,s_eplsk
 ep_sp:   dw s_sp0,s_sp1,s_sp2,s_sp3
-ep_ai:   dw s_ai0,s_ai1,s_ai2,s_ai3
+ep_ai:   dw s_ai0,s_ai1,s_ai2,s_ai3,s_ai4,s_ai5,s_ai6,s_ai7
 s_ephead: db "ENEMY PROPERTIES",0
 s_eplai:  db "BEHAVIOR",0
 s_eplsp:  db "SPEED",0
@@ -205,8 +206,12 @@ s_sp0:    db "DEFAULT",0
 s_sp1:    db "SOLDIER",0
 s_sp2:    db "DOCTOR ",0
 s_sp3:    db "POLICE ",0
-s_ai0:    db "PATROL ",0
-s_ai1:    db "SLEEPER",0
-s_ai2:    db "CHASER ",0
-s_ai3:    db "COWARD ",0
+s_ai0:    db "PATROL  ",0
+s_ai1:    db "SLEEPER ",0
+s_ai2:    db "CHASER  ",0
+s_ai3:    db "COWARD  ",0
+s_ai4:    db "SENTRY  ",0
+s_ai5:    db "CLIMBER ",0
+s_ai6:    db "LEADER  ",0
+s_ai7:    db "FOLLOWER",0
 s_epfoot: db "UP/DOWN LEFT/RIGHT  ESC",0

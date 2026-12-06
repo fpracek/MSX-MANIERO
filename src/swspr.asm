@@ -32,6 +32,7 @@ ch_y    equ 0xE3C6
 bl_die  equ 0xE3C8               ; 1 = l'esca chiede una vita in meno (la toglie hud.asm dopo bt_x)
 ch_k    equ 0xE3C9               ; 3 byte: tipo di forziere aperto, eroe che l'ha aperto, forma (coppia / una casella)
 ch_n    equ 0xE3CD               ; forzieri aperti in questo livello (riepilogo)
+ai_r    equ 0xE3CF               ; esito dell'IA estesa (enemy.asm gb_ext): 0 cammina, 1 solo gravita', 2 niente
 lv_f    equ 0xE3CE               ; bit 0 pagina, bit 1 reliquiario trovati in questo livello (riepilogo)
 rl_mask equ 0xE3CC               ; bit 0-3: reliquiari trovati, bit 4-7: pagine del diario (per livello della campagna 0-3); si azzera con i punteggi
 RB      equ 0xCE10               ; 33 byte: avviso con numero (reliquiario)

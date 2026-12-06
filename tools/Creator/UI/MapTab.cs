@@ -260,7 +260,7 @@ namespace IlManiero.Creator.UI
             var i = _p.Tiles.Info[t < TileSet.MaxIds ? t : 0];
             var e = l.EnemyAt(c.X, c.Y);
             _status.Text = string.Format("colonna {0}, riga {1}   (px {2}, {3})   tile {4} {5} - {6}{7}", c.X, c.Y, c.X * 16, c.Y * 16, t, i.Name, i.Class,
-                e != null ? "   nemico: " + (Comportamento)Math.Min(3, e.Ai) + ", vita " + e.Hp : "");
+                e != null ? "   nemico: " + (Comportamento)Math.Min(7, e.Ai) + ", vita " + e.Hp : "");
         }
 
         void ShowProps()
@@ -273,7 +273,7 @@ namespace IlManiero.Creator.UI
                 // i nemici nuovi copiano l'ultimo selezionato
                 _view.NewEnemy = e.Clone();
                 _newSprite.SelectedIndex = Math.Min(3, e.Sprite);
-                _newAi.SelectedIndex = Math.Min(3, e.Ai);
+                _newAi.SelectedIndex = Math.Min(7, e.Ai);
                 _newRange.Value = Math.Max(0, Math.Min(15, e.Range));
                 _newType.SelectedIndex = l[e.Col, e.Row] == _p.Tiles.Bat ? 1 : 0;
                 _grid.SelectedObject = new EnemyProps(e, () => l[e.Col, e.Row] == _p.Tiles.Bat, bat => _view.SelectedTypeChanged(bat),

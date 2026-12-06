@@ -184,6 +184,8 @@ gob_update:
         ld a,(iy+0)
         or a
         jr z,gb_mv              ; pattuglia
+        cp 4
+        jr nc,gb_ext            ; IA estese (ai.asm): sentinella, scalatore, capo, seguace
         call ep_near            ; C = 1 se l'eroe e' entro il raggio di rilevamento, B = 1 se e' a sinistra
         ld a,(iy+0)
         cp 1
@@ -236,6 +238,16 @@ gb_ro:  ld a,c
         xor 1
         ld (ix+4),a
         jp gb_grav
+
+; IA estese: ai_i (segmento 3 -> 14) decide e lascia in ai_r: 0 = cammina (pattuglia/direzione scelta), 1 = solo gravita', 2 = niente
+gb_ext: ld bc,ai_i
+        call seg3_tr
+        ld a,(ai_r)
+        or a
+        jr z,gb_mv
+        dec a
+        jp z,gb_grav
+        ret
 
 ; un passo orizzontale del goblin: si ferma davanti a muri e bordi
 gb_step:

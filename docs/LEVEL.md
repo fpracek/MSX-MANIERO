@@ -19,13 +19,13 @@ Caso peggiore (nessuna ripetizione): w*h byte, per 128x12 = 1536 < MAX_SIZE del 
 
 ## Proprieta' dei nemici (record da 8 byte)
 Ogni record e' agganciato a un nemico (goblin/pipistrello) del livello dalla sua posizione. Un nemico senza record usa i
-valori predefiniti. Nell'editor si modificano con INVIO sul nemico (`src/props.asm`, `swprops.asm`).
+valori predefiniti. Nell'editor si modificano con INVIO sul nemico (`src/props.asm`, `swprops.asm`, `ai.asm`).
 
 | byte | campo | valori |
 |---|---|---|
 | 0 | colonna | 0-127 |
 | 1 | riga | 0-11 |
-| 2 | comportamento | 0 pattuglia, 1 dormiglione (si muove solo se l'eroe e' vicino), 2 inseguitore, 3 pauroso (fugge) |
+| 2 | comportamento | 0 pattuglia, 1 dormiglione (si muove solo se l'eroe e' vicino), 2 inseguitore, 3 pauroso (fugge), 4 sentinella (ferma; se vede l'eroe da' l'allarme: pattuglie e dormiglioni diventano inseguitori), 5 scalatore (pattuglia e percorre le scale), 6 capo (come l'inseguitore), 7 seguace (segue il capo; senza capo diventa inseguitore) |
 | 3 | velocita' | 1 = un passo ogni 2 fotogrammi, 2 = un passo, 3 = due passi |
 | 4 | raggio di pattuglia in tile | 0 = illimitato; dopo il raggio dalla posizione di partenza torna indietro (pipistrelli: durata dell'andata) |
 | 5 | vita | 1-3 balzi sulla testa per ucciderlo |

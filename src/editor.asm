@@ -1084,6 +1084,7 @@ spat:    db 0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0
          db 0x03,0x03,0x03,0x03,0x03,0x03,0xFF,0xFF
 palette: incbin "../assets/palette.bin"
         include "../assets/tileset.inc"
+p1_end:
         ds 0x8000-$,0xFF
 ; segmenti 2..31 vuoti (FF). 16..23 = settore impostazioni, 24..31 = settore bozza (64K allineati)
         ; segmento 2: nomi dei tile (finestra A000, registro B000) per liberare spazio nella pagina 1; segmento 3 vuoto
@@ -1096,7 +1097,7 @@ tile_names_end:
         disp 0xA000
         include "swengine.asm"
         include "swreach.asm"
-        include "swprops.asm"
+        include "swai.asm"
         include "swcam.asm"
         include "tall.asm"
         include "hud.asm"

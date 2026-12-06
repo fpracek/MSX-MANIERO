@@ -6,7 +6,7 @@ using System.Text;
 
 namespace IlManiero.Creator.Model
 {
-    public enum Comportamento { Pattuglia = 0, Dormiglione = 1, Inseguitore = 2, Pauroso = 3 }
+    public enum Comportamento { Pattuglia = 0, Dormiglione = 1, Inseguitore = 2, Pauroso = 3, Sentinella = 4, Scalatore = 5, Capo = 6, Seguace = 7 }
     public enum Velocita { Lenta = 1, Normale = 2, Veloce = 3 }
     public enum SpriteNemico { DelTipo = 0, Soldato = 1, Medico = 2, Poliziotto = 3 }
     public enum Tema { Prato = 0, Caverna = 1, Castello = 2 }
@@ -18,7 +18,7 @@ namespace IlManiero.Creator.Model
     public class EnemyRec
     {
         public int Col, Row;
-        public int Ai;          // 0 pattuglia, 1 dormiglione, 2 inseguitore, 3 pauroso
+        public int Ai;          // 0 pattuglia, 1 dormiglione, 2 inseguitore, 3 pauroso, 4 sentinella, 5 scalatore, 6 capo, 7 seguace
         public int Speed = 1;   // 1 = un passo ogni 2 fotogrammi, 2 = un passo, 3 = due passi
         public int Range;       // raggio di pattuglia in tile, 0 = illimitato (pipistrello: durata dell'andata)
         public int Hp = 1;      // 1-3

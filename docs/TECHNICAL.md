@@ -31,7 +31,8 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 |---|---|
 | `editor.asm` | entry point, boot, VDP primitives (`wrreg`, `vdp_wait`, `vdp_cmd`, `vram_w*`, `vei`), editor loop, segment layout |
 | `menu.asm`, `campaign.asm` | title menu, campaign list/progress |
-| `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor |
+| `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor (`swprops.asm` lives in segment 14) |
+| `ai.asm`, `swai.asm` | extended enemy AI (sentry, climber, leader, follower): `gob_update` -> `gb_ext` -> `ai_i` (seg 3) -> `ai_x` (seg 14); result in `ai_r` |
 | `play.asm`, `coop.asm` | test-play loop, physics, collisions, two-player state (`HS0/HS1`, `p_two`) |
 | `enemy.asm` | enemy AI (goblin, bat, soldier...), spawn, hit tests (`ENT`, `ENP`) |
 | `ring.asm`, `scroll.asm` | V9958 hardware scroll (R#26/R#27) with a 256 px **ring buffer**; V9938 fallback; tile blitting (`blit_cell`) |
