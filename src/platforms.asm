@@ -10,6 +10,7 @@
 pl_init:
         xor a
         ld (pl_t),a
+        ld (bs_on),a
         ld hl,BIG
         ld bc,BIGW*BIGH
 plx_l:  ld a,(hl)
@@ -17,6 +18,8 @@ plx_l:  ld a,(hl)
         jr z,plx_f
         cp T_PLATV
         jr z,plx_f
+        cp T_BOSS
+        jr z,plx_b
         cp T_CHREL
         ld d,0
         jr z,plx_q
@@ -37,6 +40,8 @@ plx_r:  rrca
         ld (hl),0
         jr plx_n
 plx_f:  call plx_add
+        jr plx_n
+plx_b:  call bos_add
 plx_n:  inc hl
         dec bc
         ld a,b

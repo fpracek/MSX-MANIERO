@@ -116,7 +116,7 @@ T_M74     equ 113
 T_M75     equ 114
 T_M77     equ 115
 T_M78     equ 116
-T_M80     equ 117
+T_BOSS    equ 117
 T_PAGE    equ 118
 T_LEVER   equ 119
 T_GATE    equ 120

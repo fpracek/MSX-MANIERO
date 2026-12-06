@@ -1055,6 +1055,15 @@ def add_extra(tiles):
     i81 = [c[0] for c in CATALOG].index("M81")
     CATALOG[i81] = ("PAGE", "Diary page", "items", PICKUP, None, "Touch: +500 and a diary page (found once)")
     tiles[i81] = pg
+    bo = Tile(0)                                             # marcatore del boss (sostituisce M80, non usato): bandiera rossa col teschio
+    bo.rect(7, 1, 8, 14, 10)
+    bo.rect(8, 2, 14, 8, 1)
+    bo.rect(9, 3, 13, 7, 12)
+    bo.rect(10, 4, 12, 5, 15)
+    bo.px(11, 6, 1)
+    i80 = [c[0] for c in CATALOG].index("M80")
+    CATALOG[i80] = ("BOSS", "Boss start", "castle", DECOR, None, "The colonel patrols 12 tiles to the right (32x32, 2 rows tall, flat floor)")
+    tiles[i80] = bo
     # i tile che si possono mettere nei livelli devono avere id < 128 (nella mappa RLE il bit 7 segna una ripetizione): quelli che
     # nascono solo in gioco (leva tirata, forzieri aperti) vanno in fondo
     perm = [0, 2, 3, 4, 5, 6, 7, 8, 12, 1, 9, 10, 11]

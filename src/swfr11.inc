@@ -588,5 +588,39 @@ bat_r5:
         outi : outi
         ret
 bat_r5_d:   db 17,17,17,17,17,255,255,255,161,17,175,255,106,111,241,26,175,255,102,111,241,17,170,170,255,166,175,241,17,24,136,136,136,136,129,24,154,255,169,175,161,25,159,241,249,241,241,24,159,241,249,241,241,25,154,255,169,175,161,24,153,153,153,153,129,17,170,250,136,129,17,17,170,170,136,131,17,17,17,51,51,17,17,17
+bat_l0:
+        ld hl,bat_l0_d
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi
+        ret
+bat_l0_d:   db 17,17,17,17,26,255,255,255,17,31,246,166,255,250,17,31,246,102,255,250,161,31,250,106,255,170,170,17,24,136,136,136,136,129,17,26,250,154,255,169,129,31,31,159,31,249,145,31,31,159,31,249,129,26,250,154,255,169,145,24,153,153,153,153,129,17,24,136,136,129,17,24,138,250,161,17,26,170,161,17,17,17
 swfr11_end:
         ent

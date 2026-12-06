@@ -937,11 +937,11 @@
  },
  {
   "id": 117,
-  "key": "M80",
-  "nome": "Void",
+  "key": "BOSS",
+  "nome": "Boss start",
   "categoria": "castle",
   "classe": "decorazione",
-  "descrizione": "Il Maniero (N. Brogelli)"
+  "descrizione": "The colonel patrols 12 tiles to the right (32x32, 2 rows tall, flat floor)"
  },
  {
   "id": 118,

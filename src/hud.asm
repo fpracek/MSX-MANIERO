@@ -163,13 +163,11 @@ ha_p:   push hl
         dec hl
         ld a,(hl)
         ld (h_hi),a
-ha_d:   ld a,(h_dirty)
-        or 1
-        ld (h_dirty),a
+ha_d:   ld hl,h_dirty
+        set 0,(hl)
         ret
-hd_b:   ld a,(h_dirty)
-        or 2
-        ld (h_dirty),a
+hd_b:   ld hl,h_dirty
+        set 1,(hl)
         ret
 
 ; porta d'uscita (da t_win in pagina 1): nei livelli alti si esce solo con il tasto azione (bit 2 di v_k8) e, se il livello ha
@@ -528,9 +526,8 @@ hd_ammo:                        ; munizioni: caselle piene / vuote
 hd_cells:
         push bc
         ld c,a
-        ld a,(h_dirty)
-        or 16
-        ld (h_dirty),a
+        ld hl,h_dirty
+        set 4,(hl)
         ld hl,h_buf
         ld b,5
 hc_l:   ld a,c
@@ -577,9 +574,8 @@ hk_d:   ld a,(h_buf)
         ld (h_lr),a
         ld a,(h_buf+1)
         ld (h_lr+1),a
-        ld a,(h_dirty)
-        or 16                   ; fascia bassa cambiata
-        ld (h_dirty),a
+        ld hl,h_dirty
+        set 4,(hl)              ; fascia bassa cambiata
         xor a
         ld (h_buf+2),a
         ld hl,h_buf
@@ -608,10 +604,9 @@ hud_upd_i:
         ld bc,0x0001
         ld d,1
         call hud_str
-        ld a,(h_dirty)
-        and 0xDF
-        or 16
-        ld (h_dirty),a
+        ld hl,h_dirty
+        res 5,(hl)
+        set 4,(hl)
 hu_nb:  ld a,(h_dirty)
         bit 6,a                 ; fine dell'avviso: si ripristina la fascia bassa
         jr z,hu_nr
@@ -887,9 +882,8 @@ hf_n:   ld a,(p_tall)
         dec a
         ld (bn_t),a
         jr nz,hf_d
-        ld a,(h_dirty)          ; scaduto: ripristino della fascia bassa
-        or 0x40
-        ld (h_dirty),a
+        ld hl,h_dirty           ; scaduto: ripristino della fascia bassa
+        set 6,(hl)
 hf_d:   ld a,(h_dirty)
         or a
         ret z

@@ -249,6 +249,7 @@ bi_e:   ret
 bm_tick:
         call pl_tick            ; piattaforme mobili
         call ch_tick            ; forzieri (tasto azione)
+        call bos_tick           ; boss (boss.asm)
         ld a,(bm_st)
         cp 1
         jr z,bm_vis
@@ -351,6 +352,7 @@ bmh_b:  ld a,h
         include "platforms.asm"
         include "chests.asm"
         include "summary.asm"
+        include "boss.asm"
 
 s_lock:  db "    THE DOOR IS LOCKED!         ",0
 s_bonus: db " CONGRATULATIONS! GRAB THE BONUS",0

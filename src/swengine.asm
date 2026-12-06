@@ -521,16 +521,14 @@ so_k:   dec a                   ; 0 soldato, 1 medico, 2 poliziotto
         cp 1
         jr nz,so_s
         ld d,2
-so_s:   ld a,d
-        ld (sw_t),a
-        ld d,0
-        push hl
-        ld hl,swf_kb
-        add hl,de
-        ld c,(hl)
-        pop hl
-        ld a,(sw_t)
-        ld e,a
+so_s:   ld a,e                  ; primo frame del tipo: 16 + 12 * tipo (SWF_GOB, SWF_BAT, SWF_POL)
+        add a,a
+        add a,e
+        add a,a
+        add a,a
+        add a,SWF_GOB
+        ld c,a
+        ld e,d
         ld a,(p_tick)
 so_sh:  srl a
         dec e
