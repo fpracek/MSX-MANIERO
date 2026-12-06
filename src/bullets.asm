@@ -65,7 +65,21 @@ bf_r:   add hl,de
         ret
 
 ; una moneta raccolta: ogni 5 una munizione (max 5)
-bg_x:   ld hl,bl_coin
+bg_x:   ld hl,bm_left           ; monete-tile finite: compare la moneta bonus
+        ld a,(hl)
+        or a
+        jr z,bg_a
+        dec (hl)
+        jr nz,bg_a
+        ld a,1
+        ld (bm_st),a
+        ld a,100
+        ld (bn_t),a
+        ld hl,s_bonus
+        ld (bn_s),hl
+        ld hl,h_dirty
+        set 5,(hl)
+bg_a:   ld hl,bl_coin
         inc (hl)
         ld a,(hl)
         cp 5
@@ -186,4 +200,145 @@ bu_nx:  ld de,5
         pop bc
         dec b
         jp nz,bu_l
+        jp bm_tick
+
+; ---- moneta bonus (ALLINEAMENTO 3.6): appare quando sono raccolte tutte le monete-tile, +100 punti. Sta nella cella della prima
+; moneta-tile del livello (in alto: la piu' lontana dalla partenza, e raggiungibile perche' li' c'era una moneta).
+; inizio livello: conta le monete in BIG e ricorda dove sta la prima
+bm_init:
+        xor a
+        ld (bm_st),a
+        ld (bm_left),a
+        ld hl,BIG
+        ld bc,BIGW*BIGH
+bi_l:   ld a,T_COIN
+        cpir
+        jr nz,bi_e
+        push hl
+        ld hl,bm_left
+        inc (hl)
+        ld a,(hl)
+        pop hl
+        cp 1
+        jr nz,bi_n
+        push hl                 ; la prima: colonna e riga in BIG
+        dec hl
+        ld de,BIG
+        or a
+        sbc hl,de
+        ld a,l
+        and 63
+        ld (bm_col),a
+        add hl,hl
+        add hl,hl
+        ld a,h
+        ld (bm_row),a
+        pop hl
+bi_n:   ld a,b
+        or c
+        jr nz,bi_l
+bi_e:   ret
+
+; ogni fotogramma (da bt_x): disegno (oggetto 12) e raccolta
+bm_tick:
+        ld a,(bm_st)
+        cp 1
+        jr z,bm_vis
+bm_hide:
+        ld a,0xFF
+        ld (SWO+48),a
         ret
+bm_vis: ld a,(p_cr)
+        ld b,a
+        ld a,(bm_row)
+        sub b
+        jr c,bm_hide            ; fuori dalla finestra
+        cp 11
+        jr nc,bm_hide
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        ld (bm_py),a
+        ld a,(bm_col)
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld (bm_x),hl
+        ld a,(p_tick)
+        rrca
+        rrca
+        rrca
+        and 3
+        add a,SWF_COIN
+        ld (SWO+48),a
+        ld (SWO+49),hl
+        ld a,(bm_py)
+        ld (SWO+51),a
+        ld a,(p_two)
+        or a
+        jr nz,bm_2
+        ld hl,(p_x)
+        ld de,(p_y)
+        call bm_chk
+        ret nc
+        jr bm_pick
+bm_2:   ld hl,(HS0+HO_X)
+        ld de,(HS0+HO_Y)
+        call bm_chk
+        jr c,bm_pick
+        ld hl,(HS1+HO_X)
+        ld de,(HS1+HO_Y)
+        call bm_chk
+        ret nc
+bm_pick:
+        ld a,2
+        ld (bm_st),a
+        ld a,0xFF
+        ld (SWO+48),a
+        ld de,0x0100            ; +100 punti
+        call hud_add
+        ld hl,r_it              ; conta come oggetto raccolto (classifica)
+        inc (hl)
+        jr nz,bm_s
+        dec (hl)
+bm_s:   ld a,SFX_COIN+1
+        ld (bl_snd),a
+        ret
+
+; HL = x dell'eroe, DE = y: CF = 1 se sta toccando la moneta (a meno di 12 px su entrambi gli assi)
+bm_chk: ld bc,(bm_x)
+        or a
+        sbc hl,bc
+        bit 7,h
+        jr z,bmh_a
+        call neg_hl
+bmh_a:  ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp 12
+        ret nc
+        ld a,(bm_py)
+        ld c,a
+        ld b,0
+        ex de,hl
+        or a
+        sbc hl,bc
+        bit 7,h
+        jr z,bmh_b
+        call neg_hl
+bmh_b:  ld a,h
+        or a
+        ret nz
+        ld a,l
+        cp 12
+        ret nc
+        scf
+        ret
+
+s_lock:  db "    THE DOOR IS LOCKED!         ",0
+s_bonus: db " CONGRATULATIONS! GRAB THE BONUS",0

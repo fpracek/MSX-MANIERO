@@ -11,7 +11,7 @@
 p_sw    equ PXV+6               ; 1 = abilita gli sprite software (V9958, un giocatore)
 sw_on   equ PXV+0x10            ; attivo nella prova corrente
 sw_S    equ PXV+0x11            ; pagina mostrata (0..2)
-SWN     equ 12                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili (bullets.asm)
+SWN     equ 13                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili, 12 moneta bonus (bullets.asm)
 SWO     equ 0xCD00              ; SWN x 4 byte: frame (0xFF = assente), x del mondo (2), y  (RAM di reach.asm: libera in gioco)
 SWOK    equ 0xCD40              ; 3 pagine x SWN: l'oggetto e' stato disegnato in quella vista
 SWX     equ 0xCD68              ; 3 x SWN: x nell'anello (pari)
@@ -23,6 +23,13 @@ bl_ammo equ 0xE3B0               ; riserva comune dei giocatori
 bl_coin equ 0xE3B1               ; monete raccolte dall'ultima munizione
 bl_snd  equ 0xE3B2               ; effetto da suonare (numero + 1)
 bl_prev equ 0xE3B3               ; 2 byte: tasto di sparo premuto nel fotogramma precedente, per giocatore
+bn_s    equ 0xE3AA               ; 2 byte: testo dell'avviso (in coda al segmento 14)
+bm_st   equ 0xE3D0               ; moneta bonus: 0 non ancora, 1 visibile, 2 presa
+bm_left equ 0xE3D1               ; monete-tile ancora da raccogliere (0 = livello senza monete o gia' tutte prese)
+bm_col  equ 0xE3D2               ; posizione della moneta bonus in BIG: la cella della prima moneta-tile del livello
+bm_row  equ 0xE3D3
+bm_x    equ 0xE3D4               ; 2 byte: x in pixel
+bm_py    equ 0xE3D6
 BUL     equ 0xE3B8               ; 2 x 5 byte: vita (0 = libero), x (2), y, direzione (0 destra, 1 sinistra)
 sw_cam  equ PXV+0x1C            ; 3 x 2 byte: camera di ogni pagina
 sw_lo   equ PXV+0x22            ; 4 x 2 byte: lo (primo px valido dell'anello) per le pagine 0..2 e il master (3)

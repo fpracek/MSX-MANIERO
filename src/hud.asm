@@ -59,6 +59,8 @@ vg_t:   xor a                   ; anello verticale: le 192 righe della pagina so
         ld (p_vmax),a
         ld a,MAPH-1
         ld (p_vr1),a
+        ld hl,bm_init           ; moneta bonus: monete da raccogliere e posizione (bullets.asm)
+        call b14c
         ld a,(h_init)
         cp 0xA5
         jr z,vg_i
@@ -190,6 +192,8 @@ door_try_i:
         ret nz
         inc a
         ld (dr_lat),a
+        ld hl,s_lock
+        ld (bn_s),hl
         ld a,100
         ld (bn_t),a
         ld a,(h_dirty)
@@ -586,7 +590,7 @@ hud_upd_i:
         ld a,(h_dirty)
         bit 5,a                 ; avviso: la fascia bassa diventa il messaggio
         jr z,hu_nb
-        ld hl,s_lock
+        ld hl,(bn_s)
         ld bc,0x0001
         ld d,1
         call hud_str
@@ -802,7 +806,6 @@ s_life: db "LIFE",0
 s_ammo: db "AMMO",0
 s_key:  db "KEY",0
 s_keyi: db "a",0
-s_lock: db "    THE DOOR IS LOCKED!         ",0
 
 
 ; copia la fascia bassa (256x8: pagina 0 righe 196-203) nelle pagine 1 e 2: l'HUD basso si vede nella pagina mostrata, senza cambiare pagina a meta' schermo

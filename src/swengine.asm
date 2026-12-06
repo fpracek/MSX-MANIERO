@@ -796,7 +796,8 @@ sw_idx: ld c,a
         add a,a
         add a,c
         add a,a
-        add a,a                 ; pagina * SWN (12)
+        add a,a
+        add a,c                 ; pagina * SWN (13)
         ld c,a
         ld a,(sw_j)
         add a,c
