@@ -253,6 +253,9 @@ bul_fire_i:
 lever_i:
         ld hl,lv_x
         jr b14c
+plat_i:
+        ld hl,plat_x
+        jr b14c
 bul_tick_i:
         ld hl,bt_x
 b14c:   ld a,14

@@ -102,6 +102,10 @@ tall_init_i:
         ret z
         call flat_conv
 ti_t:   xor a
+        ld (PLT),a              ; piattaforme mobili: nessuna (le crea pl_init sotto)
+        ld (PLT+8),a
+        ld (pl_on),a
+        ld (pl_on+1),a
         ld (p_tkey),a
         ld hl,BIG               ; c'e' una chiave? (l'uscita funziona solo a chiave raccolta)
         ld bc,BIGW*BIGH
@@ -116,7 +120,9 @@ ti_nk:  ld a,(p_flat)
         xor a
         ld (ENL),a              ; piatto: i nemici restano come marcatori in MAP (ent_spawn)
         jr ti_cr                ; finestra fissa alla riga 0
-ti_m:   call tall_markers       ; i nemici di BIG diventano una lista (ENL): la finestra non li contiene mai
+ti_m:   call tall_markers
+        ld hl,pl_init           ; marcatori delle piattaforme mobili: tolti da BIG, diventano voci di PLT (bullets.asm)
+        call b14c       ; i nemici di BIG diventano una lista (ENL): la finestra non li contiene mai
         ld hl,BIG               ; riga del tile di partenza
         ld bc,BIGW*BIGH
         ld a,T_START

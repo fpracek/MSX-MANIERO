@@ -121,7 +121,9 @@ T_M81     equ 118
 T_LEVER   equ 119
 T_LEVERON equ 120
 T_GATE    equ 121
-T_COUNT   equ 122
+T_PLATH   equ 122
+T_PLATV   equ 123
+T_COUNT   equ 124
 
 C_VUOTO    equ 0
 C_SOLIDO   equ 1
@@ -143,4 +145,4 @@ tile_class:
         db 9,9,9,9,9,9,9,1,1,1,2,2,2,2,2,9
         db 9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9
         db 5,9,2,9,2,2,2,9,9,9,9,9,9,9,9,1
-        db 9,9,9,9,9,9,9,8,9,1
+        db 9,9,9,9,9,9,9,8,9,1,9,9

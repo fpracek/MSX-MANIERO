@@ -974,5 +974,21 @@
   "categoria": "castle",
   "classe": "solido",
   "descrizione": "Solid until a lever is pulled"
+ },
+ {
+  "id": 122,
+  "key": "PLATH",
+  "nome": "Platform (horiz.)",
+  "categoria": "castle",
+  "classe": "decorazione",
+  "descrizione": "Start (left end): slides right until a tile blocks it"
+ },
+ {
+  "id": 123,
+  "key": "PLATV",
+  "nome": "Platform (vert.)",
+  "categoria": "castle",
+  "classe": "decorazione",
+  "descrizione": "Start (top): slides down until a tile blocks it"
  }
 ]

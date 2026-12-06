@@ -342,5 +342,45 @@ coin3:
         outi : outi
         ret
 coin3_d:   db 119,118,23,255,251,97,127,255,187,182,127,251,119,117,23,255,183,119,119,81,23,255,183,119,119,81,23,255,183,119,183,81,23,251,183,119,183,81,23,251,183,119,183,81,23,251,183,119,183,81,22,187,183,119,183,81,22,187,183,123,119,81,107,119,119,117,87,119,119,117,21,119,119,81,85,85
+plL:
+        ld hl,plL_d
+        ld a,e : add a,0 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+plL_d:   db 17,17,17,17,17,17,17,17,23,119,119,119,119,119,119,119,22,102,102,102,102,102,102,102,22,102,102,102,86,102,102,102,22,102,102,102,102,102,102,102,21,85,85,85,85,85,85,85,21,85,85,85,85,85,85,85,17,17,17,17,17,17,17,17
+plR:
+        ld hl,plR_d
+        ld a,e : add a,0 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+plR_d:   db 17,17,17,17,17,17,17,17,119,119,119,119,119,119,119,113,102,102,102,102,102,102,102,97,102,102,102,101,102,102,102,97,102,102,102,102,102,102,102,97,85,85,85,85,85,85,85,81,85,85,85,85,85,85,85,81,17,17,17,17,17,17,17,17
 swfr13_end:
         ent

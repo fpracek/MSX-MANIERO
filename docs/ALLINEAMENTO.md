@@ -75,7 +75,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | 7.5 Spuntoni | OK | `T_SPIKES` (e lava) = pericolo che uccide al contatto |
 | 7.6 Pagine del diario, finale completo | DA FARE | |
 | 7.7 Boss (colonnello) | DA FARE | |
-| 7.8 Piattaforme mobili | DA FARE | Ci sono ponti, sporgenze e blocchi sotto cui si urta (rune/forzieri), non piattaforme che si muovono |
+| 7.8 Piattaforme mobili | PARZ | Tile marcatori `T_PLATH`/`T_PLATV` (122-123, in palette editor): la tavola 32x8 parte dal marcatore e va fino al primo tile non vuoto (H a destra max 12 caselle, V in basso max 6), sosta di 20 passi agli estremi, max 2 per livello. Moto funzione del solo tempo (adatto alla rete), si sale solo dall'alto, chi sta sopra viene trasportato e puo' saltare via; `platforms.asm`, test `t_plat.tcl`/`t_plat2.tcl`. Mancano: velocita' PLAT_FAST/REVERSE, nessun livello della campagna le usa, il trasporto non controlla i muri, 1P/2P locale non provati dal vivo |
 | (extra) molla, lava, acqua, blocchi rompibili | OK | Sono in piu' rispetto al PDF (`T_SPRING`, `T_BREAK`, `T_RUNE`) |
 
 ## 8. Forzieri ed economia

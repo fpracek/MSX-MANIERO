@@ -59,6 +59,22 @@ for who, remap in (("h1", None), ("h2", P2_MAP)):                               
 FRAMES.append(("bul", 16, None))                                                # id 56: proiettile (palla bianca, cella 16 della tavola)
 for i in range(4):
     FRAMES.append(("coin%d" % i, 21 + i, None))                                 # id 57-60: moneta bonus che gira (celle 21-24)
+FRAMES.append(("plL", None, None))                                              # id 61-62: piattaforma mobile 32x8 = due meta' 16x16
+FRAMES.append(("plR", None, None))
+
+
+def synth(name):
+    """tavola 16x8 in alto della cella (resto trasparente); contorno nero, riga chiara, rivetto"""
+    idx = np.zeros((16, 16), dtype=np.uint8)
+    for y in range(8):
+        col = (1, 7, 6, 6, 6, 5, 5, 1)[y]
+        idx[y, :] = col
+    edge = 0 if name == "plL" else 15
+    idx[0:8, edge] = 1
+    idx[0, :] = 1
+    idx[7, :] = 1
+    idx[3, 8 if name == "plL" else 7] = 5
+    return idx
 
 
 def load_frames():
@@ -67,6 +83,9 @@ def load_frames():
     cache = {}
     out = []
     for name, n, remap in FRAMES:
+        if n is None:
+            out.append((name, pad_rows(synth(name))))
+            continue
         _, c, op = cells[(n % 16, n // 16)]
         idx = GM.quantize(c, op, pal, cache)
         if remap:
@@ -153,7 +172,7 @@ def main():
     tab = ["; generato da tools/gen_swsprites.py - NON modificare a mano: id di frame -> segmento e indirizzo (finestra 8000)",
            "SWF_COUNT equ %d" % len(frames)]
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
-                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57)):
+                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))

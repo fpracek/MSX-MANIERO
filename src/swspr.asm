@@ -11,11 +11,22 @@
 p_sw    equ PXV+6               ; 1 = abilita gli sprite software (V9958, un giocatore)
 sw_on   equ PXV+0x10            ; attivo nella prova corrente
 sw_S    equ PXV+0x11            ; pagina mostrata (0..2)
-SWN     equ 13                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili, 12 moneta bonus (bullets.asm)
+SWN     equ 17                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili, 12 moneta bonus, 13-16 piattaforme mobili (2 x due meta')
 SWO     equ 0xCD00              ; SWN x 4 byte: frame (0xFF = assente), x del mondo (2), y  (RAM di reach.asm: libera in gioco)
-SWOK    equ 0xCD40              ; 3 pagine x SWN: l'oggetto e' stato disegnato in quella vista
-SWX     equ 0xCD68              ; 3 x SWN: x nell'anello (pari)
-SWY     equ 0xCD90              ; 3 x SWN: y
+SWOK    equ 0xCD50              ; 3 pagine x SWN: l'oggetto e' stato disegnato in quella vista
+SWX     equ 0xCD88              ; 3 x SWN: x nell'anello (pari)
+SWY     equ 0xCDBC              ; 3 x SWN: y
+; piattaforme mobili (bullets.asm): 2 x 8 byte (tipo 0/1 H/2 V, R passi, x0 (2), y0 mondo (2), fase, periodo), eroi sopra, tempo, scratch
+PLT     equ 0xE3DC
+pl_on   equ 0xE3EC               ; 2 byte: su quale piattaforma sta ciascun eroe (0 = nessuna, 1-2)
+pl_t    equ 0xE3EE               ; fotogrammi (il tipo H avanza un passo ogni due)
+pz_x0   equ 0xE3EF               ; scratch: 2 byte ciascuno
+pz_y0   equ 0xE3F1
+pz_x1   equ 0xE3F3
+pz_y1   equ 0xE3F5
+pz_ref  equ 0xE3F7
+pz_dp   equ 0xE3F9
+PLW     equ 20                  ; passi di sosta agli estremi
 ; proiettili (bullets.asm): zona libera 0xE3B0-0xE3CF
 AMMO0   equ 3                    ; munizioni a inizio partita (si azzerano al game over); max 5, +1 ogni 5 monete
 BLIFE   equ 24                   ; fotogrammi di volo (4 px l'uno = 96 px di gittata)
@@ -244,6 +255,8 @@ hud_win:   ld bc,hud_win_i
 act_read:  ld bc,act_read_i
            jr s3t
 bul_fire:  ld bc,bul_fire_i             ; sparo (bullets.asm): da play_physics
+           jr s3t
+plat_hero: ld bc,plat_i                ; piattaforme mobili: trasporto e atterraggio (bullets.asm), da play_physics
            jr s3t
 hud_die:   ld bc,hud_die_i
 s3t:       jp seg3_tr

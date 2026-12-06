@@ -939,7 +939,9 @@ def add_extra(tiles):
     La leva e' un marcatore: al tocco diventa LEVERON e tutti i cancelli del livello (GATE, solidi) diventano vuoti."""
     EX = [("LEVER", "Lever", "castle", TRIGGER, "Touch to open the gates"),
           ("LEVERON", "Lever (pulled)", "castle", DECOR, "Pulled lever"),
-          ("GATE", "Gate", "castle", SOLID, "Solid until a lever is pulled")]
+          ("GATE", "Gate", "castle", SOLID, "Solid until a lever is pulled"),
+          ("PLATH", "Platform (horiz.)", "castle", DECOR, "Start (left end): slides right until a tile blocks it"),
+          ("PLATV", "Platform (vert.)", "castle", DECOR, "Start (top): slides down until a tile blocks it")]
     for key, name, cat, cl, desc in EX:
         CATALOG.append((key, name, cat, cl, None, desc))
     for on in (0, 1):                                        # indici della palette del Maniero: 1 nero, 6 marrone, 10 grigio, 9 rosso, 11 giallo
@@ -962,6 +964,22 @@ def add_extra(tiles):
     g.rect(0, 2, 15, 3, 10)
     g.rect(0, 12, 15, 13, 10)
     tiles.append(g)
+    for vert in (0, 1):                                      # marcatori delle piattaforme mobili: tavola (marrone) + freccia gialla
+        t = Tile(0)
+        t.rect(0, 8, 15, 8, 1)
+        t.rect(0, 9, 15, 9, 7)
+        t.rect(0, 10, 15, 12, 6)
+        t.rect(0, 13, 15, 14, 5)
+        t.rect(0, 15, 15, 15, 1)
+        if vert:
+            t.line(8, 1, 8, 6, 11)
+            t.line(5, 4, 8, 7, 11)
+            t.line(11, 4, 8, 7, 11)
+        else:
+            t.line(11, 3, 15, 3, 11)
+            t.line(13, 1, 15, 3, 11)
+            t.line(13, 5, 15, 3, 11)
+        tiles.append(t)
 
 
 def apply_edits(tiles):

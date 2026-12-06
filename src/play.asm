@@ -480,20 +480,18 @@ pp_alive:
         ; --- ambiente: acqua / scala (punto centrale) ---
         ld bc,0x0808
         call probe
-        ld b,0
+        ld c,a                  ; classe del punto centrale (acqua e scala)
         cp 4
+        ld a,0
         jr nz,pp_nw
-        ld b,1
-pp_nw:  ld a,b
-        ld (p_water),a
-        ld bc,0x0808
-        call probe
-        ld b,0
+        inc a
+pp_nw:  ld (p_water),a
+        ld a,c
         cp 5
+        ld a,0
         jr nz,pp_nc
-        ld b,1
-pp_nc:  ld a,b
-        ld (p_cavail),a
+        inc a
+pp_nc:  ld (p_cavail),a
         or a
         jr nz,pp_cl
         xor a
@@ -506,7 +504,6 @@ pp_cl:  call bul_fire           ; limite di velocita' sul terreno (p_vlim) e spa
         jr z,pp_nr
         ld de,ACC
         add hl,de
-        ld a,(p_face)
         xor a
         ld (p_face),a
         jr pp_clamp
@@ -763,6 +760,7 @@ pp_gset:
         ld a,1
         ld (p_ground),a
 pp_ydone:
+        call plat_hero          ; piattaforme mobili
         call touch_all
         call crumble_check
         jp crumble_update

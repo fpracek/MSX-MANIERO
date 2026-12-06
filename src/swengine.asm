@@ -794,10 +794,10 @@ sx_d1:
 ; DE = pagina*SWN + oggetto corrente (A = pagina)
 sw_idx: ld c,a
         add a,a
-        add a,c
         add a,a
         add a,a
-        add a,c                 ; pagina * SWN (13)
+        add a,a
+        add a,c                 ; pagina * SWN (17)
         ld c,a
         ld a,(sw_j)
         add a,c
