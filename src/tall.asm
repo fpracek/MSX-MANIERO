@@ -383,7 +383,9 @@ win_shift_i:
         call win_adj
         ld hl,HS1+HO_OY
         call win_adj
-wsh_e:  ; nemici che restano nella finestra: y ribasata e slot compattati
+wsh_e:  ld hl,sy_fix            ; storico di cancellazione degli sprite: y ribasata (ai.asm)
+        call b14c
+; nemici che restano nella finestra: y ribasata e slot compattati
         xor a
         ld (p_tj),a
         ld (p_ti),a

@@ -243,3 +243,34 @@ axs_p:  ld a,h
         ret
 axs_n:  or a
         ret
+
+; Scorrimento della finestra verticale (win_shift_i, tall.asm): le y dei nemici e dell'eroe vengono ribasate di p_dlt, quindi anche
+; la y memorizzata in SWY (dove lo sprite e' stato disegnato in ciascuna delle 3 viste, serve a cancellarlo) deve seguirle:
+; altrimenti la cancellazione agisce nel punto sbagliato e lascia sprite fantasma / fuori posto. Se la nuova y esce dalla
+; finestra (0..175) l'oggetto viene dimenticato (SWOK = 0).
+sy_fix: ld hl,SWY
+        ld de,SWOK
+        ld b,3*SWN
+        ld a,(p_dlt)
+        ld c,a
+syf_l:  ld a,(de)
+        or a
+        jr z,syf_n
+        ld a,(hl)
+        add a,c
+        jr c,syf_c
+        bit 7,c                 ; senza riporto: valido solo se dlt >= 0
+        jr nz,syf_b
+        jr syf_k
+syf_c:  bit 7,c                 ; con riporto: valido solo se dlt < 0
+        jr z,syf_b
+syf_k:  cp 176
+        jr nc,syf_b
+        ld (hl),a
+        jr syf_n
+syf_b:  xor a
+        ld (de),a
+syf_n:  inc hl
+        inc de
+        djnz syf_l
+        ret

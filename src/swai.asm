@@ -335,4 +335,4 @@ cg_w:   push bc
         djnz cg_w
         scf
         ret
-s_cplk: db "LOCKED: CLEAR PREVIOUS",0
+s_cplk: db "LOCKED: CLEAR PREV.",0
