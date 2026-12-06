@@ -119,18 +119,19 @@ T_M78     equ 116
 T_M80     equ 117
 T_M81     equ 118
 T_LEVER   equ 119
-T_LEVERON equ 120
-T_GATE    equ 121
-T_PLATH   equ 122
-T_PLATV   equ 123
-T_CHAMMO  equ 124
-T_CHLIFE  equ 125
-T_CHGOLD  equ 126
-T_CHTRAP  equ 127
-T_CHOPS   equ 128
-T_CHOPL   equ 129
-T_CHOPR   equ 130
-T_COUNT   equ 131
+T_GATE    equ 120
+T_PLATH   equ 121
+T_PLATV   equ 122
+T_CHAMMO  equ 123
+T_CHLIFE  equ 124
+T_CHGOLD  equ 125
+T_CHTRAP  equ 126
+T_CHREL   equ 127
+T_LEVERON equ 128
+T_CHOPS   equ 129
+T_CHOPL   equ 130
+T_CHOPR   equ 131
+T_COUNT   equ 132
 
 C_VUOTO    equ 0
 C_SOLIDO   equ 1
@@ -152,5 +153,5 @@ tile_class:
         db 9,9,9,9,9,9,9,1,1,1,2,2,2,2,2,9
         db 9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9
         db 5,9,2,9,2,2,2,9,9,9,9,9,9,9,9,1
-        db 9,9,9,9,9,9,9,8,9,1,9,9,1,1,1,1
-        db 1,1,1
+        db 9,9,9,9,9,9,9,8,1,9,9,1,1,1,1,1
+        db 9,1,1,1

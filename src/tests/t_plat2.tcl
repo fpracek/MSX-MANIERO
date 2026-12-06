@@ -1,4 +1,4 @@
-# pl_init: marcatori T_PLATH (122) / T_PLATV (123) in BIG -> voci di PLT, marcatori tolti; chiamata via stub in RAM (A000 non e' il segmento 3)
+# pl_init: marcatori T_PLATH (121) / T_PLATV (122) in BIG -> voci di PLT, marcatori tolti; chiamata via stub in RAM (A000 non e' il segmento 3)
 cartb E:/TEMP/Claude/SAMPRWORLD/repo/src/editor.rom -romtype Yamanooto
 reset
 set R E:/TEMP/Claude/SAMPRWORLD/repo/src/tests
@@ -10,6 +10,8 @@ set log [open "$R/plat2_result.txt" w]
 proc L {s} { global log; puts $log $s; flush $log }
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
+proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
+after time 41 noen
 after time 52 {
   set px [rd16 0xC8A0]; set py [rd16 0xC8A5]; set cr [rd 0xC7AE]
   set col [expr {$px/16}]; set row [expr {$py/16}]
@@ -17,12 +19,12 @@ after time 52 {
   L "hero col=$col row=$row cr=$cr  BIG row $br: [join [lmap i {0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17} {rd [expr {0xD800+$br*64+$col+$i}]}] ,]"
   L "BIG row [expr {$br+1}]: [join [lmap i {0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17} {rd [expr {0xD800+($br+1)*64+$col+$i}]}] ,]"
   set ::cH [expr {$col+3}]
-  wr [expr {0xD800+$br*64+$::cH}] 122                      ;# H
+  wr [expr {0xD800+$br*64+$::cH}] 121                      ;# H
   set ::cV [expr {$col+1}]; set ::rV [expr {$br-8}]
-  wr [expr {0xD800+$::rV*64+$::cV}] 123                    ;# V (in alto)
+  wr [expr {0xD800+$::rV*64+$::cV}] 122                    ;# V (in alto)
   set ::br $br
   # stub a 0xCE80
-  set b {0xF5 0xC5 0xD5 0xE5 0xDD 0xE5 0xFD 0xE5  0x3E 0x0E 0x32 0x00 0x90 0xCD 0x7C 0x8C 0x3E 0x3F 0x32 0x00 0x90  0xFD 0xE1 0xDD 0xE1 0xE1 0xD1 0xC1 0xF1}
+  set b {0xF5 0xC5 0xD5 0xE5 0xDD 0xE5 0xFD 0xE5  0x3E 0x0E 0x32 0x00 0x90 0xCD 0x7F 0x8C 0x3E 0x3F 0x32 0x00 0x90  0xFD 0xE1 0xDD 0xE1 0xE1 0xD1 0xC1 0xF1}
   set a 0xCE80
   foreach v $b { wr $a $v; incr a }
   set pc [reg PC]

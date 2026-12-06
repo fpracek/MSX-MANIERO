@@ -13,6 +13,8 @@ debug set_bp 0x78FD {} { L "t_die chiamato: sp=[reg SP] pc_ret=[format %04X [rd1
 debug set_bp 0xB1ED {} { L "dt_go" }
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
+proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
+after time 41 noen
 after time 52 {
   L "tall=[rd 0xC7AF] needk=[rd 0xC7AD] keys=[rd 0xC8F8] win=[rd 0xC8B6]"
   set col [expr {[rd16 0xC8A0] / 16 + 2}]; set row [expr {[rd16 0xC8A5] / 16}]

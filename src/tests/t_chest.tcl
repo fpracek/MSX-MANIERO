@@ -13,14 +13,16 @@ proc st {tag} { L "[str [rd16 0xE3AA]]"; L "$tag: ammo=[rd 0xE3B0] life=[rd 0xC7
 proc tile {c} { return [rd [expr {0xC000+$::row*128+$c}]] }
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
+proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
+after time 41 noen
 after time 52 {
   set ::col [expr {[rd16 0xC8A0]/16}]; set ::row [expr {[rd16 0xC8A5]/16}]
   set c $::col
   # coppia casuale a c+2,c+3 ; tesoro c+6 ; vita c+9 ; esca c+12 (sulla riga dell'eroe; sopra c'e' vuoto)
   wr [expr {0xC000+$::row*128+$c+2}] 71; wr [expr {0xC000+$::row*128+$c+3}] 72
-  wr [expr {0xC000+$::row*128+$c+6}] 126
-  wr [expr {0xC000+$::row*128+$c+9}] 125
-  wr [expr {0xC000+$::row*128+$c+12}] 127
+  wr [expr {0xC000+$::row*128+$c+6}] 125
+  wr [expr {0xC000+$::row*128+$c+9}] 124
+  wr [expr {0xC000+$::row*128+$c+12}] 126
   wr 0xE3B0 0                                           ;# munizioni a 0: la casuale deve favorirle
   wr 0xC7C8 2
   st "inizio (col=$c row=$::row)"

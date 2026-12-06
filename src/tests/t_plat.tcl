@@ -11,6 +11,8 @@ proc L {s} { global log; puts $log $s; flush $log }
 proc st {tag} { L "$tag: x=[rd16 0xC8A0] y=[rd16 0xC8A5] vy=[rd16 0xC8A8] gnd=[rd 0xC8AC] dead=[rd 0xC8B1] on=[rd 0xE3EC] ph=[rd 0xE3E2] t=[rd 0xE3EE] swo13=[rd 0xCD34] swo14=[rd 0xCD38] cr=[rd 0xC7AE]" }
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
+proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
+after time 41 noen
 after time 52 {
   set px [rd16 0xC8A0]; set py [rd16 0xC8A5]; set cr [rd 0xC7AE]
   st "inizio"

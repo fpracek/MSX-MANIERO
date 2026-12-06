@@ -73,6 +73,7 @@ vg_t:   xor a                   ; anello verticale: le 192 righe della pagina so
         ld (h_sc2),a
         ld (h_sc2+1),a
         ld (h_sc2+2),a
+        ld (rl_mask),a
         ld (h_hi),a
         ld (h_hi+2),a
         ld a,5
@@ -323,6 +324,7 @@ hdi_o:  ld a,AMMO0              ; game over: si torna al menu e punteggi e muniz
         ld (h_sc2),a
         ld (h_sc2+1),a
         ld (h_sc2+2),a
+        ld (rl_mask),a          ; anche i reliquiari trovati
         ret
 
 ; ------------------------------------------------------------------------- disegno delle fasce (pagina 0, righe 196-211)

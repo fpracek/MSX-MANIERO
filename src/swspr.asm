@@ -31,6 +31,8 @@ ch_x    equ 0xE3C4               ; scratch dei forzieri: x, y dell'eroe
 ch_y    equ 0xE3C6
 bl_die  equ 0xE3C8               ; 1 = l'esca chiede una vita in meno (la toglie hud.asm dopo bt_x)
 ch_k    equ 0xE3C9               ; 3 byte: tipo di forziere aperto, eroe che l'ha aperto, forma (coppia / una casella)
+rl_mask equ 0xE3CC               ; reliquiari trovati (bit = livello della campagna 0-3); si azzera con i punteggi
+RB      equ 0xCE10               ; 33 byte: avviso con numero (reliquiario)
 PLW     equ 20                  ; passi di sosta agli estremi
 ; proiettili (bullets.asm): zona libera 0xE3B0-0xE3CF
 AMMO0   equ 3                    ; munizioni a inizio partita (si azzerano al game over); max 5, +1 ogni 5 monete

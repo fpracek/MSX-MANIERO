@@ -961,14 +961,6 @@
  },
  {
   "id": 120,
-  "key": "LEVERON",
-  "nome": "Lever (pulled)",
-  "categoria": "castle",
-  "classe": "decorazione",
-  "descrizione": "Pulled lever"
- },
- {
-  "id": 121,
   "key": "GATE",
   "nome": "Gate",
   "categoria": "castle",
@@ -976,7 +968,7 @@
   "descrizione": "Solid until a lever is pulled"
  },
  {
-  "id": 122,
+  "id": 121,
   "key": "PLATH",
   "nome": "Platform (horiz.)",
   "categoria": "castle",
@@ -984,7 +976,7 @@
   "descrizione": "Start (left end): slides right until a tile blocks it"
  },
  {
-  "id": 123,
+  "id": 122,
   "key": "PLATV",
   "nome": "Platform (vert.)",
   "categoria": "castle",
@@ -992,7 +984,7 @@
   "descrizione": "Start (top): slides down until a tile blocks it"
  },
  {
-  "id": 124,
+  "id": 123,
   "key": "CHAMMO",
   "nome": "Chest: ammo",
   "categoria": "items",
@@ -1000,7 +992,7 @@
   "descrizione": "Action key: refills the ammo"
  },
  {
-  "id": 125,
+  "id": 124,
   "key": "CHLIFE",
   "nome": "Chest: life",
   "categoria": "items",
@@ -1008,7 +1000,7 @@
   "descrizione": "Action key: +1 life (or treasure)"
  },
  {
-  "id": 126,
+  "id": 125,
   "key": "CHGOLD",
   "nome": "Chest: treasure",
   "categoria": "items",
@@ -1016,7 +1008,7 @@
   "descrizione": "Action key: +500 points"
  },
  {
-  "id": 127,
+  "id": 126,
   "key": "CHTRAP",
   "nome": "Chest: trap",
   "categoria": "items",
@@ -1024,7 +1016,23 @@
   "descrizione": "Action key: costs a life"
  },
  {
+  "id": 127,
+  "key": "CHREL",
+  "nome": "Relic casket",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Action key: relic, +1000 (found once)"
+ },
+ {
   "id": 128,
+  "key": "LEVERON",
+  "nome": "Lever (pulled)",
+  "categoria": "castle",
+  "classe": "decorazione",
+  "descrizione": "Pulled lever"
+ },
+ {
+  "id": 129,
   "key": "CHOPS",
   "nome": "Chest (open)",
   "categoria": "items",
@@ -1032,7 +1040,7 @@
   "descrizione": "Opened chest"
  },
  {
-  "id": 129,
+  "id": 130,
   "key": "CHOPL",
   "nome": "Chest (open, left)",
   "categoria": "items",
@@ -1040,7 +1048,7 @@
   "descrizione": "Opened big chest, left half"
  },
  {
-  "id": 130,
+  "id": 131,
   "key": "CHOPR",
   "nome": "Chest (open, right)",
   "categoria": "items",

@@ -11,5 +11,7 @@ proc L {s} { global log; puts $log $s; flush $log }
 proc below {} { set col [expr {[rd16 0xC8A0]/16}]; set row [expr {([rd16 0xC8A5]+16)/16}]; return [rd [expr {0xC000+$row*128+$col}]] }
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
+proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
+after time 41 noen
 after time 52 { L "fermo: x=[rd16 0xC8A0] tile_sotto=[below] ground=[rd 0xC8A7] vlim=[format %04X [rd16 0xE3DA]]"; set ::x0 [rd16 0xC8A0]; keymatrixdown 8 0x80 }
 after time 53 { L "1s a destra: x=[rd16 0xC8A0] dx=[expr {[rd16 0xC8A0]-$::x0}] tile_sotto=[below] vlim=[format %04X [rd16 0xE3DA]]"; keymatrixup 8 0x80; close $log; exit }

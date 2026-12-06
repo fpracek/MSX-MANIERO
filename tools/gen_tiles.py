@@ -948,7 +948,9 @@ def add_extra(tiles):
           ("CHTRAP", "Chest: trap", "items", SOLID, "Action key: costs a life"),
           ("CHOPS", "Chest (open)", "items", SOLID, "Opened chest"),
           ("CHOPL", "Chest (open, left)", "items", SOLID, "Opened big chest, left half"),
-          ("CHOPR", "Chest (open, right)", "items", SOLID, "Opened big chest, right half")]
+          ("CHOPR", "Chest (open, right)", "items", SOLID, "Opened big chest, right half"),
+          ("CHREL", "Relic casket", "items", SOLID, "Action key: relic, +1000 (found once)")]
+    cat0, til0 = len(CATALOG), len(tiles)
     for key, name, cat, cl, desc in EX:
         CATALOG.append((key, name, cat, cl, None, desc))
     for on in (0, 1):                                        # indici della palette del Maniero: 1 nero, 6 marrone, 10 grigio, 9 rosso, 11 giallo
@@ -1030,6 +1032,23 @@ def add_extra(tiles):
         h.px(5 if left else 10, 6, 15)
         h.rect(x0 + 1 if left else 0, 10, x1 if left else x1 - 1, 10, 1)
         tiles.append(h)
+    r = Tile(0)                                              # reliquiario: cofanetto dorato con gemma rossa
+    r.rect(1, 4, 14, 15, 1)
+    r.rect(2, 5, 13, 14, 11)
+    r.rect(2, 5, 13, 6, 15)
+    r.rect(2, 9, 13, 9, 1)
+    r.rect(2, 10, 13, 14, 7)
+    r.rect(6, 7, 9, 11, 1)
+    r.rect(7, 8, 8, 10, 9)
+    r.px(7, 8, 15)
+    r.rect(3, 2, 12, 3, 1)
+    r.rect(4, 3, 11, 3, 11)
+    tiles.append(r)
+    # i tile che si possono mettere nei livelli devono avere id < 128 (nella mappa RLE il bit 7 segna una ripetizione): quelli che
+    # nascono solo in gioco (leva tirata, forzieri aperti) vanno in fondo
+    perm = [0, 2, 3, 4, 5, 6, 7, 8, 12, 1, 9, 10, 11]
+    CATALOG[cat0:] = [CATALOG[cat0 + k] for k in perm]
+    tiles[til0:] = [tiles[til0 + k] for k in perm]
 
 
 def apply_edits(tiles):

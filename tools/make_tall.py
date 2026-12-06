@@ -22,7 +22,7 @@ TITLES = ["Cellar", "Cellar II", "Great Hall", "Tower"]
 SPRITE = {0x22: ("x", 1), 0x58: ("z", 3), 0x48: ("y", 2), 0x78: ("z", 3)}      # frameL -> (carattere, sprite)
 
 # ritocchi a mano per livello (numero di stage 1..4): (colonna, riga, tile/carattere)
-PATCHES = {}
+PATCHES = {1: [(16, 29, "F")], 2: [(25, 29, "F")], 3: [(15, 29, "F")], 4: [(13, 25, "F")]}      # un reliquiario per livello (al posto di una moneta)
 
 
 def build(lv, patches):

@@ -11,6 +11,8 @@ proc L {s} { global log; puts $log $s; flush $log }
 proc sc {} { return "[format %02X [rd 0xC7C1]][format %02X [rd 0xC7C0]][format %02X [rd 0xC7BF]]" }
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
+proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
+after time 41 noen
 after time 52 {
   L "inizio: left=[rd 0xE3D1] st=[rd 0xE3D0] col=[rd 0xE3D2] row=[rd 0xE3D3] cr=[rd 0xC7AE] score=[sc]"
   set found -1

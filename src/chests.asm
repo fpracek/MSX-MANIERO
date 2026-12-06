@@ -84,11 +84,11 @@ chh_p:  push bc
         ret
 ch_pts: dw 8,8, 18,8, -3,8, 8,18
 
-; E = tile -> CF = 1 e ch_k = tipo (0 M24, 1 M25, 2 ammo, 3 vita, 4 tesoro, 5 esca)
+; E = tile -> CF = 1 e ch_k = tipo (0 M24, 1 M25, 2 ammo, 3 vita, 4 tesoro, 5 esca, 6 reliquiario)
 ch_find:
         ld a,e
         ld hl,ch_tab
-        ld b,6
+        ld b,7
 chf_l:  cp (hl)
         inc hl
         jr z,chf_y
@@ -100,7 +100,7 @@ chf_y:  ld a,(hl)
         ld (ch_k),a
         scf
         ret
-ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5
+ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5, T_CHREL,6
 
 ; apre il forziere in p_tcol / p_trow. Prima il contenuto (hud_add & C. stanno nel segmento 3, che settile / cell_changed rimappano),
 ; poi i tile.
@@ -149,8 +149,10 @@ cr_d:   ld c,2
 cr_s:   ld a,c
         ld (ch_k),a
 cho_ap: ld a,(ch_k)
+        cp 6
+        jr z,cho_r
         cp 5
-        jr z,cho_t
+        jp z,cho_t
         ld hl,r_it              ; conta come oggetto raccolto
         inc (hl)
         jr nz,cho_c
@@ -170,7 +172,7 @@ cho_c:  ld a,SFX_KEY+1
         ld hl,h_dirty
         set 1,(hl)
         ld hl,s_clife
-        jr ch_ban
+        jp ch_ban
 cho_g:  ld de,0x0500
         call hud_add
         ld hl,s_cgold
@@ -180,6 +182,38 @@ cho_am: ld a,5
         ld hl,h_dirty
         set 2,(hl)
         ld hl,s_cammo
+        jr ch_ban
+cho_r:  ld hl,s_crel            ; reliquiario (ALLINEAMENTO 8.4): +1000, bit del livello in rl_mask, avviso con il conteggio
+        ld de,RB
+        ld bc,33
+        ldir
+        ld a,(cp_sel)
+        and 3
+        ld b,a
+        ld a,1
+        inc b
+cho_rb: dec b
+        jr z,cho_rm
+        add a,a
+        jr cho_rb
+cho_rm: ld hl,rl_mask
+        or (hl)
+        ld (hl),a
+        ld b,0
+        ld d,4
+cho_rc: rrca
+        jr nc,cho_rd
+        inc b
+cho_rd: dec d
+        jr nz,cho_rc
+        ld a,b
+        add a,'0'
+        ld (RB+17),a
+        ld a,SFX_WIN+1
+        ld (bl_snd),a
+        ld de,0x1000
+        call hud_add
+        ld hl,RB
         jr ch_ban
 cho_t:  ld a,SFX_DIE+1          ; esca: costa una vita come un pericolo
         ld (bl_snd),a
@@ -251,3 +285,4 @@ s_cammo: db "           AMMO FULL!           ",0
 s_clife: db "          EXTRA LIFE!           ",0
 s_cgold: db "         TREASURE +500!         ",0
 s_ctrap: db "         IT WAS A TRAP!         ",0
+s_crel: db "           RELIC 0/4            ",0

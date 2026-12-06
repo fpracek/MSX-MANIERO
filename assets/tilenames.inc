@@ -120,7 +120,6 @@ tile_names:
         db "Void",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
         db "Dark ladder (decor)",0,0,0,0,0
         db "Lever",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-        db "Lever (pulled)",0,0,0,0,0,0,0,0,0,0
         db "Gate",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
         db "Platform (horiz.)",0,0,0,0,0,0,0
         db "Platform (vert.)",0,0,0,0,0,0,0,0
@@ -128,6 +127,8 @@ tile_names:
         db "Chest: life",0,0,0,0,0,0,0,0,0,0,0,0,0
         db "Chest: treasure",0,0,0,0,0,0,0,0,0
         db "Chest: trap",0,0,0,0,0,0,0,0,0,0,0,0,0
+        db "Relic casket",0,0,0,0,0,0,0,0,0,0,0,0
+        db "Lever (pulled)",0,0,0,0,0,0,0,0,0,0
         db "Chest (open)",0,0,0,0,0,0,0,0,0,0,0,0
         db "Chest (open, left)",0,0,0,0,0,0
         db "Chest (open, right)",0,0,0,0,0

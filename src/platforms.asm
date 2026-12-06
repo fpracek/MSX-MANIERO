@@ -16,7 +16,20 @@ plx_l:  ld a,(hl)
         cp T_PLATH
         jr z,plx_f
         cp T_PLATV
+        jr z,plx_f
+        cp T_CHREL
         jr nz,plx_n
+        ld a,(cp_sel)           ; reliquiario gia' trovato in questa partita: non ricompare
+        and 3
+        ld e,a
+        ld a,(rl_mask)
+        inc e
+plx_r:  rrca
+        dec e
+        jr nz,plx_r
+        jr nc,plx_n
+        ld (hl),0
+        jr plx_n
 plx_f:  call plx_add
 plx_n:  inc hl
         dec bc
