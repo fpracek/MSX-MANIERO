@@ -2,7 +2,7 @@
 ; gob_update (enemy.asm) lo chiama per i comportamenti >= 4 attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
 ; proprieta' (ENP). L'esito va in ai_r: 0 = il goblin cammina come pattuglia (con la direzione scelta qui), 1 = resta fermo (solo gravita'),
 ; 2 = nessuna gravita' (il nemico si muove da se', sulle scale).
-;   4 SENTRY   sentinella: sta ferma e guarda l'eroe; quando lo vede (stessa fila, entro il rilevamento) da' l'allarme: suona e tutti i
+;   4 SENTRY   sentinella: sta ferma e guarda l'eroe; quando lo vede (stessa fila, entro il rilevamento) da' l'allarme: suona (SFX_ALARM) e tutti i
 ;              nemici che pattugliano o dormono diventano inseguitori con raggio 15 tile (una volta sola)
 ;   5 CLIMBER  pattuglia e, se incontra una scala, la percorre (su o giu') e poi riprende la pattuglia. Stato in ix+7 (1 su, 2 giu'),
 ;              pausa dopo la scala: stato 3, contatore in ix+6
@@ -32,7 +32,7 @@ ai_x:
         cp 0xFF
         ret z                   ; allarme gia' dato
         ld (iy+7),0xFF
-        ld a,SFX_HIT+1
+        ld a,SFX_ALARM+1
         ld (bl_snd),a
         ld hl,ENP
         ld de,ENT

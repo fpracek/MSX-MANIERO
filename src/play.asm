@@ -39,6 +39,8 @@ p_cnt   equ V+0xBF
 ; ------------------------------------------------------------------------- avvio / fine
 do_play:
         call play_init
+        ld bc,pal_in_i          ; dissolvenza in entrata (swai.asm)
+        call seg3_tr
 pl_loop:
         ld a,(sw_on)
         or a
@@ -304,10 +306,20 @@ play_end:
         jr z,pe_nj
         ld b,50
 pe_j:   push bc
+        ld a,b                  ; ultimi 16 fotogrammi: dissolvenza in uscita
+        srl a
+        cp 9
+        jr c,pe_f
+        ld a,8
+pe_f:   ld bc,pal_i
+        call seg3_tr
         call vwait
         call snd_tick
         pop bc
         djnz pe_j
+        ld a,8                  ; palette di nuovo normale
+        ld bc,pal_i
+        call seg3_tr
 pe_nj:  call snd_off
         call map_load
         call vdp_wait

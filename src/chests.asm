@@ -159,7 +159,7 @@ cho_ap: ld a,(ch_k)
         dec (hl)
 cho_c:  ld hl,ch_n
         inc (hl)
-        ld a,SFX_KEY+1
+        ld a,SFX_CHEST+1
         ld (bl_snd),a
         ld a,(ch_k)
         cp 2

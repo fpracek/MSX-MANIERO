@@ -54,8 +54,8 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | 5.1 Riorganizzazione tile oggetti | N/A | Tileset proprio (`gen_tiles.py`/`gen_maniero.py`, 64+ tile); le mappe originali sono state importate e rimappate |
 | 5.2 Palette/musica/testo per livello | PARZ | Un campo `theme` per livello (prato/caverna/castello) con sfondo/musica; niente testo di capitolo ne' cartello STAGE |
 | 5.3 Livelli dei capitoli | PARZ | 4 livelli alti dall'originale (`import_maniero_levels.py`), non 9; i livelli 1-3 non sono completati dal bot di prova (`TECHNICAL.md` §9) |
-| 5.4 Dissolvenze di palette | DA FARE | Non presenti |
-| 5.5 Torce animate | DA FARE | Il tile `T_TORCH` esiste ma e' statico (da verificare) |
+| 5.4 Dissolvenze di palette | OK | `pal_i` (`swai.asm`, seg 3): palette dalla ROM scalata di A/8. Dissolvenza in entrata all'avvio della prova (16 fotogrammi) e in uscita durante il jingle di vittoria. Verificata leggendo la palette VDP (`t_fade2.tcl`). Non sulla morte/game over |
+| 5.5 Torce animate | DA FARE | Il tile `T_TORCH` e' statico. Non si anima via palette (i colori fiamma sono condivisi con monete e altro) ne' con sprite (i 17 oggetti software sono tutti assegnati): servirebbe ridisegnare le celle visibili del buffer |
 | 5.6 Sprite aggiornati | OK | Eroe a frame compilati (`swfr*`), goblin/pipistrello/drago importati dall'arte originale |
 
 ## 6. Nemici
@@ -90,8 +90,8 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 ## 9. Audio
 | Punto | Stato | Note |
 |---|---|---|
-| 9.1 Musica per capitolo | PARZ | Un brano in loop (`gen_music.py`, re minore) su SCC; niente brani per capitolo |
-| 9.2 Effetti sonori | PARZ | JUMP, COIN, STOMP, HIT, DIE, WIN, KEY. Mancano CHEST, TALLY, PERFECT, ALARM |
+| 9.1 Musica per capitolo | OK | 4 brani da 64 righe (256 byte l'uno): Cellar re minore, Cellar II la minore, Great Hall do maggiore, Tower mi minore (`gen_music.py`), scelti da `cp_sel & 3` in `snd_row`. Composizione di prima mano: da ascoltare e ritoccare |
+| 9.2 Effetti sonori | PARZ | JUMP, COIN, STOMP, HIT, DIE, WIN, KEY + CHEST (forziere), PERFECT (riepilogo), ALARM (sentinella). Il TALLY (tick del conteggio) esiste come effetto 15 ma non e' collegato: il riepilogo non puo' suonare mentre disegna |
 
 ## 10. Interfaccia
 | Punto | Stato | Note |

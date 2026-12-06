@@ -12,7 +12,7 @@ A_TEMPO equ AUD+2
 A_WAVES equ AUD+4
 A_NOTES equ AUD+132
 A_SFX   equ AUD+324
-A_SONG  equ AUD+420
+A_SONG  equ AUD+516
 
 SFX_JUMP  equ 0
 SFX_COIN  equ 1
@@ -21,6 +21,10 @@ SFX_HIT   equ 4
 SFX_DIE   equ 5
 SFX_WIN   equ 6
 SFX_KEY   equ 10
+SFX_CHEST equ 12
+SFX_TALLY equ 15
+SFX_PERF  equ 16
+SFX_ALARM equ 21
 
 s_on    equ 0xCA60
 s_row   equ 0xCA61              ; 2 byte
@@ -109,6 +113,10 @@ snd_row:
         add hl,hl
         add hl,de               ; riga * 3
         ld de,A_SONG
+        ld a,(cp_sel)           ; un brano per capitolo (256 byte l'uno)
+        and 3
+        add a,d
+        ld d,a
         add hl,de
         push hl
         pop ix

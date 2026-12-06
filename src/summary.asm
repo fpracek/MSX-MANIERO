@@ -73,7 +73,7 @@ sum_body:
         call o_msg
         ld de,0x1000
         call hud_add
-        ld a,SFX_WIN+1
+        ld a,SFX_PERF+1
         ld (bl_snd),a
 sm_w:   ld a,120
         ld hl,sm_e
