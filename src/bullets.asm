@@ -243,6 +243,7 @@ bi_e:   ret
 ; ogni fotogramma (da bt_x): disegno (oggetto 12) e raccolta
 bm_tick:
         call pl_tick            ; piattaforme mobili
+        call ch_tick            ; forzieri (tasto azione)
         ld a,(bm_st)
         cp 1
         jr z,bm_vis
@@ -343,6 +344,7 @@ bmh_b:  ld a,h
         ret
 
         include "platforms.asm"
+        include "chests.asm"
 
 s_lock:  db "    THE DOOR IS LOCKED!         ",0
 s_bonus: db " CONGRATULATIONS! GRAB THE BONUS",0

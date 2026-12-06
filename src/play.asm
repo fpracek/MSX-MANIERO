@@ -660,7 +660,7 @@ pp_gdone:
         ld de,-13
         add hl,de
         ld (p_x),hl
-        ld hl,0
+pp_xst: ld hl,0                 ; contro un muro: vx = 0, frazione azzerata
         ld (p_vx),hl
         xor a
         ld (p_xf),a
@@ -680,10 +680,7 @@ pp_left:
         ld de,16-3
         add hl,de
         ld (p_x),hl
-        ld hl,0
-        ld (p_vx),hl
-        xor a
-        ld (p_xf),a
+        jr pp_xst
 pp_xdone:
         ; --- spostamento Y ---
         ld hl,(p_y)

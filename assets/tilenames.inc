@@ -124,3 +124,10 @@ tile_names:
         db "Gate",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
         db "Platform (horiz.)",0,0,0,0,0,0,0
         db "Platform (vert.)",0,0,0,0,0,0,0,0
+        db "Chest: ammo",0,0,0,0,0,0,0,0,0,0,0,0,0
+        db "Chest: life",0,0,0,0,0,0,0,0,0,0,0,0,0
+        db "Chest: treasure",0,0,0,0,0,0,0,0,0
+        db "Chest: trap",0,0,0,0,0,0,0,0,0,0,0,0,0
+        db "Chest (open)",0,0,0,0,0,0,0,0,0,0,0,0
+        db "Chest (open, left)",0,0,0,0,0,0
+        db "Chest (open, right)",0,0,0,0,0

@@ -258,6 +258,13 @@ plat_i:
         jr b14c
 bul_tick_i:
         ld hl,bt_x
+        call b14c
+        ld a,(bl_die)           ; esca: vita in meno (hud_die_i sta in questo segmento)
+        or a
+        ret z
+        xor a
+        ld (bl_die),a
+        jp hud_die_i
 b14c:   ld a,14
         ld (BANKW),a
         call sw_jphl

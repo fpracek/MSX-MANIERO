@@ -941,7 +941,14 @@ def add_extra(tiles):
           ("LEVERON", "Lever (pulled)", "castle", DECOR, "Pulled lever"),
           ("GATE", "Gate", "castle", SOLID, "Solid until a lever is pulled"),
           ("PLATH", "Platform (horiz.)", "castle", DECOR, "Start (left end): slides right until a tile blocks it"),
-          ("PLATV", "Platform (vert.)", "castle", DECOR, "Start (top): slides down until a tile blocks it")]
+          ("PLATV", "Platform (vert.)", "castle", DECOR, "Start (top): slides down until a tile blocks it"),
+          ("CHAMMO", "Chest: ammo", "items", SOLID, "Action key: refills the ammo"),
+          ("CHLIFE", "Chest: life", "items", SOLID, "Action key: +1 life (or treasure)"),
+          ("CHGOLD", "Chest: treasure", "items", SOLID, "Action key: +500 points"),
+          ("CHTRAP", "Chest: trap", "items", SOLID, "Action key: costs a life"),
+          ("CHOPS", "Chest (open)", "items", SOLID, "Opened chest"),
+          ("CHOPL", "Chest (open, left)", "items", SOLID, "Opened big chest, left half"),
+          ("CHOPR", "Chest (open, right)", "items", SOLID, "Opened big chest, right half")]
     for key, name, cat, cl, desc in EX:
         CATALOG.append((key, name, cat, cl, None, desc))
     for on in (0, 1):                                        # indici della palette del Maniero: 1 nero, 6 marrone, 10 grigio, 9 rosso, 11 giallo
@@ -980,6 +987,49 @@ def add_extra(tiles):
             t.line(13, 1, 15, 3, 11)
             t.line(13, 5, 15, 3, 11)
         tiles.append(t)
+
+    def cbody(lock, band, body=6):                           # forziere chiuso: indici della palette del Maniero
+        t = Tile(0)
+        t.rect(1, 6, 14, 15, 1)
+        t.rect(2, 7, 13, 14, body)
+        t.rect(2, 3, 13, 7, 1)
+        t.rect(3, 4, 12, 6, 7)
+        t.rect(2, 10, 13, 10, 1)
+        t.rect(2, 7, 3, 14, band)
+        t.rect(12, 7, 13, 14, band)
+        t.rect(7, 8, 8, 12, lock)
+        t.rect(7, 8, 8, 8, 15)
+        return t
+    tiles.append(cbody(14, 10))                              # ammo: lucchetto azzurro
+    tiles.append(cbody(9, 10))                               # vita: lucchetto rosso
+    g = cbody(11, 11)                                        # tesoro: fasce dorate
+    g.rect(3, 4, 12, 4, 11)
+    tiles.append(g)
+    tr = cbody(9, 10, 5)                                     # esca: legno scuro, fasce di ferro, sigillo rosso
+    tr.rect(6, 7, 9, 12, 9)
+    tr.rect(6, 7, 9, 7, 15)
+    tiles.append(tr)
+    o = Tile(0)                                              # aperto (1 casella): coperchio alzato, oro dentro
+    o.rect(1, 0, 14, 5, 1)
+    o.rect(2, 1, 13, 4, 5)
+    o.rect(1, 6, 14, 15, 1)
+    o.rect(2, 7, 13, 14, 6)
+    o.rect(3, 6, 12, 8, 11)
+    o.px(5, 6, 15)
+    o.px(9, 7, 15)
+    o.rect(2, 10, 13, 10, 1)
+    tiles.append(o)
+    for left in (1, 0):                                      # aperto a 2 caselle (coppia M24/M25)
+        h = Tile(0)
+        x0, x1 = (1, 15) if left else (0, 14)
+        h.rect(x0, 0, x1, 5, 1)
+        h.rect(x0 + 1 if left else 0, 1, x1 if left else x1 - 1, 4, 5)
+        h.rect(x0, 6, x1, 15, 1)
+        h.rect(x0 + 1 if left else 0, 7, x1 if left else x1 - 1, 14, 6)
+        h.rect(x0 + 1 if left else 0, 6, x1 if left else x1 - 1, 8, 11)
+        h.px(5 if left else 10, 6, 15)
+        h.rect(x0 + 1 if left else 0, 10, x1 if left else x1 - 1, 10, 1)
+        tiles.append(h)
 
 
 def apply_edits(tiles):

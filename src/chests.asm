@@ -1,0 +1,253 @@
+; chests.asm - forzieri con contenuti (ALLINEAMENTO 8.1 / 8.3). Incluso da bullets.asm: coda del segmento 14 (finestra 8000).
+; Si apre col tasto azione (N / X / pulsante B) davanti o sopra al forziere, al fronte di salita, una sola volta (il livello riparte chiuso).
+; Forzieri: la coppia M24/M25 della campagna (a 2 caselle) = CASUALE; T_CHAMMO / T_CHLIFE / T_CHGOLD = contenuto fisso; T_CHTRAP = esca.
+; Casuale: estrazione pesata che favorisce cio' che manca (munizioni: 5 - riserva; vita: 3 se non al massimo; tesoro: 2).
+; Contenuti: AMMO = riserva piena; LIFE = +1 vita (al massimo diventa tesoro); GOLD = +500 punti; TRAP = costa una vita.
+; Il tasto azione e' il bit 2 di p_in1 (giocatore 1) / p_in2 (giocatore 2): act_read_i.
+
+; ogni fotogramma (da bm_tick)
+ch_tick:
+        ld a,(p_tall)
+        or a
+        ret z
+        ld a,(p_two)
+        or a
+        jr nz,cht_2
+        ld hl,(p_x)
+        ld de,(p_y)
+        ld a,(p_in1)
+        ld c,a
+        ld a,(p_dead)
+        ld b,0
+        jr ch_hero
+cht_2:  ld hl,(HS0+HO_X)
+        ld de,(HS0+HO_Y)
+        ld a,(p_in1)
+        ld c,a
+        ld a,(HS0+HO_DEAD)
+        ld b,0
+        call ch_hero
+        ld hl,(HS1+HO_X)
+        ld de,(HS1+HO_Y)
+        ld a,(p_in2)
+        ld c,a
+        ld a,(HS1+HO_DEAD)
+        ld b,1
+
+; B = eroe (0/1), HL = x, DE = y, C = tasti, A = morto (<> 0)
+ch_hero:
+        or a
+        jr z,chh_a
+        ld c,0
+chh_a:  ld a,c
+        and 4
+        ld c,a                  ; C = tasto azione adesso
+        ld (ch_x),hl
+        ld (ch_y),de
+        ld a,b
+        ld (ch_k+1),a           ; eroe
+        ld hl,ch_lat
+        ld e,b
+        ld d,0
+        add hl,de
+        ld a,(hl)
+        ld (hl),c
+        or a
+        ret nz                  ; era gia' premuto
+        ld a,c
+        or a
+        ret z
+        ld hl,ch_pts            ; fronte di salita: 4 punti (centro, destra, sinistra, sotto i piedi)
+        ld b,4
+chh_p:  push bc
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE = dx
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; BC = dy
+        inc hl
+        push hl                 ; punto successivo
+        ld hl,(ch_y)
+        add hl,bc
+        push hl
+        ld hl,(ch_x)
+        add hl,de               ; HL = x del punto
+        pop de                  ; DE = y del punto
+        call tclass             ; E = tile (p_tcol / p_trow = la sua casella)
+        call ch_find            ; CF = 1: e' un forziere, tipo in ch_k
+        pop hl
+        pop bc
+        jr c,ch_open
+        djnz chh_p
+        ret
+ch_pts: dw 8,8, 18,8, -3,8, 8,18
+
+; E = tile -> CF = 1 e ch_k = tipo (0 M24, 1 M25, 2 ammo, 3 vita, 4 tesoro, 5 esca)
+ch_find:
+        ld a,e
+        ld hl,ch_tab
+        ld b,6
+chf_l:  cp (hl)
+        inc hl
+        jr z,chf_y
+        inc hl
+        djnz chf_l
+        or a
+        ret
+chf_y:  ld a,(hl)
+        ld (ch_k),a
+        scf
+        ret
+ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5
+
+; apre il forziere in p_tcol / p_trow. Prima il contenuto (hud_add & C. stanno nel segmento 3, che settile / cell_changed rimappano),
+; poi i tile.
+ch_open:
+        ld a,(p_tcol)
+        ld (bo_col),a
+        ld a,(p_trow)
+        ld (bo_row),a
+        ld a,(ch_k)
+        ld (ch_k+2),a           ; forma: 0 / 1 = coppia (sinistra / destra), >= 2 = una casella
+        cp 2
+        jr nc,cho_ap
+cho_rn: ld a,(bl_ammo)          ; estrazione pesata
+        ld b,a
+        ld a,5
+        sub b
+        ld b,a                  ; B = peso munizioni
+        ld c,2                  ; C = peso tesoro
+        ld a,(h_life)
+        cp LIFEMAX
+        ld d,0
+        jr nc,cr_a
+        ld d,3                  ; D = peso vita
+cr_a:   ld a,b
+        add a,c
+        add a,d
+        ld e,a                  ; E = somma (>= 2)
+        ld a,(p_tick)
+        ld l,a
+        ld a,(r_t)
+        add a,l
+        ld hl,(ch_x)
+        add a,l
+cr_m:   cp e
+        jr c,cr_d
+        sub e
+        jr cr_m
+cr_d:   ld c,2
+        cp b
+        jr c,cr_s
+        sub b
+        inc c
+        cp d
+        jr c,cr_s
+        inc c
+cr_s:   ld a,c
+        ld (ch_k),a
+cho_ap: ld a,(ch_k)
+        cp 5
+        jr z,cho_t
+        ld hl,r_it              ; conta come oggetto raccolto
+        inc (hl)
+        jr nz,cho_c
+        dec (hl)
+cho_c:  ld a,SFX_KEY+1
+        ld (bl_snd),a
+        ld a,(ch_k)
+        cp 2
+        jr z,cho_am
+        cp 3
+        jr nz,cho_g
+        ld a,(h_life)
+        cp LIFEMAX
+        jr nc,cho_g             ; vita al massimo: tesoro
+        inc a
+        ld (h_life),a
+        ld hl,h_dirty
+        set 1,(hl)
+        ld hl,s_clife
+        jr ch_ban
+cho_g:  ld de,0x0500
+        call hud_add
+        ld hl,s_cgold
+        jr ch_ban
+cho_am: ld a,5
+        ld (bl_ammo),a
+        ld hl,h_dirty
+        set 2,(hl)
+        ld hl,s_cammo
+        jr ch_ban
+cho_t:  ld a,SFX_DIE+1          ; esca: costa una vita come un pericolo
+        ld (bl_snd),a
+        ld a,1
+        ld (bl_die),a
+        ld a,40
+        ld hl,p_dead
+        ld b,a
+        ld a,(p_two)
+        or a
+        jr z,cho_d
+        ld hl,HS0+HO_DEAD
+        ld a,(ch_k+1)
+        or a
+        jr z,cho_d
+        ld hl,HS1+HO_DEAD
+cho_d:  ld (hl),b
+        ld hl,s_ctrap
+ch_ban: ld (bn_s),hl
+        ld a,100
+        ld (bn_t),a
+        ld a,(h_dirty)
+        or 0x20
+        ld (h_dirty),a
+; ---- i tile (settile rimappa la finestra A000: da qui non si chiamano piu' routine del segmento 3)
+        ld a,(ch_k+2)
+        cp 2
+        jr nc,cht_s
+        ld b,a                  ; B = forma (0 / 1)
+        ld a,(bo_col)
+        ld c,a                  ; C = colonna di questo tile
+        ld a,b
+        or a
+        ld a,T_M25              ; sinistra: il partner a destra e' M25 e diventa OPR; questo diventa OPL
+        ld de,T_CHOPR*256+T_CHOPL
+        ld b,1
+        jr z,cho_q
+        ld a,T_M24
+        ld de,T_CHOPL*256+T_CHOPR
+        ld b,-1
+cho_q:  push de
+        push bc
+        push af
+        ld a,c
+        add a,b
+        ld (bo_col),a
+        call tile_ptr
+        pop af
+        cp (hl)
+        pop bc
+        pop de
+        jr nz,cho_o1            ; partner assente: si apre solo questo
+        push bc
+        push de
+        ld a,d
+        call settile            ; partner
+        pop de
+        pop bc
+        ld a,c
+        ld (bo_col),a
+        ld a,e
+        jp settile
+cho_o1: ld a,c
+        ld (bo_col),a
+cht_s:  ld a,T_CHOPS
+        jp settile
+
+s_cammo: db "           AMMO FULL!           ",0
+s_clife: db "          EXTRA LIFE!           ",0
+s_cgold: db "         TREASURE +500!         ",0
+s_ctrap: db "         IT WAS A TRAP!         ",0

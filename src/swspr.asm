@@ -26,6 +26,11 @@ pz_x1   equ 0xE3F3
 pz_y1   equ 0xE3F5
 pz_ref  equ 0xE3F7
 pz_dp   equ 0xE3F9
+ch_lat  equ 0xE3C2               ; 2 byte: tasto azione premuto nel fotogramma precedente, per eroe (forzieri)
+ch_x    equ 0xE3C4               ; scratch dei forzieri: x, y dell'eroe
+ch_y    equ 0xE3C6
+bl_die  equ 0xE3C8               ; 1 = l'esca chiede una vita in meno (la toglie hud.asm dopo bt_x)
+ch_k    equ 0xE3C9               ; 3 byte: tipo di forziere aperto, eroe che l'ha aperto, forma (coppia / una casella)
 PLW     equ 20                  ; passi di sosta agli estremi
 ; proiettili (bullets.asm): zona libera 0xE3B0-0xE3CF
 AMMO0   equ 3                    ; munizioni a inizio partita (si azzerano al game over); max 5, +1 ogni 5 monete

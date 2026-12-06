@@ -81,9 +81,9 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 ## 8. Forzieri ed economia
 | Punto | Stato | Note |
 |---|---|---|
-| 8.1 Forziere e contenuti | PARZ | `T_CHEST` si colpisce da sotto e da' una gemma (5). Niente tipi di contenuto (vita, proiettili, diario, reliquia, esca) ne' suono SFX_CHEST dedicato |
+| 8.1 Forziere e contenuti | PARZ | Col tasto azione (N / X / pulsante B) davanti o sopra al forziere, una volta: la coppia M24/M25 della campagna estrae a peso (favorisce munizioni mancanti, vita se non al massimo, tesoro); tile fissi `T_CHAMMO` (ricarica 5), `T_CHLIFE` (+1 vita, al massimo tesoro), `T_CHGOLD` (+500) con avviso nella fascia bassa; aperti diventano `T_CHOPS` / `T_CHOPL`+`T_CHOPR`. Il vecchio `T_CHEST` (colpo da sotto = gemma) resta. Manca: grafica a 3x2 e suono dedicato, estrazione dell'host in rete. Codice `chests.asm`, test `t_chest.tcl` |
 | 8.2 Economia, vita extra a punteggio | PARZ | Una vita ogni tot punti nei livelli alti; formula e riserva diverse dall'originale |
-| 8.3 Forziere-esca | DA FARE | |
+| 8.3 Forziere-esca | OK | `T_CHTRAP`: all'apertura sparisce, "IT WAS A TRAP!", costa una vita come un pericolo. Non conta come oggetto. Nessun livello della campagna lo usa ancora |
 | 8.4 Reliquiari | DA FARE | |
 | 8.5 Riepilogo di fine livello | PARZ | C'e' la schermata *LEVEL CLEARED!* con tempo/oggetti/vite perse e classifica server (`LEADERBOARD.md`): e' altra cosa dal riepilogo con bonus/PERFECT dell'originale |
 

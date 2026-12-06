@@ -990,5 +990,61 @@
   "categoria": "castle",
   "classe": "decorazione",
   "descrizione": "Start (top): slides down until a tile blocks it"
+ },
+ {
+  "id": 124,
+  "key": "CHAMMO",
+  "nome": "Chest: ammo",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Action key: refills the ammo"
+ },
+ {
+  "id": 125,
+  "key": "CHLIFE",
+  "nome": "Chest: life",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Action key: +1 life (or treasure)"
+ },
+ {
+  "id": 126,
+  "key": "CHGOLD",
+  "nome": "Chest: treasure",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Action key: +500 points"
+ },
+ {
+  "id": 127,
+  "key": "CHTRAP",
+  "nome": "Chest: trap",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Action key: costs a life"
+ },
+ {
+  "id": 128,
+  "key": "CHOPS",
+  "nome": "Chest (open)",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Opened chest"
+ },
+ {
+  "id": 129,
+  "key": "CHOPL",
+  "nome": "Chest (open, left)",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Opened big chest, left half"
+ },
+ {
+  "id": 130,
+  "key": "CHOPR",
+  "nome": "Chest (open, right)",
+  "categoria": "items",
+  "classe": "solido",
+  "descrizione": "Opened big chest, right half"
  }
 ]
