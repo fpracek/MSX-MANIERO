@@ -411,7 +411,7 @@ lx_s:   ld (p_vlim),de
 
 ; legno: assi, ponte, cornice, casse (6), mobili e travi di Il Maniero (cassapanche, tavoli, scaffali, sgabello, travi, armadio);
 ; erba: molto lento
-gt_tab: db 6,6,1, 10,12,1, 71,78,1, 97,98,1, 100,102,1, 111,111,1
+gt_tab: db 6,6,1, 10,12,1, 71,78,1, 97,98,1, 100,103,1, 111,111,1
         db 1,1,2
         db 0xFF
 

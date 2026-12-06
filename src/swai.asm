@@ -33,6 +33,7 @@ pal_i:  ld c,a
         xor a
         ld e,16
         call wrreg
+        di                      ; wrreg puo' riabilitare gli interrupt (vei): la ISR non deve inserirsi nel flusso dei dati
         ld hl,palette
         ld b,16
 pl_c:   push bc

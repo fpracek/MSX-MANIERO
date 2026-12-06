@@ -828,7 +828,7 @@
   "key": "M59",
   "nome": "Rocks A",
   "categoria": "castle",
-  "classe": "decorazione",
+  "classe": "solido",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
