@@ -211,6 +211,8 @@ bu_nx:  ld de,5
 ; inizio livello: conta le monete in BIG e ricorda dove sta la prima
 bm_init:
         xor a
+        ld (ch_n),a
+        ld (lv_f),a
         ld (bm_st),a
         ld (bm_left),a
         ld hl,BIG
@@ -348,6 +350,7 @@ bmh_b:  ld a,h
 
         include "platforms.asm"
         include "chests.asm"
+        include "summary.asm"
 
 s_lock:  db "    THE DOOR IS LOCKED!         ",0
 s_bonus: db " CONGRATULATIONS! GRAB THE BONUS",0

@@ -85,7 +85,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | 8.2 Economia, vita extra a punteggio | PARZ | Una vita ogni tot punti nei livelli alti; formula e riserva diverse dall'originale |
 | 8.3 Forziere-esca | OK | `T_CHTRAP`: all'apertura sparisce, "IT WAS A TRAP!", costa una vita come un pericolo. Non conta come oggetto. Nessun livello della campagna lo usa ancora |
 | 8.4 Reliquiari della valle | PARZ | Tile `T_CHREL` (127, cofanetto dorato): col tasto azione +1000, bit del livello in `rl_mask` (si azzera col game over), avviso "RELIC n/4" (SFX_WIN), non ricompare nella stessa partita (`pl_init` lo toglie da BIG). Uno in ognuno dei 4 livelli della campagna (al posto di una moneta sul pavimento). Mancano: riepilogo "RELICS FOUND" in vittoria (non c'e' ancora una schermata di vittoria), 8 capitoli, stato per giocatore. Nota: i tile da mettere nei livelli devono avere id < 128 (bit 7 = ripetizione nell'RLE); quelli che nascono solo in gioco (leva tirata, forzieri aperti) stanno in fondo. Test `t_relic.tcl` |
-| 8.5 Riepilogo di fine livello | PARZ | C'e' la schermata *LEVEL CLEARED!* con tempo/oggetti/vite perse e classifica server (`LEADERBOARD.md`): e' altra cosa dal riepilogo con bonus/PERFECT dell'originale |
+| 8.5 Riepilogo di fine livello | PARZ | Schermata *LEVEL SUMMARY* (`src/summary.asm`) prima di *LEVEL CLEARED*: monete, nemici, forzieri, moneta bonus, pagina, reliquiario, vite perse; PERFECT (moneta bonus + nessuna vita persa) = +1000. Chiusura con SPAZIO/INVIO/ESC. Mancano i punti per ogni voce animati e il bonus tempo |
 
 ## 9. Audio
 | Punto | Stato | Note |

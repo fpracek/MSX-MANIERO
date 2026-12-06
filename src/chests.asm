@@ -157,7 +157,9 @@ cho_ap: ld a,(ch_k)
         inc (hl)
         jr nz,cho_c
         dec (hl)
-cho_c:  ld a,SFX_KEY+1
+cho_c:  ld hl,ch_n
+        inc (hl)
+        ld a,SFX_KEY+1
         ld (bl_snd),a
         ld a,(ch_k)
         cp 2
@@ -266,6 +268,14 @@ bn_set: ld (bn_s),hl
 ; HL = testo (33 byte, la cifra del conteggio sta in RB+17), D = 0 reliquiari / 4 pagine: segna il bit (cp_sel & 3) + D in rl_mask, conta
 ; i bit del proprio gruppo, copia il testo in RB con la cifra -> HL = RB
 fnd_msg:
+        ld a,d
+        or a
+        ld a,1
+        jr nz,fm_f
+        inc a
+fm_f:   ld hl,lv_f
+        or (hl)
+        ld (hl),a
         push de
         ld de,RB
         ld bc,33

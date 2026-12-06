@@ -197,9 +197,8 @@ door_try_i:
         ld (bn_s),hl
         ld a,100
         ld (bn_t),a
-        ld a,(h_dirty)
-        or 0x20
-        ld (h_dirty),a
+        ld hl,h_dirty
+        set 5,(hl)
         ret
 dt_go:  call hud_win_i
         ld a,1
@@ -913,6 +912,8 @@ lb_i:   rlca                    ; bit 7 = solo classifica (altrimenti: risultato
         ld a,(p_win)
         or a
         ret z
+        ld hl,sum_main          ; riepilogo di fine livello (summary.asm)
+        call b14c
         xor a
 lb_go:  ld (lb_act),a           ; 0 risultato, 1 classifica, 2 ticket di avvio
         ld hl,(lb_sid)
