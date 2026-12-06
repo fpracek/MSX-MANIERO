@@ -26,7 +26,10 @@ namespace IlManiero.Creator.Model
     /// </summary>
     public partial class TileSet
     {
-        public const int Size = 16, PerRow = 16, MaxIds = 128;
+        /// <summary>MaxIds = tile che il Creator conserva (id su un byte); LevelIds = tile che si possono mettere nei livelli
+        /// (id &lt; 128: nella mappa RLE il bit 7 segna una ripetizione). Quelli da 128 in su nascono solo in gioco (leva tirata,
+        /// forzieri aperti) e si vedono/modificano solo nella scheda "Tile".</summary>
+        public const int Size = 16, PerRow = 16, MaxIds = 256, LevelIds = 128;
         public readonly Dictionary<string, int> T = new Dictionary<string, int>();
         public readonly List<TileInfo> Info = new List<TileInfo>();
         public int Count;                      // T_COUNT

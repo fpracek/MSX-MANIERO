@@ -247,9 +247,14 @@ namespace IlManiero.Creator.UI
                 " - Normali 128x12 (come l'editor del gioco e il server) o alti 64x32 (campagna, docs/TALL.md).\n" +
                 " - Pennello: clic sul foglio dei tile (trascina = blocco) o un pulsante 'Blocchi' (portale, portone...).\n" +
                 " - Matita (destro = cancella), Rettangolo, Riempi, Contagocce, Gomma.\n" +
+                " - Selezione: trascina = sceglie un blocco; compaiono Copia, Taglia, Incolla (Ctrl+C / X / V).\n" +
+                "   Incolla: il blocco segue il mouse, clic = posa, destro o Esc = annulla; Canc = svuota la selezione.\n" +
+                "   I nemici si copiano con le loro proprieta'; la partenza non si copia. Si puo' incollare in un altro livello.\n" +
                 " - Nemici: clic sul vuoto = aggiunge (tipo/sprite/IA da 'Nuovi nemici'), clic = seleziona,\n" +
                 "   trascina = sposta, destro o Canc = elimina. Proprieta' nel pannello a destra.\n" +
                 " - Partenza: clic sulla cella dove parte l'eroe (tile START).\n" +
+                " - Piattaforme mobili (PLATH / PLATV, solo livelli alti, max 2): la corsa arriva al primo tile non vuoto\n" +
+                "   (H a destra, max 12 caselle; V in basso, max 6 righe). 'Piattaforme' ne disegna il percorso.\n" +
                 " - Verifica: limiti del motore, controllo C del gioco e percorso partenza -> chiave -> uscita.\n" +
                 "   'Percorso' disegna il percorso trovato.\n" +
                 " - Prova livello / Prova da qui: openMSX con una copia di dist/manor.rom in cui la campagna\n" +

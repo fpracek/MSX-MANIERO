@@ -39,7 +39,8 @@ namespace IlManiero.Creator.UI
         readonly ComboBox _newSprite = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
         readonly ComboBox _newAi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
         readonly NumericUpDown _newRange = new NumericUpDown { Minimum = 0, Maximum = 15, Value = 0, Width = 45, Margin = new Padding(0, 4, 3, 0) };
-        ToolStripButton _undoB, _redoB, _route;
+        ToolStripButton _undoB, _redoB, _route, _copyB, _cutB, _pasteB;
+        ToolStripSeparator _clipSep;
         CheckDialog _check;
 
         public event EventHandler Changed;
@@ -67,7 +68,7 @@ namespace IlManiero.Creator.UI
             ts.Items.Add(Btn("PNG...", ExportPng));
             var ts2 = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
             ts2.Items.Add(new ToolStripLabel("Strumento:"));
-            foreach (var t in new[] { MapTool.Pencil, MapTool.Rect, MapTool.Fill, MapTool.Picker, MapTool.Eraser, MapTool.Enemies, MapTool.Start })
+            foreach (var t in new[] { MapTool.Pencil, MapTool.Rect, MapTool.Fill, MapTool.Picker, MapTool.Eraser, MapTool.Select, MapTool.Enemies, MapTool.Start })
             {
                 var tool = t;
                 var b = new ToolStripButton(ToolName(t)) { CheckOnClick = false };
@@ -75,6 +76,16 @@ namespace IlManiero.Creator.UI
                 _toolButtons[t] = b;
                 ts2.Items.Add(b);
             }
+            // con lo strumento Selezione compaiono Copia, Taglia e Incolla
+            _clipSep = new ToolStripSeparator { Visible = false };
+            _copyB = Btn("Copia", () => { _view.CopySelection(); UpdateClipButtons(); });
+            _cutB = Btn("Taglia", () => _view.CutSelection());
+            _pasteB = Btn("Incolla", Paste);
+            _copyB.ToolTipText = "Copia le celle selezionate, con i loro nemici (Ctrl+C)";
+            _cutB.ToolTipText = "Copia le celle selezionate e le svuota (Ctrl+X)";
+            _pasteB.ToolTipText = "Il blocco copiato segue il mouse: clic = lo posa, destro o Esc = annulla (Ctrl+V)";
+            ts2.Items.Add(_clipSep);
+            foreach (var b in new[] { _copyB, _cutB, _pasteB }) { b.Visible = false; ts2.Items.Add(b); }
             ts2.Items.Add(new ToolStripSeparator());
             ts2.Items.Add(Btn("Zoom -", () => _view.Zoom--));
             ts2.Items.Add(Btn("Zoom +", () => _view.Zoom++));
@@ -84,6 +95,9 @@ namespace IlManiero.Creator.UI
             ts2.Items.Add(Toggle("Classi", false, v => _view.ShowClasses = v));
             ts2.Items.Add(Toggle("Sprite", true, v => _view.ShowSprites = v));
             ts2.Items.Add(Toggle("Schermate", true, v => _view.ShowScreens = v));
+            var plat = Toggle("Piattaforme", true, v => { _view.ShowPlatforms = v; _view.Invalidate(); });
+            plat.ToolTipText = "Percorso delle piattaforme mobili, calcolato come nel gioco: fino al primo tile non vuoto (H: max 12 caselle, V: max 6 righe)";
+            ts2.Items.Add(plat);
             _route = Toggle("Percorso", false, v => { _view.ShowRoute = v; if (v) UpdateRoute(); });
             ts2.Items.Add(_route);
 
@@ -131,6 +145,8 @@ namespace IlManiero.Creator.UI
             _view.Edited += (s, e) => AfterEdit();
             _view.SelectionChanged += (s, e) => ShowProps();
             _view.CellPicked += (s, c) => Test(c.X, c.Y);
+            _view.ClipStateChanged += (s, e) => UpdateClipButtons();
+            _view.PasteRequested += (s, e) => Paste();
             SetTool(MapTool.Pencil);
         }
 
@@ -145,6 +161,7 @@ namespace IlManiero.Creator.UI
                 case MapTool.Fill: return "Riempi";
                 case MapTool.Picker: return "Contagocce";
                 case MapTool.Eraser: return "Gomma";
+                case MapTool.Select: return "Selezione";
                 case MapTool.Enemies: return "Nemici";
                 default: return "Partenza";
             }
@@ -243,6 +260,27 @@ namespace IlManiero.Creator.UI
             _view.Tool = t;
             foreach (var kv in _toolButtons) kv.Value.Checked = kv.Key == t;
             if (t != MapTool.Enemies && _view.Selected != null) { _view.Selected = null; ShowProps(); _view.Invalidate(); }
+            if (t != MapTool.Select) _view.ClearSelection();
+            bool sel = t == MapTool.Select;
+            _clipSep.Visible = _copyB.Visible = _cutB.Visible = _pasteB.Visible = sel;
+            if (sel) _status.Text = "Selezione: trascina sulla mappa per scegliere un blocco, poi Copia / Taglia / Incolla (Ctrl+C / X / V, Canc = svuota)";
+            UpdateClipButtons();
+        }
+
+        void Paste()
+        {
+            if (MapView.Clip == null || _view.Level == null) return;
+            if (_view.Tool != MapTool.Select) SetTool(MapTool.Select);
+            _view.BeginPaste();
+            _status.Text = "Incolla: blocco di " + MapView.Clip.W + " x " + MapView.Clip.H + " - clic = posa (angolo in alto a sinistra), destro o Esc = annulla";
+        }
+
+        void UpdateClipButtons()
+        {
+            if (_copyB == null) return;
+            _copyB.Enabled = _cutB.Enabled = _view.HasSelection && !_view.Pasting;
+            _pasteB.Enabled = MapView.Clip != null && _view.Level != null;
+            _pasteB.Checked = _view.Pasting;
         }
 
         void ShowBrush()
