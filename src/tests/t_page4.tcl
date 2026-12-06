@@ -14,7 +14,7 @@ after time 40 { tap 7 0x80 }
 proc wr16 {a v} { wr $a [expr {$v & 255}]; wr [expr {$a+1}] [expr {($v >> 8) & 255}] }
 proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
 after time 41 noen
-after time 52 { set cr [rd 0xC7AE]; L "cr=$cr"; wr16 0xC8A0 336; wr16 0xC8A5 [expr {(21-$cr)*16}] }
+after time 52 { set cr [rd 0xC7AE]; L "cr=$cr"; wr16 0xC8A0 352; wr16 0xC8A5 [expr {(21-$cr)*16}] }
 after time 53 { L "hero=[rd 0xC8A0],[rd 0xC8A5] cr=[rd 0xC7AE]"; screenshot "$R/c4_0.png"; L "pagina" }
 after time 53.5 { screenshot "$R/c4_1.png"; L "dopo N: mask=[rd 0xE3CC] snd=[rd 0xE3B2] pc=[format %04X [reg PC]] sp=[format %04X [reg SP]]" }
 after time 55 { screenshot "$R/c4_2.png"; L "t55 pc=[format %04X [reg PC]]" ; exit }

@@ -17,27 +17,27 @@ after time 29 { tap 8 0x40 0.1 }
 after time 30 { tap 8 0x40 0.1 }
 after time 40 { tap 7 0x80 }
 after time 41 noen
-proc place {yw} { wr16 0xCE43 [expr {20*16+$yw}]; wr16 0xCE48 100; wr16 0xCE4A 100; wr16 0xCE41 100 }
+proc place {yw} { wr16 0xCE43 [expr {20*16+$yw}]; wr16 0xCE48 116; wr16 0xCE4A 116; wr16 0xCE41 116 }
 after time 55 {
   L "sel=[rd 0xCCB1] tall=[rd 0xC7AF] cr=[rd 0xC7AE] [bs]"
   wr 0xC7C8 3
   place 112
-  wr16 0xC8A0 20
+  wr16 0xC8A0 36
 }
 after time 56 { L "t56 visibile: [bs] swo=[rd 0xCD34],[rd 0xCD35],[rd 0xCD37] [rd 0xCD38] [rd 0xCD3C] [rd 0xCD40]"; screenshot "$R/boss1.png" }
 after time 57 {
   place 112
   wr 0xE3B8 50; wr 0xE3B9 108; wr 0xE3BA 0; wr 0xE3BB [expr {112+8}]; wr 0xE3BC 0
-  wr16 0xC8A0 20; wr16 0xC8A5 144
+  wr16 0xC8A0 36; wr16 0xC8A5 144
   L "pre-bullet score=[rd 0xC7BF],[rd 0xC7C0],[rd 0xC7C1]"
 }
 after time 58 { L "bullet: [bs] life=[rd 0xE3B8] score=[rd 0xC7BF],[rd 0xC7C0],[rd 0xC7C1]" }
 after time 62 {
   wr 0xC8B1 0
   place 112
-  wr16 0xC8A0 100; wr16 0xC8A5 104; wr 0xC8A8 0x00; wr 0xC8A9 0x01
+  wr16 0xC8A0 116; wr16 0xC8A5 104; wr 0xC8A8 0x00; wr 0xC8A9 0x01
 }
-after time 63 { L "stomp: [bs] vy=[rd16 0xC8A8] score=[rd 0xC7BF],[rd 0xC7C0],[rd 0xC7C1] dead=[rd 0xC8B1]"; screenshot "$R/boss2.png"; wr16 0xC8A0 20; wr16 0xC8A5 144 }
+after time 63 { L "stomp: [bs] vy=[rd16 0xC8A8] score=[rd 0xC7BF],[rd 0xC7C0],[rd 0xC7C1] dead=[rd 0xC8B1]"; screenshot "$R/boss2.png"; wr16 0xC8A0 36; wr16 0xC8A5 144 }
 after time 68 {
   wr 0xCE47 0; wr 0xCE45 1; place 112
   wr 0xE3B8 50; wr 0xE3B9 108; wr 0xE3BA 0; wr 0xE3BB [expr {112+8}]; wr 0xE3BC 0

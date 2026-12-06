@@ -82,3 +82,5 @@ Correzioni (swengine.asm):
   l'oggetto tocca le colonne copiate o se entrano righe intere (camera Y).
 Risultato: 60 fotogrammi/s camminando avanti e indietro (gli sforamenti isolati li assorbe il flag del vblank); a camera ferma le
 tre viste coincidono col master tranne gli sprite. Lo scorrimento verticale veloce (scale) resta a ~54 fotogrammi/s, come prima.
+
+Nota: i livelli alti della campagna (tools/make_tall.py) hanno una colonna vuota davanti (PAD = 1): lo schermo nasconde gli 8 px a sinistra della camera 0 (R#25 MSK), quindi la colonna 0 del mondo si vedrebbe a meta. Mappa, partenza e nemici scorrono di una colonna. Chi disegna un livello nuovo lasci vuota la colonna 0.
