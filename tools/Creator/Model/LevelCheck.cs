@@ -73,6 +73,9 @@ namespace IlManiero.Creator.Model
             if (!sizeOk)
                 list.Add(E(Severity.Errore, string.Format("Dimensione {0}x{1}: il motore legge solo livelli 128x12 (normali) o 64x32 (alti)", W, H)));
 
+            if (W == Level.NormalW && H == Level.NormalH)
+                for (int r = 0; r < H; r++)
+                    if (L[W - 1, r] != 0) { list.Add(E(Severity.Errore, "I livelli normali hanno al massimo 127 colonne: l'ultima (127) non viene giocata (il motore aggiunge una colonna vuota davanti)", W - 1, r)); break; }
             int used = L.UsedWidth();
             if (used == 0) { list.Add(E(Severity.Errore, "Mappa vuota")); return; }
             if (used < 16) list.Add(E(Severity.Avviso, "Il livello e' largo solo " + used + " colonne (una schermata ne mostra 16)"));

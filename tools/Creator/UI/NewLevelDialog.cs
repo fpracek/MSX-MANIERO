@@ -12,7 +12,7 @@ namespace IlManiero.Creator.UI
         readonly TextBox _name = new TextBox { Width = 200 }, _title = new TextBox { Width = 200, MaxLength = 16 };
         readonly RadioButton _normal = new RadioButton { Text = "Normale 128 x 12 (editor del gioco, server)", AutoSize = true, Checked = true };
         readonly RadioButton _tall = new RadioButton { Text = "Alto 64 x 32 (campagna: scorrimento verticale, solo MSX2+)", AutoSize = true };
-        readonly NumericUpDown _width = new NumericUpDown { Minimum = 16, Maximum = 128, Value = 32, Width = 70 };
+        readonly NumericUpDown _width = new NumericUpDown { Minimum = 16, Maximum = 127, Value = 32, Width = 70 };
         readonly CheckBox _frame = new CheckBox { Text = "Con cornice (pavimento, muri, partenza e portale)", AutoSize = true, Checked = true };
         readonly Project _p;
 
@@ -41,7 +41,7 @@ namespace IlManiero.Creator.UI
             row("Formato", kind);
             row("Colonne usate", _width);
             row("", _frame);
-            _tall.CheckedChanged += (s, e) => { _width.Maximum = _tall.Checked ? Level.TallW : Level.NormalW; if (_tall.Checked && _width.Value > 32) _width.Value = 32; };
+            _tall.CheckedChanged += (s, e) => { _width.Maximum = _tall.Checked ? Level.TallW : Level.NormalW - 1; if (_tall.Checked && _width.Value > 32) _width.Value = 32; };
 
             var ok = new Button { Text = "Crea", DialogResult = DialogResult.None, AutoSize = true };
             var cancel = new Button { Text = "Annulla", DialogResult = DialogResult.Cancel, AutoSize = true };

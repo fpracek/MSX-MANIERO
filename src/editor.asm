@@ -265,7 +265,7 @@ nopk:   ld a,(v_pick)
         jr z,nomove
         ld a,(v_curx)
         add a,b
-        cp MAPW
+        cp MAPW-1               ; colonna 127 non disegnabile: il motore aggiunge una colonna vuota davanti (tall.asm)
         jr nc,skx
         ld (v_curx),a
 skx:    ld a,(v_cury)
