@@ -12,7 +12,7 @@ proc L {s} { global log; puts $log $s; flush $log }
 proc noen {} { for {set i 0} {$i < 8} {incr i} { debug write memory [expr {0xCA00+8*$i}] 0 }; after time 0.1 noen }
 proc bs {} { return "on=[rd 0xCE40] x=[rd16 0xCE41] y=[rd16 0xCE43] hp=[rd 0xCE45] dir=[rd 0xCE46] inv=[rd 0xCE47] yw=[rd16 0xCE4D]" }
 after time 24 { tap 7 0x80 }
-after time 28 { tap 8 0x40 0.1 }
+after time 28 { wr 0xCCB2 7; tap 8 0x40 0.1 }
 after time 29 { tap 8 0x40 0.1 }
 after time 30 { tap 8 0x40 0.1 }
 after time 40 { tap 7 0x80 }

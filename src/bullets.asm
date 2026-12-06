@@ -99,6 +99,12 @@ bg_a:   ld hl,bl_coin
         ret
 
 ; ogni fotogramma (da sw_update_i, dopo sw_objs): muove i proiettili, urti con muri e nemici, riempie gli oggetti 10-11 di SWO
+; ingresso da bul_tick_i (segmento 3): le routine chiamate qui (settile -> sw_tr) riportano A000 a HEROSEG; il ritorno dev'essere nel
+; segmento 3, quindi lo si rimappa prima di uscire (altrimenti si rientra in codice del segmento 3 con un altro segmento mappato)
+bt_w:   call bt_x
+        ld a,3
+        ld (0xB000),a
+        ret
 bt_x:   ld ix,BUL
         ld hl,SWO+40
         ld b,2

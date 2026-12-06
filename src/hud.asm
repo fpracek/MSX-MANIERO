@@ -255,7 +255,7 @@ plat_i:
         ld hl,plat_x
         jr b14c
 bul_tick_i:
-        ld hl,bt_x
+        ld hl,bt_w
         call b14c
         ld a,(bl_die)           ; esca: vita in meno (hud_die_i sta in questo segmento)
         or a
