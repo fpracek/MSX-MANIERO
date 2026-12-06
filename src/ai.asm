@@ -274,3 +274,52 @@ syf_n:  inc hl
         inc de
         djnz syf_l
         ret
+
+; ept_prune (props.asm): toglie i record EPT senza nemico sulla mappa. Spostata qui da swai.asm (segmento 3 pieno).
+epp_x:
+        xor a
+        ld (ept_i),a
+epp_l:  ld a,(ept_i)
+        ld hl,ept_n
+        cp (hl)
+        ret nc
+        add a,a
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,EPT
+        add hl,de
+        push hl
+        ld b,(hl)
+        inc hl
+        ld h,(hl)               ; riga
+        ld l,0
+        srl h
+        rr l                    ; riga * 128
+        ld e,b
+        ld d,0
+        add hl,de
+        ld de,MAP
+        add hl,de
+        ld a,(hl)
+        cp T_GOBLIN
+        jr z,epp_k
+        cp T_BAT
+        jr z,epp_k
+        pop de                  ; da togliere: ci si copia sopra l'ultimo record
+        ld hl,ept_n
+        dec (hl)
+        ld a,(hl)
+        add a,a
+        add a,a
+        add a,a
+        ld l,a
+        ld h,EPT>>8
+        ld bc,EP_LEN
+        ldir
+        jr epp_l
+epp_k:  pop hl
+        ld hl,ept_i
+        inc (hl)
+        jr epp_l

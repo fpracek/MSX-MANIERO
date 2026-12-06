@@ -306,24 +306,7 @@ play_end:
         ld a,(p_ring)
         or a
         call nz,ring_off
-        ld a,(p_win)            ; vittoria: si lascia suonare il jingle
-        or a
-        jr z,pe_nj
-        ld b,50
-pe_j:   push bc
-        ld a,b                  ; ultimi 16 fotogrammi: dissolvenza in uscita
-        srl a
-        cp 9
-        jr c,pe_f
-        ld a,8
-pe_f:   ld bc,pal_i
-        call seg3_tr
-        call vwait
-        call snd_tick
-        pop bc
-        djnz pe_j
-        ld a,8                  ; palette di nuovo normale
-        ld bc,pal_i
+        ld bc,fade_out_i        ; vittoria: si lascia suonare il jingle, con dissolvenza in uscita (swai.asm)
         call seg3_tr
 pe_nj:  call snd_off
         call map_load
@@ -833,6 +816,8 @@ land_at:
         push bc
         call probe
         pop bc
+        cp 5
+        call z,lad_ok
         push af
         call blocks
         jr c,la_y
@@ -859,10 +844,22 @@ la_y:   pop af
 la_n:   or a
         ret
 
+; scala (classe 5) sotto i piedi: e' un appoggio (come una piattaforma) se non ci si sta arrampicando e non si preme GIU' -> A = 2, altrimenti A = 5
+lad_ok: ld a,(v_k8)
+        and 0x40
+        ld hl,p_climb
+        or (hl)
+        ld a,5
+        ret nz
+        ld a,2
+        ret
+
 ; pavimento subito sotto i piedi (y+16) a x+B
 floor_at:
         ld c,16
         call probe
+        cp 5
+        call z,lad_ok
         push af
         call blocks
         jr c,fa_y

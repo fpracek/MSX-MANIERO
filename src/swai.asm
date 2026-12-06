@@ -22,53 +22,8 @@ ai_i:
         ret
 
 ept_prune_i:
-        xor a
-        ld (ept_i),a
-epp_l:  ld a,(ept_i)
-        ld hl,ept_n
-        cp (hl)
-        ret nc
-        add a,a
-        add a,a
-        add a,a
-        ld e,a
-        ld d,0
-        ld hl,EPT
-        add hl,de
-        push hl
-        ld b,(hl)
-        inc hl
-        ld h,(hl)               ; riga
-        ld l,0
-        srl h
-        rr l                    ; riga * 128
-        ld e,b
-        ld d,0
-        add hl,de
-        ld de,MAP
-        add hl,de
-        ld a,(hl)
-        cp T_GOBLIN
-        jr z,epp_k
-        cp T_BAT
-        jr z,epp_k
-        pop de                  ; da togliere: ci si copia sopra l'ultimo record
-        ld hl,ept_n
-        dec (hl)
-        ld a,(hl)
-        add a,a
-        add a,a
-        add a,a
-        ld l,a
-        ld h,EPT>>8
-        ld bc,EP_LEN
-        ldir
-        jr epp_l
-epp_k:  pop hl
-        ld hl,ept_i
-        inc (hl)
-        jr epp_l
-
+        ld hl,epp_x             ; il corpo sta nel segmento 14 (ai.asm)
+        jp b14c
 
 ; ---- dissolvenze (ALLINEAMENTO 5.4): la palette si scrive dalla ROM (palette) scalata di A/8, A = 0 (nero) .. 8 (normale)
 pal_i:  ld c,a
@@ -336,3 +291,23 @@ cg_w:   push bc
         scf
         ret
 s_cplk: db "LOCKED: CLEAR PREV.",0
+
+; vittoria: 50 fotogrammi di jingle, gli ultimi 16 con dissolvenza in uscita; poi palette di nuovo normale (da play_end)
+fade_out_i:
+        ld a,(p_win)
+        or a
+        ret z
+        ld b,50
+fo_l:   push bc
+        ld a,b
+        srl a
+        cp 9
+        jr c,fo_f
+        ld a,8
+fo_f:   call pal_i
+        call vwait
+        call snd_tick
+        pop bc
+        djnz fo_l
+        ld a,8
+        jp pal_i
