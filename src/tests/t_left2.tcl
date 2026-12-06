@@ -7,6 +7,7 @@ proc cam {} { return [expr {[debug read memory 0xC8F0]}] }
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
 after time 50 { keymatrixdown 8 0x80 }
-after time 58 { keymatrixup 8 0x80; keymatrixdown 8 0x10 }
-after time 70 { keymatrixup 8 0x10; screenshot "$R/left3.png" }
-after time 72 { exit }
+after time 62 { screenshot "$R/left6.png" }
+after time 64 { keymatrixup 8 0x80; keymatrixdown 8 0x10 }
+after time 78 { keymatrixup 8 0x10; screenshot "$R/left5.png" }
+after time 80 { exit }

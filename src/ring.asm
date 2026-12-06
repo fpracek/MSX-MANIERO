@@ -73,6 +73,13 @@ ring_off:                       ; fine prova: tutto come nell'editor
 
 ; HL = camera (px) -> R#27 = (8 - cam%8) % 8, R#26 = ((cam%256) + 7) / 8
 ring_setregs:
+        ld a,h                  ; camera a 0: niente maschera (nessuna colonna di ritorno), si vede la colonna 0 intera
+        or l
+        ld a,2
+        jr nz,rsr_m
+        xor a
+rsr_m:  ld e,25
+        call wrreg
         ld a,l
         and 7
         ld b,a
@@ -81,16 +88,11 @@ ring_setregs:
         and 7
         ld e,27
         call wrreg
-        ld h,0                  ; HL = cam & 255
-        ld de,7
-        add hl,de
-        srl h
-        rr l
-        srl h
-        rr l
-        srl h
-        rr l
-        ld a,l
+        ld a,l                  ; (cam%256 + 7) / 8 con il riporto a 9 bit
+        add a,7
+        rra
+        srl a
+        srl a
         ld e,26
         jp wrreg
 
@@ -176,9 +178,7 @@ ring_frame:
         dec a
         cp 12
         jr nc,rf_n0
-        ld h,0
-        ld l,e
-        dec hl
+        ld l,a                  ; H e' gia' 0 (bersaglio 0)
         jp ring_move
 rf_n0:
         or a
