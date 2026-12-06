@@ -8,10 +8,30 @@
 ; Il gioco sta nelle righe 8-183 di ogni vista: p_voff = 8, p_vh = 176 (vedi view_geo_i).
 ; Punteggi: moneta 10, gemma 50, chiave 100, nemico 50, livello 1000 (BCD a 3 byte). Vite: 3 per livello; il cuore ne da' una.
 LIFEMAX equ 5
+; statistiche della partita per la classifica (netscore.asm): tempo in fotogrammi, oggetti raccolti, vite perse.
+; Stanno nella zona libera 0xE340-0xE3FF (tra gli anelli della partita online e il modulo di rete); si azzerano a ogni avvio.
+r_t     equ 0xE380              ; 2 byte: fotogrammi di gioco (si fermano alla vittoria)
+r_it    equ 0xE382              ; oggetti raccolti (monete, gemme, chiave, cuori)
+r_dt    equ 0xE383              ; vite perse
+lb_lvl  equ 0xE384              ; 2 byte: livello della classifica (bit 15 = campagna, indice nei bit 0-7)
+lb_act  equ 0xE386              ; 0 = risultato dopo la vittoria, 1 = solo classifica
+lb_stub equ 0xE388              ; 22 byte: carica il modulo (segmento 15) in REC
+lb_tk   equ 0xE3A0              ; 4 byte: ticket del server per questa partita (0 = nessuno: tempo non certificabile)
+lb_sid  equ 0xE3A4              ; 2 byte: id del livello del server in gioco (0 = campagna)
 
 ; ------------------------------------------------------------------------- geometria delle viste
 view_geo_i:
-        ld a,(p_tall)
+        ld hl,0
+        ld (r_t),hl             ; statistiche azzerate a ogni avvio
+        xor a
+        ld (r_it),a
+        ld (r_dt),a
+        ld a,(p_foreign)        ; livello della campagna o del server: ticket per certificare il tempo
+        or a
+        jr z,vg_nt
+        ld a,2
+        call lb_go
+vg_nt:  ld a,(p_tall)
         or a
         jr nz,vg_t
         xor a
@@ -56,7 +76,11 @@ vg_i:   ld a,3
 ; ------------------------------------------------------------------------- eventi di gioco (A = tile / niente)
 hud_item_i:
         ld b,a
-        ld a,(p_tall)
+        ld hl,r_it
+        inc (hl)
+        jr nz,hud_ic
+        dec (hl)                ; (satura a 255)
+hud_ic: ld a,(p_tall)
         or a
         ret z
         ld a,b
@@ -147,7 +171,11 @@ hud_win_i:
         jr hud_add
 
 hud_die_i:
-        ld a,(p_tall)
+        ld hl,r_dt
+        inc (hl)
+        jr nz,hdi_c
+        dec (hl)
+hdi_c:  ld a,(p_tall)
         or a
         ret z
         ld a,(h_life)
@@ -668,7 +696,16 @@ hs_pg:  ld (h_pg),a
 
 ; ogni fotogramma (da sw_update_i): ridisegna se serve e sincronizza le viste
 hud_frame_i:
-        ld a,(p_tall)
+        ld a,(p_win)            ; il tempo corre fino alla vittoria
+        or a
+        jr nz,hf_n
+        ld hl,(r_t)
+        inc hl
+        ld a,h
+        or l
+        jr z,hf_n               ; (satura a 65535)
+        ld (r_t),hl
+hf_n:   ld a,(p_tall)
         or a
         ret z
         ld a,(h_dirty)
@@ -682,3 +719,66 @@ hud_fill_all_i:
         or a
         ret z
         jp hud_draw_i
+
+; ------------------------------------------------------------------------- classifica (modulo netscore.asm, segmento 15)
+; Ingresso da pagina 1 (swspr.asm: lb_call): A = indice del livello della campagna, bit 7 = solo classifica.
+; Il modulo (circa 1 KB) si copia in REC, che dopo la partita e' libero (il livello e' gia' stato decodificato).
+; La copia la fa un frammento in RAM: il codice del segmento 3 non puo' cambiare la finestra A000 sotto i propri piedi.
+lb_i:   rlca                    ; bit 7 = solo classifica (altrimenti: risultato, solo se si ha vinto)
+        and 1
+        jr nz,lb_go
+        ld a,(p_win)
+        or a
+        ret z
+        xor a
+lb_go:  ld (lb_act),a           ; 0 risultato, 1 classifica, 2 ticket di avvio
+        ld hl,(lb_sid)
+        ld a,h
+        or l
+        jr nz,lb_k
+        ld a,(cp_sel)
+        ld l,a
+        ld h,0x80
+lb_k:   ld (lb_lvl),hl
+        ld hl,lb_stub_rom
+        ld de,lb_stub
+        ld bc,lb_stub_end-lb_stub_rom
+        ldir
+        call lb_stub
+        jp REC
+lb_stub_rom:                    ; codice senza riferimenti a etichette: funziona dalla copia in lb_stub
+        ld a,NETSEG
+        ld (0xB000),a
+        ld hl,0xA000
+        ld de,REC
+        ld bc,NETSC_LEN
+        ldir
+        ld a,3
+        ld (0xB000),a
+        ret
+lb_stub_end:
+
+; A = codice d'errore di rete -> HL = messaggio (spostato dalla pagina 1: chiamato da netui.asm)
+err_msg_i:
+        ld hl,m_nounapi
+        cp 1
+        ret z
+        ld hl,m_dns
+        cp 2
+        ret z
+        ld hl,m_noopen
+        cp 3
+        ret z
+        ld hl,m_notmo
+        cp 4
+        ret z
+        ld hl,m_toobig
+        cp 7
+        ret z
+        ld hl,m_badfmt
+        cp 8
+        ret z
+        ld hl,m_srverr
+        ret
+
+

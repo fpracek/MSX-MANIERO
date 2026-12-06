@@ -122,6 +122,13 @@ Title menu -> **NETWORK SETTINGS** (or **N** in the editor): server `127.0.0.1` 
 
 Security note: the key travels **in clear text** over UDP; use it only on trusted networks. More in [`docs/PROVA_RETE.md`](docs/PROVA_RETE.md).
 
+### Leaderboards (per level: time, items, lives lost)
+Clearing a campaign level shows your time, items and lives lost, sends them to the server and shows your rank and the top table;
+**TAB** in the campaign menu opens the leaderboard of the selected level. The server computes the points
+(`5000 + 100 per item - 400 per life lost - 5 per second`), keeps each player's (or pair's) best run per level, and keeps separate
+boards for solo and pairs (same computer, or online with the partner's name merged automatically). Times are **certified**: the game asks the server for a one-use ticket when a level starts, and the server rejects a result whose time does not match its own clock (no invented times, slow-motion or turbo emulation). Works for campaign and server levels. Optional read-only web page:
+`python levelserver.py 0.0.0.0 --http 8080`. Details: [`docs/LEADERBOARD.md`](docs/LEADERBOARD.md).
+
 ### Self test
 `python net/server/selftest.py` exercises the protocol against a local server (no MSX needed).
 

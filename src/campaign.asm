@@ -7,6 +7,8 @@ cp_sel  equ FBUF+0xB1
 cp_done equ FBUF+0xB2           ; 2 byte: bit i = livello i superato (solo in questa sessione)
 
 do_campaign:
+        ld hl,0
+        ld (lb_sid),hl          ; livelli della campagna (non del server)
         call hide_cursor
         ld a,(p_ring)
         or a
@@ -38,6 +40,8 @@ cp_loop:
         jr nz,cp_esc
         bit 7,a                 ; INVIO
         jr nz,cp_play
+        bit 3,a                 ; TAB: classifica del livello selezionato
+        jp nz,cp_tab
         ld a,(v_e8)
         bit 0,a                 ; SPAZIO
         jr nz,cp_play
@@ -127,6 +131,8 @@ cpd_s:  ld a,(cp_done)
         or h
         ld (cp_done+1),a
         call cp_save            ; i progressi restano nella flash (record impostazioni)
+        xor a
+        call lb_call            ; risultato (tempo, oggetti, vite perse) e invio alla classifica
 cp_again:
         ld a,(o_net)
         or a
@@ -191,6 +197,10 @@ cy_d:   ld l,a
         ld h,0
         ld (GRPACY),hl
         ret
+
+cp_tab: ld a,0x80             ; (il livello lo ricava lb_i da cp_sel)
+        call lb_call
+        jp cp_a0
 
 cp_draw:
         ld hl,p_clear

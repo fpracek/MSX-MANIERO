@@ -205,6 +205,8 @@ tall_decode: ld bc,tall_decode_i
            jr sw_tr
 ask_title: ld bc,ask_title_i            ; nome del livello prima di pubblicare (titolo.asm)
            jp seg3_tr
+lb_call:   ld bc,lb_i                   ; classifica: A = livello della campagna (bit 7 = solo classifica)
+           jp seg3_tr
 hud_item:  ld bc,hud_item_i             ; A = tile raccolto
            jp seg3_tr
 tall_spawn: ld bc,tall_spawn_all

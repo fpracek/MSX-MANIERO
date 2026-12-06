@@ -24,9 +24,19 @@ Gioco in due da remoto (relay, nessun stato di gioco sul server):
   12 PING   : 12 rid payload...  -> 92 rid payload... (eco, per misurare la latenza)
   Una stanza si libera dopo 120 s senza traffico; un giocatore muto da 15 s lascia il posto a chi si unisce.
 
+Classifiche per livello (scores.py: punti = 5000 + 100 a oggetto - 400 a vita persa - 5 a secondo):
+  22 START  : 22 rid user12 key16 level2 cat1 room1          (ticket all'avvio del livello: certifica il tempo)
+     -> A2 rid status ticket4
+  20 SCORE  : 20 rid user12 key16 level2 cat1 room1 hz1 frames2 items1 deaths1 ticket4
+              cat: 1 solo, 2 coppia sullo stesso computer, 3 coppia online (room = stanza); hz = 50/60; level: bit15 = campagna
+     -> A0 rid status rank2 total2 points2 newbest1
+  21 TOP    : 21 rid level2 cat1 page1   (cat 1 = soli, 2 = coppie; 8 voci per pagina)
+     -> A1 rid status total2 count1 + count record da 19 byte: name12 points2 min1 sec1 tenth1 items1 deaths1
+
 status: 0 ok, 1 autenticazione, 2 formato, 3 troppo grande, 4 upload sconosciuto, 10 titolo gia' presente (senza distinzione
 fra maiuscole e minuscole),
-        5 offset fuori sequenza, 6 livello inesistente, 7 limite utente, 9 richiesta errata
+        5 offset fuori sequenza, 6 livello inesistente, 7 limite utente, 9 richiesta errata, 11 partita non plausibile (troppo breve),
+        12 ticket mancante/non valido/gia' usato, 13 tempo non coerente con l'orologio del server
 
 Un livello e' un blob opaco: "LV" ... CRC16 (CCITT-FALSE, little-endian) negli ultimi 2 byte.
 Nota di sicurezza: UDP in chiaro, la chiave viaggia in chiaro (da sostituire con
@@ -39,6 +49,8 @@ import struct
 import sys
 import time
 
+import scores
+
 HOST = "127.0.0.1"
 PORT = 9100
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +60,7 @@ PAGE = 6
 MAX_PER_USER = 50
 UPLOAD_TTL = 60
 ROOM_TTL = 120
+CAMPAIGN_LEVELS = 4        # livelli fissi della campagna (src/campaign.asm cp_n)
 STALE = 15                 # secondi senza traffico dopo i quali un giocatore puo' essere sostituito
 
 
@@ -112,6 +125,7 @@ class Server:
         self.log = log or (lambda *a: None)
         self.rooms = {}            # room -> {"addr": [a0, a1], "t": ultimo traffico}
         self.out = []              # pacchetti da inviare ad altri indirizzi: (addr, bytes)
+        self.scores = scores.Scores(store.root)
 
     # ---- gestori ----
     def handle(self, data: bytes, addr):
@@ -120,7 +134,8 @@ class Server:
         op, rid = data[0], data[1]
         fn = {1: self.h_list, 2: self.h_get, 3: self.h_putbeg,
               4: self.h_putchk, 5: self.h_putend, 0x10: self.h_join,
-              0x11: self.h_input, 0x12: self.h_ping}.get(op)
+              0x11: self.h_input, 0x12: self.h_ping,
+              0x20: self.h_score, 0x21: self.h_top, 0x22: self.h_start}.get(op)
         if not fn:
             return bytes([op | 0x80, rid, 9])
         try:
@@ -192,6 +207,48 @@ class Server:
 
     def h_ping(self, op, rid, d, addr):
         return bytes([0x92]) + d[1:]
+
+    # ---- classifiche ----
+    def level_labels(self):
+        return {"C%d" % i for i in range(CAMPAIGN_LEVELS)} | {"S%s" % k for k in self.store.index}
+
+    def h_start(self, op, rid, d, addr):
+        user = unfix(d[2:14])
+        key = unfix(d[14:30])
+        level, cat, room = struct.unpack_from("<HBB", d, 30)
+        if not self.authed(user, key):
+            return bytes([0xA2, rid, 1, 0, 0, 0, 0])
+        if cat not in (1, 2, 3):
+            return bytes([0xA2, rid, 2, 0, 0, 0, 0])
+        if scores.level_label(level) not in self.level_labels():
+            return bytes([0xA2, rid, 6, 0, 0, 0, 0])
+        t = self.scores.start(user, level, cat)
+        self.log("start %s %s cat=%d" % (user, scores.level_label(level), cat))
+        return bytes([0xA2, rid, 0]) + struct.pack("<I", t)
+
+    def h_score(self, op, rid, d, addr):
+        user = unfix(d[2:14])
+        key = unfix(d[14:30])
+        level, cat, room, hz, frames, items, deaths, ticket = struct.unpack_from("<HBBBHBBI", d, 30)
+        if not self.authed(user, key):
+            return bytes([0xA0, rid, 1, 0, 0, 0, 0, 0, 0])
+        st, rank, total, points, best = self.scores.submit(user, level, cat, room, hz, frames, items, deaths,
+                                                           labels=self.level_labels(), ticket=ticket)
+        self.log("score %s %s cat=%d f=%d i=%d d=%d -> st=%d rank=%d/%d pts=%d"
+                 % (user, scores.level_label(level), cat, frames, items, deaths, st, rank, total, points))
+        return bytes([0xA0, rid, st]) + struct.pack("<HHHB", rank, total, points, best)
+
+    def h_top(self, op, rid, d, addr):
+        level, cat, page = struct.unpack_from("<HBB", d, 2)
+        if scores.level_label(level) not in self.level_labels():
+            return bytes([0xA1, rid, 6, 0, 0, 0])
+        total, rows = self.scores.top_page(level, cat, page)
+        return bytes([0xA1, rid, 0]) + struct.pack("<HB", total, len(rows)) + b"".join(rows)
+
+    def titles(self):
+        t = {"C%d" % i: "Campaign level %d" % (i + 1) for i in range(CAMPAIGN_LEVELS)}
+        t.update({"S%s" % k: e["title"] for k, e in self.store.index.items()})
+        return t
 
     def authed(self, user, key):
         return self.store.users.get(user) == key
@@ -283,10 +340,15 @@ def main():
     ap.add_argument("host", nargs="?", default=HOST, help="indirizzo di ascolto (0.0.0.0 = tutte le interfacce)")
     ap.add_argument("ttl", nargs="?", type=float, default=0, help="secondi di vita (0 = per sempre)")
     ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--store", default=STORE, help="cartella dei dati (livelli, utenti, classifiche)")
+    ap.add_argument("--http", type=int, default=0, help="porta di una pagina web con le classifiche (0 = disattivata)")
     args = ap.parse_args()
-    store = Store(STORE)
+    store = Store(args.store)
     seed(store)
     srv = Server(store)
+    if args.http:
+        scores.serve_http(srv, args.host, args.http)
+        print("Classifiche su http://%s:%d/ (JSON: /api)" % (args.host, args.http), flush=True)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind((args.host, args.port))
     sock.settimeout(1.0)

@@ -928,24 +928,6 @@ vram_w: di
         out (0x99),a
         jp vei
 
-; imposta l'indirizzo VRAM di scrittura 0x10000+HL (pagina 2)
-vram_w_hi:
-        di
-        ld a,h
-        rlca
-        rlca
-        and 3
-        or 4
-        out (0x99),a
-        ld a,0x8E
-        out (0x99),a
-        ld a,l
-        out (0x99),a
-        ld a,h
-        and 0x3F
-        or 0x40
-        out (0x99),a
-        jp vei
 
 ; Geometria del tileset in VRAM: i tile (16x16) stanno in righe da 16 tile (16 righe di pixel); la riga r del tileset
 ; (tile 16r..16r+15) sta alla y assoluta trow_tab[r] (0..1023 = pagina*256 + riga). Le righe stanno negli spazi liberi
@@ -1145,6 +1127,7 @@ netrt_rom:                                              ; segmento 9 (i tile 192
         include "hudfont.inc"                   ; segmento 14: font dell'HUD (finestra 8000)
         ent
         ds 0x2000-(hudfont_end-0x8000),0xFF
-        ds 0x2000,0xFF                          ; segmento 15 (libero)
+        include "netscore.asm"                  ; segmento 15: classifica (si copia in REC quando serve, vedi hud.asm lb_i)
+        ds 0x2000-(netscore_end-REC),0xFF
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)
         ds 0x40000-0x20000-128,0xFF

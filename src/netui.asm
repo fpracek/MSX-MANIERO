@@ -38,6 +38,8 @@ br_loop:
         jp nz,br_exit
         bit 7,a                 ; INVIO
         jp nz,br_go
+        bit 3,a                 ; TAB: classifica del livello selezionato
+        jp nz,br_go
         ld a,(v_e8)
         bit 5,a
         jr nz,br_up
@@ -273,45 +275,36 @@ bg_l:   add hl,de
 bg_p:   ld e,(hl)
         inc hl
         ld d,(hl)
-        push de
+        ld (lb_sid),de          ; livello del server per la classifica
+        ld a,(v_e7)
+        bit 3,a
+        jr nz,bg_view
         ld hl,m_brget
         ld (br_msg),hl
         call br_draw
-        pop hl
+        ld hl,(lb_sid)
         call NETRT+6
         or a
         jr nz,bg_err
         call blob_check
         or a
         jr nz,bg_err
-        jp play_foreign
+        call play_foreign
+        xor a
+        jp lb_call              ; risultato (se ha vinto) e classifica
+bg_view:
+        ld a,0x80
+        call lb_call
+        call br_draw
+        jp br_loop
 bg_err: call err_msg
         ld (br_msg),hl
         call br_draw
         jp br_loop
 
-; A = codice d'errore di rete -> HL = messaggio
-err_msg:
-        ld hl,m_nounapi
-        cp 1
-        ret z
-        ld hl,m_dns
-        cp 2
-        ret z
-        ld hl,m_noopen
-        cp 3
-        ret z
-        ld hl,m_notmo
-        cp 4
-        ret z
-        ld hl,m_toobig
-        cp 7
-        ret z
-        ld hl,m_badfmt
-        cp 8
-        ret z
-        ld hl,m_srverr
-        ret
+; A = codice d'errore di rete -> HL = messaggio (il codice sta nel segmento 3: hud.asm err_msg_i)
+err_msg: ld bc,err_msg_i
+        jp seg3_tr
 
 ; il blob in REC (n_glen byte) e' un livello 128x12 valido? A = 0 si', 8 no
 blob_check:
