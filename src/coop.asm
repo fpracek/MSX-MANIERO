@@ -101,11 +101,12 @@ jr_u:   bit 0,e
 jr_d:   bit 1,e
         jr z,jr_b
         or 0x40
-jr_b:   bit 4,e
-        jr nz,jr_j
-        bit 5,e
+jr_b:   bit 4,e                 ; pulsante A = salto, pulsante B = azione (porta)
+        jr z,jr_j
+        or 1
+jr_j:   bit 5,e
         ret z
-jr_j:   or 1
+        or 4
         ret
 
 ; calcola p_in1 / p_in2 (la riga 8 della tastiera resta in v_k8 per il resto del gioco)
@@ -113,6 +114,7 @@ read_inputs:
         ld a,8
         call readrow
         cpl
+        and 0xF1                ; HOME/INS/DEL (bit 1-3) non sono tasti di gioco
         ld (v_k8),a
         ld (p_in1),a
         xor a
@@ -128,9 +130,7 @@ read_inputs:
         ld a,(p_two)
         or a
         jr nz,ri_2
-        ld a,(p_in1)
-        ld (v_k8),a
-        ret
+        jp act_read             ; (imposta anche v_k8)             ; + tasto azione (hud.asm)
 ri_2:   ld a,0x40
         call joy_read           ; giocatore 2: joystick 2 + tastiera A S D W, Z salta
         ld (p_in2),a
@@ -164,9 +164,7 @@ ri_t:   IFDEF TESTBUILD
         or (hl)
         ld (hl),a
         ENDIF
-        ld a,(p_in1)
-        ld (v_k8),a
-        ret
+        jp act_read             ; (imposta anche v_k8)
 
 ; ------------------------------------------------------------------------- un fotogramma a due giocatori
 play_2p:

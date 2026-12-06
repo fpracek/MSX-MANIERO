@@ -1098,7 +1098,6 @@ tile_names_end:
         include "swreach.asm"
         include "swprops.asm"
         include "swcam.asm"
-        include "titolo.asm"
         include "tall.asm"
         include "hud.asm"
         include "irq.asm"
@@ -1126,7 +1125,12 @@ netrt_rom:                                              ; segmento 9 (i tile 192
         disp 0x8000
         include "hudfont.inc"                   ; segmento 14: font dell'HUD (finestra 8000)
         ent
-        ds 0x2000-(hudfont_end-0x8000),0xFF
+        ; il nome del livello (titolo.asm) sta in coda al segmento 14, mappato in A000 solo da ask_title (swspr.asm)
+        disp 0xA000+(hudfont_end-0x8000)
+        include "titolo.asm"
+titolo_end:
+        ent
+        ds 0x2000-(hudfont_end-0x8000)-(titolo_end-0xA000-(hudfont_end-0x8000)),0xFF
         include "netscore.asm"                  ; segmento 15: classifica (si copia in REC quando serve, vedi hud.asm lb_i)
         ds 0x2000-(netscore_end-REC),0xFF
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)

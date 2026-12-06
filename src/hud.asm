@@ -18,6 +18,8 @@ lb_act  equ 0xE386              ; 0 = risultato dopo la vittoria, 1 = solo class
 lb_stub equ 0xE388              ; 22 byte: carica il modulo (segmento 15) in REC
 lb_tk   equ 0xE3A0              ; 4 byte: ticket del server per questa partita (0 = nessuno: tempo non certificabile)
 lb_sid  equ 0xE3A4              ; 2 byte: id del livello del server in gioco (0 = campagna)
+bn_t    equ 0xE3A8              ; fotogrammi residui dell'avviso nella fascia bassa (0 = nessun avviso)
+dr_lat  equ 0xE3A9              ; 1 = l'avviso "porta chiusa" e' gia' stato dato per questa pressione del tasto azione
 
 ; ------------------------------------------------------------------------- geometria delle viste
 view_geo_i:
@@ -26,6 +28,8 @@ view_geo_i:
         xor a
         ld (r_it),a
         ld (r_dt),a
+        ld (bn_t),a
+        ld (dr_lat),a
         ld a,(p_foreign)        ; livello della campagna o del server: ticket per certificare il tempo
         or a
         jr z,vg_nt
@@ -153,12 +157,75 @@ hd_b:   ld a,(h_dirty)
         ld (h_dirty),a
         ret
 
+; porta d'uscita (da t_win in pagina 1): nei livelli alti si esce solo con il tasto azione (bit 2 di v_k8) e, se il livello ha
+; una chiave, a chiave raccolta; altrimenti compare "THE DOOR IS LOCKED!" per 100 fotogrammi, una volta per pressione.
+; Nei livelli piatti (senza HUD) l'uscita resta al contatto.
+door_try_i:
+        ld a,(p_tall)
+        or a
+        jr z,dt_go
+        ld a,(v_k8)
+        and 4
+        ret z
+        ld a,(p_needk)
+        or a
+        jr z,dt_go
+        ld a,(p_keys)
+        or a
+        jr nz,dt_go
+        ld a,(dr_lat)
+        or a
+        ret nz
+        inc a
+        ld (dr_lat),a
+        ld a,100
+        ld (bn_t),a
+        ld a,(h_dirty)
+        or 0x20
+        ld (h_dirty),a
+        ret
+dt_go:  call hud_win_i
+        ld a,1
+        ld (p_win),a
+        ld (p_exit),a
+        call snd_music_off
+        ld a,SFX_WIN
+        jp sfx_a
+
+; ogni fotogramma (da read_inputs): tasto azione = N (giocatore 1) / X (giocatore 2); il joystick lo da' joy_read (pulsante B)
+act_read_i:
+        ld a,4
+        call readrow
+        bit 3,a                 ; N
+        jr nz,ar_2
+        ld hl,p_in1
+        set 2,(hl)
+ar_2:   ld a,(p_two)
+        or a
+        ld a,(p_in1)
+        jr z,ar_c
+        ld c,a
+        ld a,5
+        call readrow
+        bit 5,a                 ; X
+        ld a,c
+        ld hl,p_in2
+        jr nz,ar_o
+        set 2,(hl)
+ar_o:   or (hl)
+ar_c:   and 4
+        jr nz,ar_v
+        ld (dr_lat),a           ; nessuno preme il tasto azione: la prossima pressione puo' dare di nuovo l'avviso
+ar_v:   ld a,(p_in1)
+        ld (v_k8),a
+        ret
+
 hud_kill_i:
         ld a,(p_tall)
         or a
         ret z
         ld de,0x0050
-        jr hud_add
+        jp hud_add
 
 hud_win_i:
         ld a,(p_tall)
@@ -168,7 +235,7 @@ hud_win_i:
         or a
         ret nz
         ld de,0x1000
-        jr hud_add
+        jp hud_add
 
 hud_die_i:
         ld hl,r_dt
@@ -297,7 +364,14 @@ hud_draw_i:
         ld d,3
         call hud_str
         call hd_n3
-        ; ---- fascia bassa: LIFE cuori AMMO caselle KEY chiave nn
+        call hd_bot             ; fascia bassa: LIFE cuori AMMO caselle KEY chiave nn
+        call hd_filetti
+        xor a
+        ld (h_dirty),a
+        ret
+
+; fascia bassa completa (anche per ripristinarla dopo un avviso)
+hd_bot:
         ld hl,s_life
         ld bc,0x0101
         ld d,1
@@ -319,11 +393,9 @@ hud_draw_i:
         ld bc,0x1B01
         ld d,0
         call hud_str
-        call hd_keys
-        call hd_filetti
-        xor a
-        ld (h_dirty),a
-        ret
+        ld a,0xFF
+        ld (h_lr),a             ; ombra invalidata: le cifre della chiave si ridisegnano
+        jp hd_keys
 
 ; ---- pezzi della fascia (usati dal disegno completo e dall'aggiornamento parziale)
 hd_n1:
@@ -463,6 +535,29 @@ hud_upd_i:
         out (0x99),a
         call vei
         ld a,(h_dirty)
+        bit 5,a                 ; avviso: la fascia bassa diventa il messaggio
+        jr z,hu_nb
+        ld hl,s_lock
+        ld bc,0x0001
+        ld d,1
+        call hud_str
+        ld a,(h_dirty)
+        and 0xDF
+        or 16
+        ld (h_dirty),a
+hu_nb:  ld a,(h_dirty)
+        bit 6,a                 ; fine dell'avviso: si ripristina la fascia bassa
+        jr z,hu_nr
+        and 0xBF
+        ld (h_dirty),a
+        ld a,8                  ; fascia bassa pulita (sfondo nero) e ridisegnata
+        ld (h_nrow),a
+        ld c,0x11
+        ld a,196
+        call hud_fill
+        call vdp_wait
+        call hd_bot
+hu_nr:  ld a,(h_dirty)
         bit 0,a
         jr z,hu_l
         call hd_n1
@@ -477,10 +572,10 @@ hud_upd_i:
         ld a,(h_more)
         or a
         jr nz,hu_l
-        call hd_keys
+        call hd_keys_g
 hu_l:   ld a,(h_dirty)
         bit 1,a
-        call nz,hd_life
+        call nz,hd_life_g
         call hd_filetti
         ld a,(h_more)
         or a
@@ -488,6 +583,17 @@ hu_l:   ld a,(h_dirty)
         ld a,1                  ; restano cifre: il prossimo fotogramma continua
         ld (h_dirty),a
         ret
+
+hd_keys_g:                      ; con l'avviso a schermo la fascia bassa non si tocca (si ridisegna alla fine)
+        ld a,(bn_t)
+        or a
+        ret nz
+        jp hd_keys
+hd_life_g:
+        ld a,(bn_t)
+        or a
+        ret nz
+        jp hd_life
 
 hd_filetti:                     ; filetti blu solo sulle fasce ridisegnate (bit 3 = alta, bit 4 = bassa); la bassa va copiata nelle viste
         call vdp_wait
@@ -647,6 +753,7 @@ s_ammo: db "AMMO",0
 s_key:  db "KEY",0
 s_box:  db "bbbbb",0
 s_keyi: db "a",0
+s_lock: db "    THE DOOR IS LOCKED!         ",0
 
 
 ; copia la fascia bassa (256x8: pagina 0 righe 196-203) nelle pagine 1 e 2: l'HUD basso si vede nella pagina mostrata, senza cambiare pagina a meta' schermo
@@ -708,7 +815,16 @@ hud_frame_i:
 hf_n:   ld a,(p_tall)
         or a
         ret z
-        ld a,(h_dirty)
+        ld a,(bn_t)
+        or a
+        jr z,hf_d
+        dec a
+        ld (bn_t),a
+        jr nz,hf_d
+        ld a,(h_dirty)          ; scaduto: ripristino della fascia bassa
+        or 0x40
+        ld (h_dirty),a
+hf_d:   ld a,(h_dirty)
         or a
         ret z
         jp hud_upd_i

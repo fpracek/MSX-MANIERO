@@ -36,7 +36,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | 3.4 Sparo e proiettili | DA FARE | Non implementato (nel `TECHNICAL.md` §9); l'HUD mostra AMMO vuoti. Nemici si eliminano saltandoci sopra (SFX_STOMP) |
 | 3.5 Vite, colpi, morte | PARZ | Vite, morte, checkpoint (`T_CHKPT`), game over che torna al menu: si. Niente riserva/vita extra a punteggio, niente password al game over |
 | 3.6 Raccolte (monete, chiavi, cuori, bonus) | PARZ | Moneta 1 / gemma 5 / chiave / cuore (livelli alti). Punteggio a 6 cifre su HUD 1UP/HI/2UP. Niente moneta bonus sprite ne' messaggio "NOW GRAB THE BONUS COIN" |
-| 3.7 Porta d'uscita | PARZ | Porta (`T_PORTT/B`) che richiede la chiave se il livello ne ha una: si. Si esce al contatto, **senza tasto azione**; niente "THE DOOR IS LOCKED", niente porta d'ingresso finta |
+| 3.7 Porta d'uscita | PARZ (aggiornato) | **Fatto nei livelli alti (campagna):** si esce con il tasto azione (N / X / pulsante B del joystick) e, se il livello ha una chiave, a chiave raccolta; senza chiave compare "THE DOOR IS LOCKED!" nella fascia bassa per 100 fotogrammi, una volta per pressione (`door_try_i`, `act_read_i` in `hud.asm`; test `src/tests/t_door.tcl`). Nei livelli piatti (senza HUD) l'uscita resta al contatto. Manca la porta d'ingresso finta |
 | 3.8 Camera | PARZ | Scroll orizzontale+verticale con camera di co-op condivisa; lo scroll verticale e' a scatti (`TECHNICAL.md` §9). Niente camera morbida selezionabile |
 
 ## 4. Giocatori e controlli
@@ -44,7 +44,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 |---|---|---|
 | 4.1 1P / turni / co-op | PARZ | 1P e co-op OK; **turni** da fare; stato per giocatore (punteggio, vite) presente |
 | 4.2 Scambio rapido stato co-op | N/A | Il motore ha due blocchi eroe separati, non uno scambio di variabili globali |
-| 4.3 Tasti ridefinibili, tasto azione | DA FARE | Mappa fissa |
+| 4.3 Tasti ridefinibili, tasto azione | PARZ | Tasto azione presente (bit 2 dei tasti: N = giocatore 1, X = giocatore 2, pulsante B dei joystick, sincronizzato anche online). Mappa ancora fissa, niente REDEFINE KEYS |
 | 4.4 Joystick | OK | Joystick 1 e 2 letti dal PSG (`docs/COOP.md`); pulsante B non usato |
 | 4.5 Prestazioni co-op | OK | Ciclo misurato (`t_frames/t_perf`, profiler); flicker dell'HUD verificato dopo la fusione |
 

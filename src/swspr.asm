@@ -203,8 +203,12 @@ tall_init: ld bc,tall_init_i
            jr sw_tr
 tall_decode: ld bc,tall_decode_i
            jr sw_tr
-ask_title: ld bc,ask_title_i            ; nome del livello prima di pubblicare (titolo.asm)
-           jp seg3_tr
+ask_title: ld a,14                      ; nome del livello (titolo.asm, in coda al segmento 14); i flag tornano come li lascia la routine
+           ld (0xB000),a
+           call ask_title_i
+           ld a,HEROSEG
+           ld (0xB000),a
+           ret
 lb_call:   ld bc,lb_i                   ; classifica: A = livello della campagna (bit 7 = solo classifica)
            jp seg3_tr
 hud_item:  ld bc,hud_item_i             ; A = tile raccolto
@@ -220,6 +224,8 @@ irq_stop:  ld bc,irq_stop_i
 hud_kill:  ld bc,hud_kill_i
            jp seg3_tr
 hud_win:   ld bc,hud_win_i
+           jp seg3_tr
+act_read:  ld bc,act_read_i
            jp seg3_tr
 hud_die:   ld bc,hud_die_i
            jp seg3_tr

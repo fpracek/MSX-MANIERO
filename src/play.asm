@@ -949,19 +949,8 @@ touch:  cp 3
         add hl,hl
         ld (p_sy),hl
         ret
-t_win:  ld a,(p_needk)          ; con una chiave nel livello l'uscita funziona solo a chiave raccolta
-        or a
-        jr z,tw_ok
-        ld a,(p_keys)
-        or a
-        ret z
-tw_ok:  call hud_win
-        ld a,1
-        ld (p_win),a
-        ld (p_exit),a
-        call snd_music_off
-        ld a,SFX_WIN
-        jp sfx_a
+t_win:  ld bc,door_try_i        ; uscita: tasto azione e chiave (hud.asm, segmento 3)
+        jp seg3_tr
 t_spring:
         ld hl,(p_vy)
         bit 7,h
