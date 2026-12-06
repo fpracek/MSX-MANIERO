@@ -38,9 +38,12 @@ p_cnt   equ V+0xBF
 
 ; ------------------------------------------------------------------------- avvio / fine
 do_play:
-        call play_init
-        ld bc,pal_in_i          ; dissolvenza in entrata (swai.asm)
+        xor a                   ; schermo nero mentre il livello si disegna: poi la dissolvenza
+        ld bc,pal_i
         call seg3_tr
+        call play_init
+        ld a,1
+        ld (p_fd),a             ; dissolvenza in entrata: la fa il ciclo di gioco, dopo qualche fotogramma (pal_st_i, swai.asm)
 pl_loop:
         ld a,(sw_on)
         or a
@@ -54,6 +57,8 @@ pl_loop:
 pl_v38: call scroll_flip
 pl_vc:
         call snd_tick
+        ld bc,pal_st_i
+        call seg3_tr
         call read_inputs        ; tastiera + joystick; v_k8 = tasti del giocatore 1
         ld a,7
         call readrow

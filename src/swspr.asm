@@ -152,6 +152,8 @@ SWSCR_Y equ 736                 ; area di lavoro: pagina 2, riga 224 (0x17000)
 pl_sw:  call sw_vwait
         call sw_show
         call snd_tick
+        ld bc,pal_st_i          ; dissolvenza in entrata (se in corso)
+        call seg3_tr
         call read_inputs
         ld a,7
         call readrow

@@ -134,19 +134,24 @@ pl_s2:  djnz pl_s1
         ret
 
 ; dissolvenza in entrata (8 passi da 2 fotogrammi), all'avvio della prova
-pal_in_i:
-        ld c,0
-pi_f:   push bc
-        ld a,c
-        call pal_i
-        call vwait
-        call vwait
-        pop bc
-        inc c
-        ld a,c
-        cp 9
-        jr nz,pi_f
-        ret
+p_fd    equ FBUF+0xB4           ; 0 = nessuna dissolvenza in entrata; 1.. = fotogramma (la luminosita' sale dopo 6 fotogrammi neri)
+pal_st_i:
+        ld hl,p_fd
+        ld a,(hl)
+        or a
+        ret z
+        inc a
+        ld (hl),a
+        sub 6
+        jr nc,ps_p
+        xor a
+ps_p:   srl a
+        cp 8
+        jr c,ps_s
+        ld (hl),0               ; fine della dissolvenza
+        ld a,8
+ps_s:   jp pal_i
+
 
 ; ---- storia (ALLINEAMENTO 1.2 / 5.2): testi in storytext.inc (segmento 2, mappato in 8000 con BANKW = 2; pc_bk = 0x3D fa tornare
 ; print_char a quel segmento). Ingresso da pagina 1 (swspr.asm: story), A = 0 cartello del capitolo (con l'introduzione al primo
@@ -330,4 +335,4 @@ cg_w:   push bc
         djnz cg_w
         scf
         ret
-s_cplk: db "LOCKED: CLEAR THE LAST ONE",0
+s_cplk: db "LOCKED: CLEAR PREVIOUS",0
