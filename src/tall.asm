@@ -43,8 +43,8 @@ tall_decode_i:
         pop bc
         jr td_go
 td_ne:  add hl,bc
-td_go:  ld de,BIG
-        ld bc,BIGW*BIGH
+td_go:  ld de,BIG+1            ; una colonna davanti al livello (muro, vedi td_w): lo schermo nasconde 8 px a sinistra (R#25 MSK)
+        ld bc,BIGW*BIGH-1       ; (la colonna 63 di ogni riga e' vuota: i livelli alti sono larghi 32)
 td_lp:  ld a,(hl)
         inc hl
         bit 7,a
@@ -84,12 +84,13 @@ td_k:   inc hl
         ld a,b
         or c
         jr nz,td_s
-        ld hl,BIG+BIGW*BIGH-2   ; una colonna vuota davanti al livello: lo schermo nasconde 8 px a sinistra della camera 0 (R#25 MSK)
-        ld de,BIG+BIGW*BIGH-1   ; (la colonna 63 di ogni riga e' vuota: i livelli alti sono larghi 32)
-        ld bc,BIGW*BIGH-1
-        lddr
-        xor a
-        ld (BIG),a
+        ld hl,BIG               ; colonna 0 = muro (mai visibile: la camera parte da 8), cosi' l'eroe non cade nel vuoto
+        ld de,BIGW
+        ld b,BIGH
+        ld a,T_BRICK
+td_w:   ld (hl),a
+        add hl,de
+        djnz td_w
         ld a,1
         ld (p_tall),a
         xor a
@@ -533,7 +534,7 @@ flat_conv:
         ld de,BIG
         ld b,MAPH
 fc_r:   push bc
-        xor a                   ; colonna 0 di BIG sempre vuota (vedi td_san): la colonna 127 di MAP non viene copiata
+        ld a,T_BRICK            ; colonna 0 di BIG: muro nascosto sotto la maschera (la colonna 127 di MAP non viene copiata)
         ld (de),a
         inc de
         ld bc,63
