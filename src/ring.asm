@@ -164,21 +164,23 @@ rm_end: ld hl,(r_nlo)
 
 ; segue l'eroe: obiettivo = x - 112, entro il livello; passo 1..6 px
 ring_frame:
-        ld hl,(p_x)
-        ld de,112
+        call rf_tgt
+        ld de,(p_cam)
+        ld a,h
+        or l
+        jr nz,rf_n0             ; bersaglio 0 (bordo sinistro): la zona morta non deve lasciare la camera a 1..12
+        ld a,d
         or a
-        sbc hl,de
-        bit 7,h
-        jr z,rf_p
-        ld hl,0
-rf_p:   push hl
-        ld de,(p_cmax)
-        or a
-        sbc hl,de
-        pop hl
-        jr c,rf_c
-        ld hl,(p_cmax)
-rf_c:   ld de,(p_cam)
+        jr nz,rf_n0
+        ld a,e
+        dec a
+        cp 12
+        jr nc,rf_n0
+        ld h,0
+        ld l,e
+        dec hl
+        jp ring_move
+rf_n0:
         or a
         sbc hl,de               ; differenza obiettivo - camera
         bit 7,h
@@ -227,22 +229,26 @@ rf_dn:  ld hl,(p_cam)
         jp ring_move
 
 ; riposizionamento (riavvio/checkpoint): camera sull'eroe, anello riempito da zero
-ring_respawn_cam:
-        ld hl,(p_x)
+; bersaglio della camera (eroe - 112, entro 0..p_cmax) -> HL
+rf_tgt: ld hl,(p_x)
         ld de,112
         or a
         sbc hl,de
         bit 7,h
-        jr z,rr_p
+        jr z,rf_p
         ld hl,0
-rr_p:   push hl
+rf_p:   push hl
         ld de,(p_cmax)
         or a
         sbc hl,de
         pop hl
-        jr c,rr_c
+        ret c
         ld hl,(p_cmax)
-rr_c:   call ring_fill
+        ret
+
+ring_respawn_cam:
+        call rf_tgt
+        call ring_fill
         xor a
         ld (p_page),a
         ld (p_job),a
