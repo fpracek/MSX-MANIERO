@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import gen_maniero as GM  # noqa: E402
 
 ROOT = os.path.join(HERE, "..")
-OUTD = os.path.join(ROOT, "editor")
+OUTD = os.path.join(ROOT, "src")
 SEG_FIRST = 10                 # primo segmento ROM dei frame
 SEG_MAX = 8000                 # byte utili per segmento (codice + dati)
 
@@ -56,6 +56,7 @@ for i in range(6):
 for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 52-55: eroe che sale/scende le scale (di schiena)
     for k, n in (("a", 128), ("b", 132)):
         FRAMES.append(("%s_climb_%s" % (who, k), n, remap))
+FRAMES.append(("bul", 16, None))                                                # id 56: proiettile (palla bianca, cella 16 della tavola)
 
 
 def load_frames():
@@ -150,7 +151,7 @@ def main():
     tab = ["; generato da tools/gen_swsprites.py - NON modificare a mano: id di frame -> segmento e indirizzo (finestra 8000)",
            "SWF_COUNT equ %d" % len(frames)]
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
-                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54)):
+                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))

@@ -1,0 +1,189 @@
+; bullets.asm - sparo e proiettili (campagna, sprite software). Codice in coda al segmento 14, finestra 8000 (disp 0x8A00): lo si
+; chiama da hud.asm (bul_fire_i / bul_tick_i / bg_x) dopo aver mappato il segmento in BANKW. Qui dentro NON si chiamano routine che
+; cambiano BANKW (sfx_a, hud_str, ...): l'effetto sonoro si lascia in bl_snd (numero + 1) e lo suona il chiamante.
+;
+; Regole (da "Il Maniero", ALLINEAMENTO 3.4): un proiettile per giocatore in volo, gittata limitata (BLIFE fotogrammi a 4 px),
+; si spara solo con munizioni (riserva comune, max 5, si parte da AMMO0, +1 ogni 5 monete), nemico abbattuto +50 punti.
+; Tasti: M (giocatore 1), C (giocatore 2) o il pulsante B del joystick (bit 3 dei tasti: act_read_i). Si spara al fronte di salita.
+; Il proiettile e' l'oggetto software 10/11 (frame SWF_BUL: la palla occupa i pixel 4-11 della cella 16x16).
+
+; ogni passo di fisica di un eroe vivo (play_physics): crea il proiettile se c'e' un fronte di salita del tasto
+bf_x:   ld a,(sw_on)
+        or a
+        ret z
+        ld a,(p_two)
+        or a
+        jr z,bf_0
+        ld a,(p_cur)
+bf_0:   ld c,a                  ; C = giocatore (0/1)
+        ld e,a
+        ld d,0
+        ld hl,bl_prev
+        add hl,de
+        ld a,(v_k8)
+        and 8
+        ld b,a
+        ld a,(hl)
+        ld (hl),b               ; stato di questo fotogramma
+        or a
+        ret nz                  ; gia' premuto: niente nuovo sparo
+        ld a,b
+        or a
+        ret z
+        ld a,(bl_ammo)
+        or a
+        ret z
+        ld ix,BUL
+        ld a,c
+        or a
+        jr z,bf_s
+        ld ix,BUL+5
+bf_s:   ld a,(ix+0)
+        or a
+        ret nz                  ; il suo proiettile e' ancora in volo
+        ld (ix+0),BLIFE
+        ld a,(p_face)
+        ld (ix+4),a
+        ld hl,(p_x)
+        ld de,8
+        or a
+        jr z,bf_r
+        ld de,-8
+bf_r:   add hl,de
+        ld a,l
+        and 0xFE                ; gli sprite software stanno su x pari
+        ld (ix+1),a
+        ld (ix+2),h
+        ld a,(p_y)
+        ld (ix+3),a
+        ld hl,bl_ammo
+        dec (hl)
+        ld hl,h_dirty           ; la fascia bassa mostra le munizioni
+        set 2,(hl)
+        ld a,SFX_HIT+1
+        ld (bl_snd),a
+        ret
+
+; una moneta raccolta: ogni 5 una munizione (max 5)
+bg_x:   ld hl,bl_coin
+        inc (hl)
+        ld a,(hl)
+        cp 5
+        ret c
+        ld (hl),0
+        ld a,(bl_ammo)
+        cp 5
+        ret nc
+        inc a
+        ld (bl_ammo),a
+        ld hl,h_dirty
+        set 2,(hl)
+        ret
+
+; ogni fotogramma (da sw_update_i, dopo sw_objs): muove i proiettili, urti con muri e nemici, riempie gli oggetti 10-11 di SWO
+bt_x:   ld ix,BUL
+        ld hl,SWO+40
+        ld b,2
+bu_l:   push bc
+        push hl
+        ld a,(ix+0)
+        or a
+        jp z,bu_fill
+        dec (ix+0)
+        ld l,(ix+1)
+        ld h,(ix+2)
+        ld de,4
+        ld a,(ix+4)
+        or a
+        jr z,bu_m
+        ld de,-4
+bu_m:   add hl,de
+        ld (ix+1),l
+        ld (ix+2),h
+        ld de,8                 ; centro della palla: (x+8, y+8)
+        add hl,de
+        ld a,(ix+3)
+        add a,8
+        ld e,a
+        ld d,0
+        call tclass             ; A = classe del tile
+        cp 1
+        jr z,bu_die
+        cp 6
+        jr z,bu_die
+        cp 0xFF
+        jr z,bu_die
+        ld iy,ENT
+        ld c,E_MAX
+bu_e:   ld a,(iy+0)
+        or a
+        jr z,bu_en
+        ld l,(ix+1)
+        ld h,(ix+2)
+        ld e,(iy+1)
+        ld d,(iy+2)
+        or a
+        sbc hl,de
+        bit 7,h
+        jr z,bu_p
+        call neg_hl
+bu_p:   ld a,h
+        or a
+        jr nz,bu_en
+        ld a,l
+        cp 12
+        jr nc,bu_en
+        ld a,(ix+3)
+        sub (iy+3)
+        jr nc,bu_q
+        neg
+bu_q:   cp 12
+        jr nc,bu_en
+        push iy                 ; colpito: vita del nemico (ENP+3)
+        pop hl
+        ld de,ENP-ENT+3
+        add hl,de
+        dec (hl)
+        jr nz,bu_hit
+        ld (iy+0),0             ; abbattuto
+        ld hl,p_kills
+        inc (hl)
+        push ix
+        call hud_kill_i         ; +50 punti
+        pop ix
+bu_hit: ld a,SFX_STOMP+1
+        ld (bl_snd),a
+bu_die: ld (ix+0),0
+        jr bu_fill
+bu_en:  ld de,8
+        add iy,de
+        dec c
+        jr nz,bu_e
+bu_fill:
+        pop hl
+        ld a,(ix+0)
+        or a
+        jr z,bu_off
+        ld (hl),SWF_BUL
+        inc hl
+        ld a,(ix+1)
+        ld (hl),a
+        inc hl
+        ld a,(ix+2)
+        ld (hl),a
+        inc hl
+        ld a,(ix+3)
+        ld (hl),a
+        inc hl
+        jr bu_nx
+bu_off: ld (hl),0xFF
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+bu_nx:  ld de,5
+        add ix,de
+        pop bc
+        dec b
+        jp nz,bu_l
+        ret

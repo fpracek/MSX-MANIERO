@@ -477,6 +477,7 @@ play_physics:
         ret nz
         jp respawn_hero
 pp_alive:
+        call bul_fire           ; sparo (bullets.asm)
         ; --- ambiente: acqua / scala (punto centrale) ---
         ld bc,0x0808
         call probe

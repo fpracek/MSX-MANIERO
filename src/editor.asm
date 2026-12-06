@@ -1130,7 +1130,14 @@ netrt_rom:                                              ; segmento 9 (i tile 192
         include "titolo.asm"
 titolo_end:
         ent
-        ds 0x2000-(hudfont_end-0x8000)-(titolo_end-0xA000-(hudfont_end-0x8000)),0xFF
+        ASSERT titolo_end-0xA000 <= 0xA00
+        ds 0xA00-(titolo_end-0xA000),0xFF
+        ; proiettili (bullets.asm): codice per la finestra 8000, offset 0xA00 del segmento 14
+        disp 0x8A00
+        include "bullets.asm"
+bullets_end:
+        ent
+        ds 0x2000-(bullets_end-0x8000),0xFF
         include "netscore.asm"                  ; segmento 15: classifica (si copia in REC quando serve, vedi hud.asm lb_i)
         ds 0x2000-(netscore_end-REC),0xFF
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)

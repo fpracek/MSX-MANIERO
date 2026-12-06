@@ -30,6 +30,10 @@ view_geo_i:
         ld (r_dt),a
         ld (bn_t),a
         ld (dr_lat),a
+        ld (BUL),a              ; nessun proiettile in volo
+        ld (BUL+5),a
+        ld (bl_prev),a
+        ld (bl_prev+1),a
         ld a,(p_foreign)        ; livello della campagna o del server: ticket per certificare il tempo
         or a
         jr z,vg_nt
@@ -71,6 +75,10 @@ vg_t:   xor a                   ; anello verticale: le 192 righe della pagina so
         ld (h_hi+2),a
         ld a,5
         ld (h_hi+1),a           ; HI iniziale 000500
+        ld a,AMMO0
+        ld (bl_ammo),a
+        xor a
+        ld (bl_coin),a
 vg_i:   ld a,3
         ld (h_life),a
         ld a,3
@@ -102,7 +110,11 @@ hud_ic: ld a,(p_tall)
         inc a
         ld (h_life),a
         jr hd_b
-hit_c:   ld de,0x0010
+hit_c:   push bc                ; ogni 5 monete una munizione
+        ld hl,bg_x
+        call b14c
+        pop bc
+        ld de,0x0010
 hud_add:
         ld hl,h_sc1
         ld a,(p_two)
@@ -196,10 +208,14 @@ dt_go:  call hud_win_i
 act_read_i:
         ld a,4
         call readrow
-        bit 3,a                 ; N
-        jr nz,ar_2
+        ld c,a
         ld hl,p_in1
+        bit 3,c                 ; N = azione
+        jr nz,ar_f
         set 2,(hl)
+ar_f:   bit 2,c                 ; M = sparo
+        jr nz,ar_2
+        set 3,(hl)
 ar_2:   ld a,(p_two)
         or a
         ld a,(p_in1)
@@ -207,18 +223,43 @@ ar_2:   ld a,(p_two)
         ld c,a
         ld a,5
         call readrow
-        bit 5,a                 ; X
-        ld a,c
         ld hl,p_in2
-        jr nz,ar_o
+        bit 5,a                 ; X = azione
+        jr nz,ar_x
         set 2,(hl)
-ar_o:   or (hl)
+ar_x:   ld a,3
+        call readrow
+        bit 0,a                 ; C = sparo
+        jr nz,ar_o
+        set 3,(hl)
+ar_o:   ld a,c
+        or (hl)
 ar_c:   and 4
         jr nz,ar_v
         ld (dr_lat),a           ; nessuno preme il tasto azione: la prossima pressione puo' dare di nuovo l'avviso
 ar_v:   ld a,(p_in1)
         ld (v_k8),a
         ret
+
+; ---- proiettili (bullets.asm, in coda al segmento 14: finestra 8000). Il codice di quel segmento non puo' chiamare routine che
+; cambiano BANKW (suoni, hud_str): tornano qui come bl_snd (numero di effetto + 1) e si suonano dopo.
+bul_fire_i:
+        ld hl,bf_x
+        jr b14c
+bul_tick_i:
+        ld hl,bt_x
+b14c:   ld a,14
+        ld (BANKW),a
+        call sw_jphl
+        ld a,SCCMAP
+        ld (BANKW),a
+        ld a,(bl_snd)
+        or a
+        ret z
+        dec a
+        ld hl,bl_snd
+        ld (hl),0
+        jp sfx_a
 
 hud_kill_i:
         ld a,(p_tall)
@@ -254,7 +295,9 @@ hdi_c:  ld a,(p_tall)
         ld a,(h_life)
         or a
         ret nz
-hdi_o:  ld a,1                  ; game over: si torna al menu e i punteggi ripartono da zero
+hdi_o:  ld a,AMMO0              ; game over: si torna al menu e punteggi e munizioni ripartono da zero
+        ld (bl_ammo),a
+        ld a,1
         ld (p_exit),a
         xor a
         ld (h_sc1),a
@@ -381,10 +424,7 @@ hd_bot:
         ld bc,0x0C01
         ld d,1
         call hud_str
-        ld hl,s_box
-        ld bc,0x1101
-        ld d,0
-        call hud_str
+        call hd_ammo
         ld hl,s_key
         ld bc,0x1701
         ld d,1
@@ -458,29 +498,38 @@ hnd_n:  inc hl
         jr nz,hnd_l
         ret
 hd_life:                        ; cuori nelle 5 caselle (vuote = spazi)
+        ld a,(h_life)
+        ld de,'`'*256+' '
+        ld bc,0x0601
+        jr hd_cells
+hd_ammo:                        ; munizioni: caselle piene / vuote
+        ld a,(bl_ammo)
+        ld de,'c'*256+'b'
+        ld bc,0x1101
+; A = quante caselle piene (su 5), D = glifo pieno, E = vuoto, B/C = colonna/fascia
+hd_cells:
+        push bc
+        ld c,a
         ld a,(h_dirty)
         or 16
         ld (h_dirty),a
         ld hl,h_buf
-        ld a,(h_life)
-        ld b,a
-        ld c,5
-hl_l:   ld a,b
+        ld b,5
+hc_l:   ld a,c
         or a
-        ld a,'`'
-        jr nz,hl_p
-        ld a,' '
-hl_p:   ld (hl),a
+        ld a,d
+        jr nz,hc_f
+        ld a,e
+hc_f:   ld (hl),a
         inc hl
-        ld a,b
+        ld a,c
         or a
-        jr z,hl_k
-        dec b
-hl_k:   dec c
-        jr nz,hl_l
+        jr z,hc_k
+        dec c
+hc_k:   djnz hc_l
         ld (hl),0
+        pop bc
         ld hl,h_buf
-        ld bc,0x0601
         ld d,0
         jp hud_str
 hd_keys:
@@ -573,10 +622,16 @@ hu_nr:  ld a,(h_dirty)
         or a
         jr nz,hu_l
         call hd_keys_g
-hu_l:   ld a,(h_dirty)
+hu_l:   ld a,(bn_t)             ; con l'avviso a schermo la fascia bassa non si tocca
+        or a
+        jr nz,hu_f
+        ld a,(h_dirty)
         bit 1,a
-        call nz,hd_life_g
-        call hd_filetti
+        call nz,hd_life
+        ld a,(h_dirty)
+        bit 2,a
+        call nz,hd_ammo
+hu_f:   call hd_filetti
         ld a,(h_more)
         or a
         ret z
@@ -589,11 +644,6 @@ hd_keys_g:                      ; con l'avviso a schermo la fascia bassa non si 
         or a
         ret nz
         jp hd_keys
-hd_life_g:
-        ld a,(bn_t)
-        or a
-        ret nz
-        jp hd_life
 
 hd_filetti:                     ; filetti blu solo sulle fasce ridisegnate (bit 3 = alta, bit 4 = bassa); la bassa va copiata nelle viste
         call vdp_wait
@@ -751,7 +801,6 @@ s_hi:   db "HI",0
 s_life: db "LIFE",0
 s_ammo: db "AMMO",0
 s_key:  db "KEY",0
-s_box:  db "bbbbb",0
 s_keyi: db "a",0
 s_lock: db "    THE DOOR IS LOCKED!         ",0
 

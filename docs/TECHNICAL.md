@@ -105,7 +105,7 @@ patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.m
 
 ## 9. Open items
 - Campaign levels 1-3 are not completed by the scripted bot (level 4 is); the planner says they are reachable, but narrow passages near ladders may need hand fixes (`PATCHES` in `tools/make_tall.py`).
-- Weapons/AMMO are not implemented (the HUD shows empty boxes); the original has them.
+- Shooting exists in the campaign only (software-sprite levels, `bullets.asm`); the ammo pool is shared by both players.
 - Vertical scroll is stepped; enemies that leave the window respawn at their start position.
 - UDP multiplayer is only designed; level sharing works.
 - Not tested on real hardware (Yamanooto flash timing, UNAPI cards, line-interrupt HUD).

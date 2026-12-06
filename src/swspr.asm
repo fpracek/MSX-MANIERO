@@ -11,11 +11,19 @@
 p_sw    equ PXV+6               ; 1 = abilita gli sprite software (V9958, un giocatore)
 sw_on   equ PXV+0x10            ; attivo nella prova corrente
 sw_S    equ PXV+0x11            ; pagina mostrata (0..2)
-SWN     equ 10                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1
+SWN     equ 12                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili (bullets.asm)
 SWO     equ 0xCD00              ; SWN x 4 byte: frame (0xFF = assente), x del mondo (2), y  (RAM di reach.asm: libera in gioco)
 SWOK    equ 0xCD40              ; 3 pagine x SWN: l'oggetto e' stato disegnato in quella vista
-SWX     equ 0xCD60              ; 3 x SWN: x nell'anello (pari)
-SWY     equ 0xCD80              ; 3 x SWN: y
+SWX     equ 0xCD68              ; 3 x SWN: x nell'anello (pari)
+SWY     equ 0xCD90              ; 3 x SWN: y
+; proiettili (bullets.asm): zona libera 0xE3B0-0xE3CF
+AMMO0   equ 3                    ; munizioni a inizio partita (si azzerano al game over); max 5, +1 ogni 5 monete
+BLIFE   equ 24                   ; fotogrammi di volo (4 px l'uno = 96 px di gittata)
+bl_ammo equ 0xE3B0               ; riserva comune dei giocatori
+bl_coin equ 0xE3B1               ; monete raccolte dall'ultima munizione
+bl_snd  equ 0xE3B2               ; effetto da suonare (numero + 1)
+bl_prev equ 0xE3B3               ; 2 byte: tasto di sparo premuto nel fotogramma precedente, per giocatore
+BUL     equ 0xE3B8               ; 2 x 5 byte: vita (0 = libero), x (2), y, direzione (0 destra, 1 sinistra)
 sw_cam  equ PXV+0x1C            ; 3 x 2 byte: camera di ogni pagina
 sw_lo   equ PXV+0x22            ; 4 x 2 byte: lo (primo px valido dell'anello) per le pagine 0..2 e il master (3)
 sw_idle equ PXV+0x2A            ; 2 byte: giri di attesa del vblank nell'ultimo fotogramma (misura del carico)
@@ -226,6 +234,8 @@ hud_kill:  ld bc,hud_kill_i
 hud_win:   ld bc,hud_win_i
            jp seg3_tr
 act_read:  ld bc,act_read_i
+           jp seg3_tr
+bul_fire:  ld bc,bul_fire_i             ; sparo (bullets.asm): da play_physics
            jp seg3_tr
 hud_die:   ld bc,hud_die_i
            jp seg3_tr

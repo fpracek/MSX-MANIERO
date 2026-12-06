@@ -178,5 +178,25 @@ h2_climb_b:
         outi : outi : outi : outi : outi : outi
         ret
 h2_climb_b_d:   db 17,17,17,17,22,70,70,65,21,100,100,97,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,21,204,204,204,204,81,28,204,204,204,204,193,21,204,204,204,204,81,28,204,204,204,204,193,21,204,204,204,204,81,17,21,85,85,81,17,23,247,117,85,87,113,23,119,113,23,119,113,17,17,17,17,17,17
+bul:
+        ld hl,bul_d
+        ld a,e : add a,3 : ld e,a : out (0x99),a : ld a,d : adc a,2 : ld d,a : out (0x99),a
+        outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ret
+bul_d:   db 17,17,17,175,250,17,26,255,255,161,31,255,255,241,31,255,255,241,26,255,255,161,17,175,250,17,17,17
 swfr13_end:
         ent

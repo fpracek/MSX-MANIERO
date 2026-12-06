@@ -106,7 +106,7 @@ jr_b:   bit 4,e                 ; pulsante A = salto, pulsante B = azione (porta
         or 1
 jr_j:   bit 5,e
         ret z
-        or 4
+        or 12                   ; B = azione (bit 2) e sparo (bit 3)
         ret
 
 ; calcola p_in1 / p_in2 (la riga 8 della tastiera resta in v_k8 per il resto del gioco)

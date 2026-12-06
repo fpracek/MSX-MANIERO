@@ -161,6 +161,7 @@ su_nv:  call vm_rows_view       ; livelli alti: righe entranti nella vista D
         ; attesa del VDP a ogni fotogramma, e camminando con la camera che scorre il ciclo sforava il vblank)
         call hud_frame_i        ; HUD dei livelli alti (hud.asm)
         call sw_objs            ; lista degli oggetti: nemici, eroe
+        call bul_tick_i         ; proiettili: movimento, urti e oggetti 10-11
         ; Prima si disegnano gli oggetti nella vista D (CPU) mentre il VDP copia la striscia entrante: si aspetta il VDP solo
         ; se l'oggetto tocca le colonne copiate (sw_dwait). Poi le cancellazioni nella vista E (comandi VDP, pagina diversa).
         ; Prima c'era un'attesa fissa della copia (~2,5 ms con la camera che scorre) prima di ogni disegno.
@@ -793,10 +794,9 @@ sx_d1:
 ; DE = pagina*SWN + oggetto corrente (A = pagina)
 sw_idx: ld c,a
         add a,a
-        add a,a
-        add a,a
         add a,c
-        add a,c
+        add a,a
+        add a,a                 ; pagina * SWN (12)
         ld c,a
         ld a,(sw_j)
         add a,c
