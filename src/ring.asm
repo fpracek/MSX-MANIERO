@@ -73,13 +73,6 @@ ring_off:                       ; fine prova: tutto come nell'editor
 
 ; HL = camera (px) -> R#27 = (8 - cam%8) % 8, R#26 = ((cam%256) + 7) / 8
 ring_setregs:
-        ld a,h                  ; camera a 0: niente maschera (nessuna colonna di ritorno), si vede la colonna 0 intera
-        or l
-        ld a,2
-        jr nz,rsr_m
-        xor a
-rsr_m:  ld e,25
-        call wrreg
         ld a,l
         and 7
         ld b,a
