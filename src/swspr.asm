@@ -23,6 +23,7 @@ bl_ammo equ 0xE3B0               ; riserva comune dei giocatori
 bl_coin equ 0xE3B1               ; monete raccolte dall'ultima munizione
 bl_snd  equ 0xE3B2               ; effetto da suonare (numero + 1)
 bl_prev equ 0xE3B3               ; 2 byte: tasto di sparo premuto nel fotogramma precedente, per giocatore
+p_vlim  equ 0xE3DA               ; 2 byte: velocita' massima orizzontale (acqua / terreno lento), calcolata da lim_x
 bn_s    equ 0xE3AA               ; 2 byte: testo dell'avviso (in coda al segmento 14)
 bm_st   equ 0xE3D0               ; moneta bonus: 0 non ancora, 1 visibile, 2 presa
 bm_left equ 0xE3D1               ; monete-tile ancora da raccogliere (0 = livello senza monete o gia' tutte prese)

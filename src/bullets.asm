@@ -8,7 +8,8 @@
 ; Il proiettile e' l'oggetto software 10/11 (frame SWF_BUL: la palla occupa i pixel 4-11 della cella 16x16).
 
 ; ogni passo di fisica di un eroe vivo (play_physics): crea il proiettile se c'e' un fronte di salita del tasto
-bf_x:   ld a,(sw_on)
+bf_x:   call lim_x
+        ld a,(sw_on)
         or a
         ret z
         ld a,(p_two)
@@ -342,3 +343,52 @@ bmh_b:  ld a,h
 
 s_lock:  db "    THE DOOR IS LOCKED!         ",0
 s_bonus: db " CONGRATULATIONS! GRAB THE BONUS",0
+
+; ---- terreni lenti (ALLINEAMENTO 3.3): sul legno l'eroe e' piu' lento, sull'erba ancora di piu'.
+; lim_x (ogni passo di fisica, prima di pp_clamp): p_vlim = velocita' massima orizzontale: in acqua 0xC0; a terra dipende
+; dal tile sotto i piedi (gt_tab: da, a, tipo 1 = lento 0x120 (75%), 2 = molto lento 0xC0 = 50%); altrimenti VMAX (0x180).
+lim_x:  ld de,VMAX
+        ld a,(p_water)
+        or a
+        jr z,lx_g
+        ld de,0x00C0
+        jr lx_s
+lx_g:   ld a,(p_ground)
+        or a
+        jr z,lx_s
+        ld bc,0x0810            ; punto sotto i piedi: E = tile
+        call probe
+        ld c,e
+        ld hl,gt_tab
+lx_l:   ld a,(hl)
+        cp 0xFF
+        jr z,lx_n0
+        ld a,c
+        cp (hl)
+        jr c,lx_n               ; tile < da
+        inc hl
+        ld a,(hl)
+        dec hl
+        cp c
+        jr c,lx_n               ; a < tile
+        inc hl
+        inc hl
+        ld a,(hl)
+        ld de,0x0120
+        dec a
+        jr z,lx_s
+        ld de,0x00C0
+        jr lx_s
+lx_n:   inc hl
+        inc hl
+        inc hl
+        jr lx_l
+lx_n0:  ld de,VMAX
+lx_s:   ld (p_vlim),de
+        ret
+
+; legno: assi, ponte, cornice, casse (6), mobili e travi di Il Maniero (cassapanche, tavoli, scaffali, sgabello, travi, armadio);
+; erba: molto lento
+gt_tab: db 6,6,1, 10,12,1, 71,78,1, 97,98,1, 100,102,1, 111,111,1
+        db 1,1,2
+        db 0xFF

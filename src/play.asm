@@ -477,7 +477,6 @@ play_physics:
         ret nz
         jp respawn_hero
 pp_alive:
-        call bul_fire           ; sparo (bullets.asm)
         ; --- ambiente: acqua / scala (punto centrale) ---
         ld bc,0x0808
         call probe
@@ -499,7 +498,8 @@ pp_nc:  ld a,b
         jr nz,pp_cl
         xor a
         ld (p_climb),a
-pp_cl:  ; --- movimento orizzontale ---
+pp_cl:  call bul_fire           ; limite di velocita' sul terreno (p_vlim) e sparo (bullets.asm)
+        ; --- movimento orizzontale ---
         ld hl,(p_vx)
         ld a,(v_k8)
         bit 7,a
@@ -535,11 +535,7 @@ pp_fn:  ld de,ACC
         ld hl,0
         jr pp_vdone
 pp_clamp:
-        ld a,(p_water)
-        or a
-        ld de,VMAX
-        jr z,pp_mx
-        ld de,0x00C0
+        ld de,(p_vlim)
 pp_mx:  bit 7,h
         jr nz,pp_neg
         push hl
