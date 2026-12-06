@@ -53,21 +53,18 @@ cp_loop:
 cp_up:  ld a,(cp_sel)
         or a
         jr z,cp_loop
-        ld c,' '
-        call cp_mark
-        ld a,(cp_sel)
-        dec a
-        ld (cp_sel),a
-        ld c,'>'
-        call cp_mark
-        jr cp_loop
+        ld e,0xFF
+        jr cp_mv
 cp_dn:  ld a,(cp_sel)
         cp cp_n-1
         jr nc,cp_loop
-        ld c,' '
+        ld e,1
+cp_mv:  ld c,' '
+        push de
         call cp_mark
+        pop de
         ld a,(cp_sel)
-        inc a
+        add a,e
         ld (cp_sel),a
         ld c,'>'
         call cp_mark
@@ -84,6 +81,9 @@ cp_guest:
         jr z,cp_pl0
         jp NETRT+15
 cp_play:
+        ld bc,cp_gate_i         ; livello bloccato se il precedente non e' superato (swai.asm): avviso e ritorno all'elenco
+        call seg3_tr
+        jp c,cp_a0
         ld a,(o_net)
         or a
         jr z,cp_pl0

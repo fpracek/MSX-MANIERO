@@ -304,3 +304,30 @@ stw_k:  pop bc
 stw_n:  djnz stw_l
         or a
         ret
+
+; ---- campagna a sblocco (campaign.asm, cp_play): il livello cp_sel si gioca solo se il precedente e' superato (bit in cp_done, che
+; resta nella flash). CF = 1 se bloccato (dopo un avviso di 70 fotogrammi). Vale per i 4 livelli fissi (cp_done basta un byte).
+cp_gate_i:
+        ld a,(cp_sel)
+        or a
+        ret z
+        ld b,a
+        ld a,(cp_done)
+cg_r:   rrca
+        djnz cg_r
+        ccf
+        ret nc
+        ld hl,8
+        ld (GRPACX),hl
+        ld hl,160
+        ld (GRPACY),hl
+        ld hl,s_cplk
+        call print_str
+        ld b,70
+cg_w:   push bc
+        call vwait
+        pop bc
+        djnz cg_w
+        scf
+        ret
+s_cplk: db "LOCKED: CLEAR THE LAST ONE",0

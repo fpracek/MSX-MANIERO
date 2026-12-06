@@ -98,7 +98,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 |---|---|---|
 | 10.1 HUD | OK | 1UP/HI/2UP in alto, LIFE/AMMO/KEY in basso, fisso via interrupt di riga (`irq.asm`); AMMO sempre vuoto |
 | 10.2 Menu e attract | PARZ | Menu titolo con 1P/2P/campagna/livelli del server/editor; niente ciclo attract ne' MODE turni |
-| 10.3 Password di livello | N/A (scelta) | Accantonate: il giocatore sceglie liberamente fra i livelli standard e quelli del server e cerca il punteggio migliore (classifica sul server); non serve riprendere da un capitolo |
+| 10.3 Password di livello | N/A (scelta) | Niente password: i progressi (livelli superati, `cp_done`) stanno nel record impostazioni della flash Yamanooto (`cp_save` / `cp_load`). Campagna a sblocco (`cp_gate_i`, `swai.asm`): un livello standard si gioca solo se il precedente e' superato, quelli gia' vinti si rigiocano sempre per migliorare il punteggio; i livelli del server sono sempre liberi |
 | 10.4 Classifica BEST 5 | PARZ | Classifica per livello **sul server** (punti da tempo, oggetti, vite perse; soli e coppie; tempi certificati). Niente BEST 5 locale a punteggio |
 | 10.5 Schermate di testo/avvisi | PARZ | Messaggi di rete/errore in inglese; nessun banner in gioco Font del testo (menu, messaggi, risultati) proprio, stile castello: `tools/gen_textfont.py` -> `src/textfont.inc`, stampa in `src/textdraw.asm` (al posto del font del BIOS) |
 
