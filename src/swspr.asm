@@ -260,6 +260,8 @@ irq_stop:  ld bc,irq_stop_i
            jr sw_tr
 hud_kill:  ld bc,hud_kill_i
            jr s3t
+story:     ld bc,story_i               ; cartello del capitolo / finale (swai.asm)
+           jr s3t
 hud_win:   ld bc,hud_win_i
            jr s3t
 act_read:  ld bc,act_read_i

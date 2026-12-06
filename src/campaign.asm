@@ -113,6 +113,8 @@ cpp_e:  ld e,(hl)
         add hl,de
         ld de,REC
         ldir                    ; il blob va in REC, poi come un livello scaricato
+        xor a
+        call story              ; cartello del capitolo (al primo livello anche l'introduzione)
         call play_foreign
         ld a,(p_win)
         or a
@@ -133,6 +135,8 @@ cpd_s:  ld a,(cp_done)
         call cp_save            ; i progressi restano nella flash (record impostazioni)
         xor a
         call lb_call            ; risultato (tempo, oggetti, vite perse) e invio alla classifica
+        ld a,1
+        call story              ; finale (solo dopo l'ultimo livello)
 cp_again:
         ld a,(o_net)
         or a
@@ -142,7 +146,7 @@ cp_again:
         jr nz,cp_lost
         ld a,(o_slot)
         or a
-        jr nz,cp_guest          ; l'ospite aspetta il livello successivo dell'host
+        jp nz,cp_guest          ; l'ospite aspetta il livello successivo dell'host
 cp_a0:  call hide_cursor
         call cp_draw
         jp cp_loop

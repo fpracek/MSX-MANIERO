@@ -147,3 +147,160 @@ pi_f:   push bc
         cp 9
         jr nz,pi_f
         ret
+
+; ---- storia (ALLINEAMENTO 1.2 / 5.2): testi in storytext.inc (segmento 2, mappato in 8000 con BANKW = 2; pc_bk = 0x3D fa tornare
+; print_char a quel segmento). Ingresso da pagina 1 (swspr.asm: story), A = 0 cartello del capitolo (con l'introduzione al primo
+; livello), A = 1 finale dopo l'ultimo livello (solo a boss sconfitto).
+story_i:
+        ld c,a
+        ld a,2
+        ld (BANKW),a
+        ld a,0x3D
+        ld (pc_bk),a
+        ld a,c
+        call st_body
+        xor a
+        ld (pc_bk),a
+        ld a,SCCMAP
+        ld (BANKW),a
+        ret
+
+st_body:
+        or a
+        jr nz,stb_f
+        ld a,(cp_sel)
+        or a
+        jr nz,stb_b
+        call st_clr
+        ld hl,st_intro
+        ld d,30
+        call st_ls
+        ld b,0
+        call st_wait
+stb_b:  call st_clr
+        ld a,(cp_sel)
+        and 3
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,st_ch
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld d,60
+        call st_ls
+        ld b,150
+        jp st_wait
+stb_f:  ld a,(p_win)
+        or a
+        ret z
+        ld a,(cp_sel)
+        cp 3
+        ret nz
+        call st_clr
+        ld a,(rl_mask)
+        and 0xF0
+        cp 0xF0
+        ld hl,st_fin_f
+        jr z,stf_g
+        ld hl,st_fin_s
+stf_g:  ld d,24
+        call st_ls
+        ld a,d
+        add a,8
+        ld hl,st_rel
+        call o_msg
+        ld a,(rl_mask)
+        call st_pc
+        ld hl,st_pag
+        call print_str
+        ld a,(rl_mask)
+        rrca
+        rrca
+        rrca
+        rrca
+        call st_pc
+        ld hl,st_of
+        call print_str
+        ld c,4
+stf_w:  ld b,0
+        call st_wait
+        ret c
+        dec c
+        jr nz,stf_w
+        ret
+
+st_clr: call hide_cursor
+        ld hl,p_clear
+        call vdp_cmd
+        ld a,15
+        ld (FORCLR),a
+        ld a,1
+        ld (BAKCLR),a
+        ret
+
+; HL = righe consecutive (blocco chiuso da uno 0 in piu'), D = y della prima -> D = y della riga successiva all'ultima
+st_ls:  ld a,(hl)
+        or a
+        ret z
+        push de
+        ld a,d
+        call o_msg
+        pop de
+        inc hl
+        ld a,d
+        add a,12
+        ld d,a
+        jr st_ls
+
+; stampa il numero di bit alti nel nibble basso di A
+st_pc:  ld b,0
+        ld c,4
+stp_l:  rrca
+        jr nc,stp_n
+        inc b
+stp_n:  dec c
+        jr nz,stp_l
+        ld a,b
+        add a,'0'
+        jp print_char
+
+; attende B fotogrammi (0 = 256) o un tasto (SPAZIO / INVIO / ESC): CF = 1 se premuto. In rete solo il tempo. Prima ignora i tasti ancora
+; premuti dalla schermata precedente (15 fotogrammi).
+st_wait:
+        push bc
+        ld b,15
+stw_s:  ei
+        halt
+        djnz stw_s
+        ld a,8
+        ld hl,v_prev8
+        call edge
+        ld a,7
+        ld hl,v_prev7
+        call edge
+        pop bc
+stw_l:  ei
+        halt
+        ld a,(o_net)
+        or a
+        jr nz,stw_n
+        push bc
+        ld a,8
+        ld hl,v_prev8
+        call edge
+        and 1
+        jr nz,stw_k
+        ld a,7
+        ld hl,v_prev7
+        call edge
+        and 0x84
+stw_k:  pop bc
+        jr z,stw_n
+        scf
+        ret
+stw_n:  djnz stw_l
+        or a
+        ret

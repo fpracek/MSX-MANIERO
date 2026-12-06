@@ -1092,7 +1092,11 @@ p1_end:
         include "../assets/tilenames.inc"
 tile_names_end:
         ent
-        ds 0x2000-(tile_names_end-tile_names),0xFF
+        disp 0x8000+(tile_names_end-0xA000)     ; testi della storia (storytext.inc): letti da swai.asm con BANKW = 2
+        include "storytext.inc"
+story_end:
+        ent
+        ds 0x2000-(story_end-0x8000),0xFF
         ; segmento 3: frame compilati dell'eroe (sprite software), finestra A000
         disp 0xA000
         include "swengine.asm"

@@ -16,7 +16,7 @@ esecuzione in questa passata.
 | Punto | Stato | Note |
 |---|---|---|
 | 1.1 Piattaforma | N/A / PARZ | Qui MSX2+/turbo R con V9958 (screen 5), SCC per l'audio, ROM 2 MB su Yamanooto/flash. Non serve GFX9000 |
-| 1.2 Storia e 9 capitoli | DA FARE | Campagna di 4 livelli alti (512x512 px) importati dalla ROM originale; niente storia, capitoli, diario, boss |
+| 1.2 Storia e 9 capitoli | PARZ | Storia adattata ai 4 livelli (`storytext.inc` in seg 2, `story_i` in `swai.asm`): introduzione prima del livello 1, cartello CHAPTER n + titolo + obiettivo a ogni livello, finale dopo il boss in due versioni (con le 4 pagine del diario = scoperta della mappa del tesoro, altrimenti 'cerca le pagine'), con RELICS e PAGES. Provato in openMSX (`t_story.tcl`, `t_story2.tcl`). Mancano i 9 capitoli e il colonnello Kraus come personaggio |
 | 1.3 Ciclo di gioco | PARZ | Esplora, monete/gemme/chiavi, uscita con chiave: si. Sparo, forzieri-premio, diario, riepilogo con bonus: no |
 | 1.4 Modalita' | PARZ | 1 giocatore e co-op sullo stesso computer: si (+ co-op online via relay UDP). **Turni (stile cabinato): no** |
 | 1.5 Comandi | PARZ | Frecce+SPAZIO / joystick 1; P2 joystick 2 o A D W S Z. Niente tasto sparo/azione, niente REDEFINE KEYS |
@@ -52,7 +52,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | Punto | Stato | Note |
 |---|---|---|
 | 5.1 Riorganizzazione tile oggetti | N/A | Tileset proprio (`gen_tiles.py`/`gen_maniero.py`, 64+ tile); le mappe originali sono state importate e rimappate |
-| 5.2 Palette/musica/testo per livello | PARZ | Un campo `theme` per livello (prato/caverna/castello) con sfondo/musica; niente testo di capitolo ne' cartello STAGE |
+| 5.2 Palette/musica/testo per livello | PARZ | Musica per capitolo (9.1) e testo del capitolo (schermata a tutto schermo prima del livello, 150 fotogrammi o un tasto; in rete solo il tempo) per i 4 livelli della campagna. Niente palette per livello ne' cartello sovrapposto al gioco |
 | 5.3 Livelli dei capitoli | PARZ | 4 livelli alti dall'originale (`import_maniero_levels.py`), non 9; i livelli 1-3 non sono completati dal bot di prova (`TECHNICAL.md` §9) |
 | 5.4 Dissolvenze di palette | OK | `pal_i` (`swai.asm`, seg 3): palette dalla ROM scalata di A/8. Dissolvenza in entrata all'avvio della prova (16 fotogrammi) e in uscita durante il jingle di vittoria. Verificata leggendo la palette VDP (`t_fade2.tcl`). Non sulla morte/game over |
 | 5.5 Torce animate | DA FARE | Il tile `T_TORCH` e' statico. Non si anima via palette (i colori fiamma sono condivisi con monete e altro) ne' con sprite (i 17 oggetti software sono tutti assegnati): servirebbe ridisegnare le celle visibili del buffer |
