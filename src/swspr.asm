@@ -226,9 +226,9 @@ ask_title: ld a,14                      ; nome del livello (titolo.asm, in coda 
            ld (0xB000),a
            ret
 lb_call:   ld bc,lb_i                   ; classifica: A = livello della campagna (bit 7 = solo classifica)
-           jp seg3_tr
+           jr s3t
 hud_item:  ld bc,hud_item_i             ; A = tile raccolto
-           jp seg3_tr
+           jr s3t
 tall_spawn: ld bc,tall_spawn_all
            jr sw_tr
 tall_wt:   ld bc,tall_wt_i
@@ -238,15 +238,15 @@ irq_start: ld bc,irq_start_i
 irq_stop:  ld bc,irq_stop_i
            jr sw_tr
 hud_kill:  ld bc,hud_kill_i
-           jp seg3_tr
+           jr s3t
 hud_win:   ld bc,hud_win_i
-           jp seg3_tr
+           jr s3t
 act_read:  ld bc,act_read_i
-           jp seg3_tr
+           jr s3t
 bul_fire:  ld bc,bul_fire_i             ; sparo (bullets.asm): da play_physics
-           jp seg3_tr
+           jr s3t
 hud_die:   ld bc,hud_die_i
-           jp seg3_tr
+s3t:       jp seg3_tr
 view_geo:  ld bc,view_geo_i
 sw_tr:     ld a,3
            ld (0xB000),a

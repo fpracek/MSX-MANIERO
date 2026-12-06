@@ -250,6 +250,9 @@ ar_v:   ld a,(p_in1)
 bul_fire_i:
         ld hl,bf_x
         jr b14c
+lever_i:
+        ld hl,lv_x
+        jr b14c
 bul_tick_i:
         ld hl,bt_x
 b14c:   ld a,14

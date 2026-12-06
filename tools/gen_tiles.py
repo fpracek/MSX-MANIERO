@@ -934,6 +934,36 @@ def add_maniero(tiles):
             tiles.append(t)
 
 
+def add_extra(tiles):
+    """Tile in coda (id dopo quelli del Maniero, cosi' i livelli esistenti non cambiano): leva (spenta / tirata) e cancello.
+    La leva e' un marcatore: al tocco diventa LEVERON e tutti i cancelli del livello (GATE, solidi) diventano vuoti."""
+    EX = [("LEVER", "Lever", "castle", TRIGGER, "Touch to open the gates"),
+          ("LEVERON", "Lever (pulled)", "castle", DECOR, "Pulled lever"),
+          ("GATE", "Gate", "castle", SOLID, "Solid until a lever is pulled")]
+    for key, name, cat, cl, desc in EX:
+        CATALOG.append((key, name, cat, cl, None, desc))
+    for on in (0, 1):                                        # indici della palette del Maniero: 1 nero, 6 marrone, 10 grigio, 9 rosso, 11 giallo
+        t = Tile(0)
+        t.rect(3, 13, 12, 14, 10)                            # base
+        t.rect(3, 15, 12, 15, 1)
+        if on:
+            t.line(8, 12, 12, 4, 6)
+            t.line(9, 12, 13, 4, 6)
+            t.disc(12.5, 3.5, 2, 11)
+        else:
+            t.line(8, 12, 3, 4, 6)
+            t.line(7, 12, 2, 4, 6)
+            t.disc(2.5, 3.5, 2, 9)
+        tiles.append(t)
+    g = Tile(1)                                              # cancello: sbarre di ferro su fondo nero
+    for x in (1, 5, 9, 13):
+        g.rect(x, 0, x + 1, 15, 10)
+        g.rect(x, 0, x, 15, 15)
+    g.rect(0, 2, 15, 3, 10)
+    g.rect(0, 12, 15, 13, 10)
+    tiles.append(g)
+
+
 def apply_edits(tiles):
     """Riapplica i tile modificati con il Creator (Tile Studio, tools/Creator). assets/tile_edits.json contiene, per ogni tile
     modificato, "pixels" (16 righe di 16 cifre esadecimali: indici della palette, 0 = cielo) e/o "class" (classe di collisione
@@ -967,6 +997,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     tiles = [c[4]() for c in CATALOG]
     add_maniero(tiles)
+    add_extra(tiles)
     apply_edits(tiles)
     n = len(CATALOG)
     assert n == len(tiles) and n <= 144

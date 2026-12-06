@@ -392,3 +392,54 @@ lx_s:   ld (p_vlim),de
 gt_tab: db 6,6,1, 10,12,1, 71,78,1, 97,98,1, 100,102,1, 111,111,1
         db 1,1,2
         db 0xFF
+
+; ---- leve e cancelli (ALLINEAMENTO 7.3): toccare una leva (T_LEVER) la tira (T_LEVERON) e svuota tutti i cancelli (T_GATE) del
+; livello. Un solo gruppo (nell'originale i cancelli hanno un indice). Le celle della finestra si cambiano con settile (ridisegno
+; e scrittura in BIG); i cancelli fuori dalla finestra si azzerano direttamente in BIG.
+lv_x:   ld a,(p_tcol)
+        ld (bo_col),a
+        ld a,(p_trow)
+        ld (bo_row),a
+        ld a,T_LEVERON
+        call settile
+        ld hl,MAP
+        ld bc,MAPW*MAPH
+lv_l:   ld a,T_GATE
+        cpir
+        jr nz,lv_b
+        push hl
+        push bc
+        dec hl
+        ld de,MAP
+        or a
+        sbc hl,de
+        ld a,l
+        and 127
+        ld (bo_col),a
+        add hl,hl
+        ld a,h                  ; indice / 128 = riga
+        ld (bo_row),a
+        xor a
+        call settile
+        pop bc
+        pop hl
+        ld a,b
+        or c
+        jr nz,lv_l
+lv_b:   ld a,(p_tall)
+        or a
+        jr z,lv_e
+        ld hl,BIG
+        ld bc,BIGW*BIGH
+lv_g:   ld a,T_GATE
+        cpir
+        jr nz,lv_e
+        dec hl
+        ld (hl),0
+        inc hl
+        ld a,b
+        or c
+        jr nz,lv_g
+lv_e:   ld a,SFX_KEY+1
+        ld (bl_snd),a
+        ret

@@ -927,6 +927,8 @@ touch:  cp 3
         jr z,t_win
         cp T_SPRING
         jr z,t_spring
+        cp T_LEVER
+        jr z,t_lever
         cp T_CHKPT
         ret nz
         ld a,(p_tcol)           ; checkpoint: da qui si riparte
@@ -946,8 +948,10 @@ touch:  cp 3
         add hl,hl
         ld (p_sy),hl
         ret
+t_lever: ld bc,lever_i         ; leva: apre i cancelli (bullets.asm)
+        jr t_sw3
 t_win:  ld bc,door_try_i        ; uscita: tasto azione e chiave (hud.asm, segmento 3)
-        jp seg3_tr
+t_sw3:   jp seg3_tr
 t_spring:
         ld hl,(p_vy)
         bit 7,h

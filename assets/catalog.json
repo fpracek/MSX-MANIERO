@@ -950,5 +950,29 @@
   "categoria": "castle",
   "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
+ },
+ {
+  "id": 119,
+  "key": "LEVER",
+  "nome": "Lever",
+  "categoria": "castle",
+  "classe": "marcatore",
+  "descrizione": "Touch to open the gates"
+ },
+ {
+  "id": 120,
+  "key": "LEVERON",
+  "nome": "Lever (pulled)",
+  "categoria": "castle",
+  "classe": "decorazione",
+  "descrizione": "Pulled lever"
+ },
+ {
+  "id": 121,
+  "key": "GATE",
+  "nome": "Gate",
+  "categoria": "castle",
+  "classe": "solido",
+  "descrizione": "Solid until a lever is pulled"
  }
 ]
