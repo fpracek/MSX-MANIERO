@@ -809,12 +809,18 @@ dsn:    ld hl,0
         ld (v_msg),hl
         ret
 
-print_char:
+print_char:                     ; font del gioco (textdraw.asm, segmento 14) al posto di GRPPRT
+        di
         push bc
         push de
         push hl
-        call GRPPRT
-        di
+        ld c,a
+        ld a,14
+        ld (BANKW),a
+        call pc_draw
+        ld a,(pc_bk)
+        xor SCCMAP
+        ld (BANKW),a
         pop hl
         pop de
         pop bc
@@ -825,9 +831,7 @@ print_str:
         or a
         ret z
         inc hl
-        push hl
-        call print_char
-        pop hl
+        call print_char         ; (conserva HL)
         jr print_str
 
 print_num3:
@@ -838,11 +842,7 @@ print_num2x:
         call pnd
         add a,'0'
         jp print_char
-print_num2:
-        ld b,10
-        call pnd
-        add a,'0'
-        jp print_char
+print_num2 equ print_num2x
 pnd:    ld c,'0'-1
 pnl:    inc c
         sub b

@@ -4,6 +4,13 @@
 ; Contatori: ch_n (forzieri aperti) e lv_f (bit 0 pagina, bit 1 reliquiario di questo livello) si azzerano in bm_init.
 
 sum_main:
+        ld a,0x31               ; print_char deve rimappare il segmento 14 (questo codice), non l'SCC: pc_bk = SCCMAP ^ 14
+        ld (pc_bk),a
+        call sum_body
+        xor a
+        ld (pc_bk),a
+        ret
+sum_body:
         call hide_cursor
         ld hl,p_clear
         call vdp_cmd

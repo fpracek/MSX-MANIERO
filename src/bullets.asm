@@ -353,6 +353,7 @@ bmh_b:  ld a,h
         include "chests.asm"
         include "summary.asm"
         include "boss.asm"
+        include "textdraw.asm"
 
 s_lock:  db "    THE DOOR IS LOCKED!         ",0
 s_bonus: db " CONGRATULATIONS! GRAB THE BONUS",0
