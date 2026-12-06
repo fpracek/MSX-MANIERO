@@ -52,7 +52,7 @@
   "key": "CRATE",
   "nome": "Wooden crate",
   "categoria": "terrain",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Solid, decorative"
  },
  {
@@ -572,7 +572,7 @@
   "key": "M24",
   "nome": "Chest left",
   "categoria": "castle",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -580,7 +580,7 @@
   "key": "M25",
   "nome": "Chest right",
   "categoria": "castle",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -988,7 +988,7 @@
   "key": "CHAMMO",
   "nome": "Chest: ammo",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Action key: refills the ammo"
  },
  {
@@ -996,7 +996,7 @@
   "key": "CHLIFE",
   "nome": "Chest: life",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Action key: +1 life (or treasure)"
  },
  {
@@ -1004,7 +1004,7 @@
   "key": "CHGOLD",
   "nome": "Chest: treasure",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Action key: +500 points"
  },
  {
@@ -1012,7 +1012,7 @@
   "key": "CHTRAP",
   "nome": "Chest: trap",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Action key: costs a life"
  },
  {
@@ -1020,7 +1020,7 @@
   "key": "CHREL",
   "nome": "Relic casket",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Action key: relic, +1000 (found once)"
  },
  {
@@ -1036,7 +1036,7 @@
   "key": "CHOPS",
   "nome": "Chest (open)",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Opened chest"
  },
  {
@@ -1044,7 +1044,7 @@
   "key": "CHOPL",
   "nome": "Chest (open, left)",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Opened big chest, left half"
  },
  {
@@ -1052,7 +1052,7 @@
   "key": "CHOPR",
   "nome": "Chest (open, right)",
   "categoria": "items",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Opened big chest, right half"
  }
 ]
