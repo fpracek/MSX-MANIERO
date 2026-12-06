@@ -66,7 +66,10 @@ bf_r:   add hl,de
         ret
 
 ; una moneta raccolta: ogni 5 una munizione (max 5)
-bg_x:   ld hl,bm_left           ; monete-tile finite: compare la moneta bonus
+bg_x:   ld a,b                  ; B = tile raccolto: la pagina del diario non e' una moneta (chests.asm)
+        cp T_PAGE
+        jp z,pg_x
+        ld hl,bm_left           ; monete-tile finite: compare la moneta bonus
         ld a,(hl)
         or a
         jr z,bg_a

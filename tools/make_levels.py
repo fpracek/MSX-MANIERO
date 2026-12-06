@@ -34,7 +34,7 @@ LEGEND = {
     "o": T["COIN"], "g": T["GEM"], "p": T["POTION"], "k": T["KEY"], "^": T["SPIKES"], "S": T["START"], "P": T["PORTT"], "Q": T["PORTB"],
     "c": T["CHKPT"], "R": T["RUNE"], "B": T["BREAK"], "d": T["DOORT"], "e": T["DOORB"], "s": T["SPRING"],
     "w": T["CWALL"], "t": T["TORCH"], "n": T["BANNER"], "i": T["WINDOW"],
-    "r": T["M51"], "C": T["CRATE"], "V": T["M53"], "K": T["M24"], "L": T["M25"], "F": T["CHREL"],
+    "r": T["M51"], "C": T["CRATE"], "V": T["M53"], "K": T["M24"], "L": T["M25"], "F": T["CHREL"], "J": T["PAGE"],
 }
 BEAM = {"L": T["M54"], "M": T["M55"], "R": T["M56"]}
 # nemici: carattere -> (tile marcatore, IA, velocita', raggio, vita, rilevamento, sprite)

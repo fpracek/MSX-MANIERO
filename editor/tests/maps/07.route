@@ -1,0 +1,9 @@
+run 4 10
+up 4 5
+run 5 5
+run 12 3
+down 12 6
+run 16 6
+down 16 10
+run 13 10
+run 30 10

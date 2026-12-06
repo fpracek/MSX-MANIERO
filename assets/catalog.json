@@ -945,11 +945,11 @@
  },
  {
   "id": 118,
-  "key": "M81",
-  "nome": "Dark ladder (decor)",
-  "categoria": "castle",
-  "classe": "decorazione",
-  "descrizione": "Il Maniero (N. Brogelli)"
+  "key": "PAGE",
+  "nome": "Diary page",
+  "categoria": "items",
+  "classe": "oggetto",
+  "descrizione": "Touch: +500 and a diary page (found once)"
  },
  {
   "id": 119,

@@ -18,15 +18,21 @@ plx_l:  ld a,(hl)
         cp T_PLATV
         jr z,plx_f
         cp T_CHREL
+        ld d,0
+        jr z,plx_q
+        cp T_PAGE
         jr nz,plx_n
-        ld a,(cp_sel)           ; reliquiario gia' trovato in questa partita: non ricompare
+        ld d,4
+plx_q:  push bc                 ; reliquiario / pagina gia' trovati in questa partita: non ricompaiono
+        ld a,(cp_sel)
         and 3
-        ld e,a
+        add a,d
+        ld b,a
+        inc b
         ld a,(rl_mask)
-        inc e
 plx_r:  rrca
-        dec e
-        jr nz,plx_r
+        djnz plx_r
+        pop bc
         jr nc,plx_n
         ld (hl),0
         jr plx_n

@@ -1044,6 +1044,17 @@ def add_extra(tiles):
     r.rect(3, 2, 12, 3, 1)
     r.rect(4, 3, 11, 3, 11)
     tiles.append(r)
+    pg = Tile(0)                                             # pagina del diario: pergamena con righe di testo (sostituisce M81, non usato dalla campagna)
+    pg.rect(3, 1, 12, 14, 1)
+    pg.rect(4, 2, 11, 13, 11)
+    for y in (4, 6, 8, 10):
+        pg.rect(5, y, 10, y, 6)
+    pg.rect(10, 2, 11, 3, 1)
+    pg.px(10, 3, 15)
+    pg.rect(4, 12, 11, 13, 7)
+    i81 = [c[0] for c in CATALOG].index("M81")
+    CATALOG[i81] = ("PAGE", "Diary page", "items", PICKUP, None, "Touch: +500 and a diary page (found once)")
+    tiles[i81] = pg
     # i tile che si possono mettere nei livelli devono avere id < 128 (nella mappa RLE il bit 7 segna una ripetizione): quelli che
     # nascono solo in gioco (leva tirata, forzieri aperti) vanno in fondo
     perm = [0, 2, 3, 4, 5, 6, 7, 8, 12, 1, 9, 10, 11]

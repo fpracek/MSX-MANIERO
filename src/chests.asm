@@ -184,36 +184,14 @@ cho_am: ld a,5
         ld hl,s_cammo
         jr ch_ban
 cho_r:  ld hl,s_crel            ; reliquiario (ALLINEAMENTO 8.4): +1000, bit del livello in rl_mask, avviso con il conteggio
-        ld de,RB
-        ld bc,33
-        ldir
-        ld a,(cp_sel)
-        and 3
-        ld b,a
-        ld a,1
-        inc b
-cho_rb: dec b
-        jr z,cho_rm
-        add a,a
-        jr cho_rb
-cho_rm: ld hl,rl_mask
-        or (hl)
-        ld (hl),a
-        ld b,0
-        ld d,4
-cho_rc: rrca
-        jr nc,cho_rd
-        inc b
-cho_rd: dec d
-        jr nz,cho_rc
-        ld a,b
-        add a,'0'
-        ld (RB+17),a
+        ld d,0
+        call fnd_msg
+        push hl
         ld a,SFX_WIN+1
         ld (bl_snd),a
         ld de,0x1000
         call hud_add
-        ld hl,RB
+        pop hl
         jr ch_ban
 cho_t:  ld a,SFX_DIE+1          ; esca: costa una vita come un pericolo
         ld (bl_snd),a
@@ -232,12 +210,7 @@ cho_t:  ld a,SFX_DIE+1          ; esca: costa una vita come un pericolo
         ld hl,HS1+HO_DEAD
 cho_d:  ld (hl),b
         ld hl,s_ctrap
-ch_ban: ld (bn_s),hl
-        ld a,100
-        ld (bn_t),a
-        ld a,(h_dirty)
-        or 0x20
-        ld (h_dirty),a
+ch_ban: call bn_set
 ; ---- i tile (settile rimappa la finestra A000: da qui non si chiamano piu' routine del segmento 3)
         ld a,(ch_k+2)
         cp 2
@@ -281,8 +254,72 @@ cho_o1: ld a,c
 cht_s:  ld a,T_CHOPS
         jp settile
 
+; HL = testo di 32 caratteri + 0: avviso nella fascia bassa per 100 fotogrammi
+bn_set: ld (bn_s),hl
+        ld a,100
+        ld (bn_t),a
+        ld a,(h_dirty)
+        or 0x20
+        ld (h_dirty),a
+        ret
+
+; HL = testo (33 byte, la cifra del conteggio sta in RB+17), D = 0 reliquiari / 4 pagine: segna il bit (cp_sel & 3) + D in rl_mask, conta
+; i bit del proprio gruppo, copia il testo in RB con la cifra -> HL = RB
+fnd_msg:
+        push de
+        ld de,RB
+        ld bc,33
+        ldir
+        pop de
+        ld a,(cp_sel)
+        and 3
+        add a,d
+        ld b,a
+        ld a,1
+        inc b
+fm_b:   dec b
+        jr z,fm_m
+        add a,a
+        jr fm_b
+fm_m:   ld hl,rl_mask
+        or (hl)
+        ld (hl),a
+        ld e,d
+        inc e
+        dec e
+        jr z,fm_n
+        rrca
+        rrca
+        rrca
+        rrca
+fm_n:   ld b,0
+        ld d,4
+fm_c:   rrca
+        jr nc,fm_d
+        inc b
+fm_d:   dec d
+        jr nz,fm_c
+        ld a,b
+        add a,'0'
+        ld (RB+17),a
+        ld hl,RB
+        ret
+
+; pagina del diario (da hud_item_i, ALLINEAMENTO 7.6): +500, bit in dg_mask, avviso "DIARY PAGE n/4"; non ricompare (pl_init)
+pg_x:   ld hl,s_cpag
+        ld d,4
+        call fnd_msg
+        push hl
+        ld a,SFX_KEY+1
+        ld (bl_snd),a
+        ld de,0x0490            ; hit_c aggiunge ancora 10: in tutto +500
+        call hud_add
+        pop hl
+        jp bn_set
+
 s_cammo: db "           AMMO FULL!           ",0
 s_clife: db "          EXTRA LIFE!           ",0
 s_cgold: db "         TREASURE +500!         ",0
 s_ctrap: db "         IT WAS A TRAP!         ",0
 s_crel: db "           RELIC 0/4            ",0
+s_cpag: db "      DIARY PAGE 0/4            ",0

@@ -19,7 +19,7 @@ proc runinit {} {
   wr $a 0xC3; wr [expr {$a+1}] [expr {$pc & 255}]; wr [expr {$a+2}] [expr {$pc >> 8}]
   reg PC 0xCE80
 }
-set PL 0x8C7F
+set PL 0x8C85
 after time 24 { tap 7 0x80 }
 after time 40 { tap 7 0x80 }
 after time 41 noen

@@ -324,7 +324,7 @@ hdi_o:  ld a,AMMO0              ; game over: si torna al menu e punteggi e muniz
         ld (h_sc2),a
         ld (h_sc2+1),a
         ld (h_sc2+2),a
-        ld (rl_mask),a          ; anche i reliquiari trovati
+        ld (rl_mask),a          ; anche i reliquiari e le pagine trovati
         ret
 
 ; ------------------------------------------------------------------------- disegno delle fasce (pagina 0, righe 196-211)

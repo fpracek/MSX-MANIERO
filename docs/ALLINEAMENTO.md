@@ -73,7 +73,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | 7.3 Leve e cancelli | PARZ | Tile `T_LEVER`/`T_LEVERON`/`T_GATE` (119-121, nella palette editor). Toccare la leva la sposta e apre TUTTI i cancelli del livello (un solo gruppo, niente indice). Nessun livello della campagna li usa ancora; il pianificatore di raggiungibilità non conosce i cancelli. Test: `t_lever.tcl` |
 | 7.4 Piattaforme che crollano | OK | `T_CRUMB` con timer (`blocks.asm`) |
 | 7.5 Spuntoni | OK | `T_SPIKES` (e lava) = pericolo che uccide al contatto |
-| 7.6 Pagine del diario, finale completo | DA FARE | |
+| 7.6 Pagine del diario, finale completo | PARZ | Tile `T_PAGE` (118, al posto del decorativo M81 non usato dalla campagna; raccolta al tocco): +500, bit 4-7 di `rl_mask`, avviso "DIARY PAGE n/4", non ricompare nella stessa partita. Una per livello della campagna (4, non 5). Mancano: finale completo (non c'e' una schermata di vittoria), password, stato per giocatore. Test `t_page.tcl` |
 | 7.7 Boss (colonnello) | DA FARE | |
 | 7.8 Piattaforme mobili | PARZ | Tile marcatori `T_PLATH`/`T_PLATV` (122-123, in palette editor): la tavola 32x8 parte dal marcatore e va fino al primo tile non vuoto (H a destra max 12 caselle, V in basso max 6), sosta di 20 passi agli estremi, max 2 per livello. Moto funzione del solo tempo (adatto alla rete), si sale solo dall'alto, chi sta sopra viene trasportato e puo' saltare via; `platforms.asm`, test `t_plat.tcl`/`t_plat2.tcl`. Mancano: velocita' PLAT_FAST/REVERSE, nessun livello della campagna le usa, il trasporto non controlla i muri, 1P/2P locale non provati dal vivo |
 | (extra) molla, lava, acqua, blocchi rompibili | OK | Sono in piu' rispetto al PDF (`T_SPRING`, `T_BREAK`, `T_RUNE`) |
