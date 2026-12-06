@@ -33,3 +33,10 @@ valori predefiniti. Nell'editor si modificano con INVIO sul nemico (`src/props.a
 | 7 | sprite | 0 = quello del tipo (goblin = soldato, pipistrello = medico), 1 soldato, 2 medico, 3 poliziotto |
 
 Il formato e' retrocompatibile con i livelli esistenti (n_ent = 0). Tile id fino a 127 (RLE a 7 bit).
+
+## Colonna vuota davanti al livello (automatica)
+Lo schermo V9958 nasconde sempre gli 8 px a sinistra (R#25 MSK), quindi alla camera 0 la colonna 0 del mondo si vedrebbe a meta'.
+Per questo il motore, quando avvia un livello (`flat_conv` e `tall_decode_i` in `src/tall.asm`), aggiunge una colonna vuota
+davanti: tutto scorre di una colonna (mappa, partenza, nemici; i record EPT restano nelle colonne del progettista, `ep_spawn`
+sottrae 1). Nel file, nell'editor e nel Creator non cambia nulla: si disegna dalla colonna 0 come sempre. Unico limite: nei
+livelli piatti l'ultima colonna (127) non viene giocata.

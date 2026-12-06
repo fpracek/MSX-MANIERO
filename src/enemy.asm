@@ -363,6 +363,7 @@ ep_spawn:
         ld (iy+5),a             ; posizione di partenza
         ld a,(ix+2)
         ld (iy+6),a
+        dec b                   ; la mappa ha una colonna vuota davanti (tall.asm): i record EPT usano le colonne del progettista
         call ept_find
         ret c
         inc hl

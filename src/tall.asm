@@ -84,6 +84,12 @@ td_k:   inc hl
         ld a,b
         or c
         jr nz,td_s
+        ld hl,BIG+BIGW*BIGH-2   ; una colonna vuota davanti al livello: lo schermo nasconde 8 px a sinistra della camera 0 (R#25 MSK)
+        ld de,BIG+BIGW*BIGH-1   ; (la colonna 63 di ogni riga e' vuota: i livelli alti sono larghi 32)
+        ld bc,BIGW*BIGH-1
+        lddr
+        xor a
+        ld (BIG),a
         ld a,1
         ld (p_tall),a
         xor a
@@ -527,7 +533,10 @@ flat_conv:
         ld de,BIG
         ld b,MAPH
 fc_r:   push bc
-        ld bc,64
+        xor a                   ; colonna 0 di BIG sempre vuota (vedi td_san): la colonna 127 di MAP non viene copiata
+        ld (de),a
+        inc de
+        ld bc,63
         ldir
         push de
         ex de,hl
@@ -536,6 +545,7 @@ fc_r:   push bc
         ex de,hl
         ld bc,64
         ldir
+        inc hl
         pop de
         pop bc
         djnz fc_r

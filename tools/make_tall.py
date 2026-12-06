@@ -17,7 +17,6 @@ import make_levels as ML  # noqa: E402
 ROOT = os.path.join(HERE, "..")
 OUT = os.path.join(ROOT, "assets")
 TW, TH = 32, 32            # celle del livello
-PAD = 1                   # colonne vuote davanti al livello
 BW = 64                    # stride di BIG nel motore
 TITLES = ["Cellar", "Cellar II", "Great Hall", "Tower"]
 SPRITE = {0x22: ("x", 1), 0x58: ("z", 3), 0x48: ("y", 2), 0x78: ("z", 3)}      # frameL -> (carattere, sprite)
@@ -65,9 +64,9 @@ def encode(tiles, start, title, ents):
 def preview(g, path):
     from PIL import Image
     sheet = Image.open(os.path.join(OUT, "tiles.png")).convert("RGB")
-    im = Image.new("RGB", ((TW + PAD) * 16, TH * 16), (36, 72, 255))
+    im = Image.new("RGB", (TW * 16, TH * 16), (36, 72, 255))
     for y in range(TH):
-        for x in range(TW + PAD):
+        for x in range(TW):
             t = g[y][x]
             if t:
                 sx, sy = (t % 16) * 16, (t // 16) * 16
@@ -91,11 +90,6 @@ def tall_levels():
                     g[y][x] = ML.T[ML.ENEMY[ch][0]]
                 else:
                     g[y][x] = ML.LEGEND[ch]
-        # colonna vuota davanti al livello: lo schermo (R#25 MSK) nasconde gli 8 px a sinistra della camera 0, quindi la colonna 0
-        # del mondo si vedrebbe a meta'. Tutto (mappa, partenza, nemici) scorre di una colonna.
-        g = [[0] + r[:BW - 1] for r in g]
-        start = (start[0] + PAD, start[1])
-        ents = [(e[0] + PAD,) + tuple(e[1:]) for e in ents]
         tiles = bytes(t for r in g for t in r)
         maps = os.path.join(ROOT, "editor", "tests", "maps")
         os.makedirs(maps, exist_ok=True)
