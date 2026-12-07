@@ -264,6 +264,7 @@ plp_hit:
 
 ; CF = 1 se l'eroe sta sulla piattaforma IX (B = numero 1/2; IY = il suo pl_on)
 plx_one:
+        push bc                 ; B = numero della piattaforma: plx_pos lo sporca (con p_cr = 0 valeva 0 = pl_on a riposo: l'eroe veniva trasportato)
         ld a,(ix+6)
         call plx_pos
         ld (pz_x0),hl
@@ -274,6 +275,7 @@ plx_one:
         ld (pz_y1),de
         ld hl,(pz_y0)
         ld (pz_ref),hl
+        pop bc
         ld a,(iy+0)
         cp b
         jr nz,po_nc
