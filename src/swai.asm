@@ -144,7 +144,10 @@ st_body:
         call st_wait
 stb_b:  call st_clr
         ld a,(cp_sel)
-        and 3
+        cp 9                    ; fino a 9 capitoli: oltre il quarto sono livelli bonus (testo generico)
+        jr c,stb_c
+        ld a,8
+stb_c:
         add a,a
         ld e,a
         ld d,0

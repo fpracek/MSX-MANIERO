@@ -9,7 +9,7 @@ st_intro:
         db " ",0
         db "FOUR CHAPTERS. ONE COLONEL.",0
         db 0
-st_ch:  dw st_c1,st_c2,st_c3,st_c4
+st_ch:  dw st_c1,st_c2,st_c3,st_c4,st_c5,st_c6,st_c7,st_c8,st_c9
 st_c1:  db "CHAPTER 1",0
         db " ",0
         db "THE CELLARS",0
@@ -29,6 +29,31 @@ st_c4:  db "CHAPTER 4",0
         db " ",0
         db "THE TOWER",0
         db "COLONEL KRAUS WAITS",0
+        db 0
+st_c5:  db "CHAPTER 5",0
+        db " ",0
+        db "BONUS LEVEL",0
+        db "REACH THE EXIT",0
+        db 0
+st_c6:  db "CHAPTER 6",0
+        db " ",0
+        db "BONUS LEVEL",0
+        db "REACH THE EXIT",0
+        db 0
+st_c7:  db "CHAPTER 7",0
+        db " ",0
+        db "BONUS LEVEL",0
+        db "REACH THE EXIT",0
+        db 0
+st_c8:  db "CHAPTER 8",0
+        db " ",0
+        db "BONUS LEVEL",0
+        db "REACH THE EXIT",0
+        db 0
+st_c9:  db "CHAPTER 9",0
+        db " ",0
+        db "BONUS LEVEL",0
+        db "REACH THE EXIT",0
         db 0
 st_fin_s:
         db "MISSION COMPLETE",0
