@@ -2,7 +2,7 @@
 ; Directory: byte 0 = numero di livelli, poi voci da 20 byte: offset(2), lunghezza(2), titolo(16).
 ; Si giocano come i livelli scaricati (play_foreign): non toccano il lavoro dell'editor.
 CAMPSEG equ 6
-cp_n    equ 4
+cp_n    equ 5
 cp_sel  equ FBUF+0xB1
 cp_done equ FBUF+0xB2           ; 2 byte: bit i = livello i superato (solo in questa sessione)
 

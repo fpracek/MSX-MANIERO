@@ -22,7 +22,7 @@ namespace IlManiero.Creator.UI
         public TilePalette()
         {
             DoubleBuffered = true;
-            Size = new Size(TileSet.PerRow * C + 1, (TileSet.MaxIds / TileSet.PerRow) * C + 1);
+            Size = new Size(TileSet.PerRow * C + 1, (TileSet.LevelIds / TileSet.PerRow) * C + 1);
         }
 
         public void SetTiles(TileSet ts) { _ts = ts; Invalidate(); }
@@ -38,7 +38,7 @@ namespace IlManiero.Creator.UI
 
         Point CellAt(Point p)
         {
-            return new Point(Math.Max(0, Math.Min(TileSet.PerRow - 1, p.X / C)), Math.Max(0, Math.Min(TileSet.MaxIds / TileSet.PerRow - 1, p.Y / C)));
+            return new Point(Math.Max(0, Math.Min(TileSet.PerRow - 1, p.X / C)), Math.Max(0, Math.Min(TileSet.LevelIds / TileSet.PerRow - 1, p.Y / C)));
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -89,14 +89,15 @@ namespace IlManiero.Creator.UI
             var g = e.Graphics;
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
-            g.DrawImage(_ts.Sheet, new Rectangle(0, 0, _ts.Sheet.Width * Z, _ts.Sheet.Height * Z));
+            int sh = (TileSet.LevelIds / TileSet.PerRow) * TileSet.Size;
+            g.DrawImage(_ts.Sheet, new Rectangle(0, 0, _ts.Sheet.Width * Z, sh * Z), new Rectangle(0, 0, _ts.Sheet.Width, sh), GraphicsUnit.Pixel);
             using (var hatch = new HatchBrush(HatchStyle.BackwardDiagonal, Color.FromArgb(120, 120, 120), Color.FromArgb(50, 50, 50)))
-                for (int t = _ts.Count; t < TileSet.MaxIds; t++)
+                for (int t = _ts.Count; t < TileSet.LevelIds; t++)
                     g.FillRectangle(hatch, (t % TileSet.PerRow) * C, (t / TileSet.PerRow) * C, C, C);
             using (var pen = new Pen(Color.FromArgb(50, 255, 255, 255)))
             {
                 for (int x = 0; x <= TileSet.PerRow; x++) g.DrawLine(pen, x * C, 0, x * C, Height);
-                for (int y = 0; y <= TileSet.MaxIds / TileSet.PerRow; y++) g.DrawLine(pen, 0, y * C, Width, y * C);
+                for (int y = 0; y <= TileSet.LevelIds / TileSet.PerRow; y++) g.DrawLine(pen, 0, y * C, Width, y * C);
             }
             if (_a.X >= 0)
             {

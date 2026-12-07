@@ -8,7 +8,17 @@ using IlManiero.Creator.Model;
 
 namespace IlManiero.Creator.UI
 {
-    public enum MapTool { Pencil, Rect, Fill, Picker, Eraser, Enemies, Start }
+    public enum MapTool { Pencil, Rect, Fill, Picker, Eraser, Select, Enemies, Start }
+
+    /// <summary>Blocco copiato dalla mappa: tile [riga, colonna] (-1 = cella da non toccare: la partenza) e nemici con le
+    /// loro proprieta' (Col/Row relativi all'angolo in alto a sinistra del blocco).</summary>
+    public class MapClip
+    {
+        public int[,] Tiles;
+        public readonly List<EnemyRec> Ents = new List<EnemyRec>();
+        public int W { get { return Tiles.GetLength(1); } }
+        public int H { get { return Tiles.GetLength(0); } }
+    }
 
     /// <summary>
     /// Editor della mappa di un livello (tile 16x16). Il pennello e' un blocco di tile scelto nel foglio a destra.
@@ -22,7 +32,7 @@ namespace IlManiero.Creator.UI
 
         public MapTool Tool = MapTool.Pencil;
         public int[,] Brush = { { 1 } };          // [riga, colonna]
-        public bool ShowGrid = true, ShowClasses, ShowSprites = true, ShowRoute, ShowScreens = true;
+        public bool ShowGrid = true, ShowClasses, ShowSprites = true, ShowRoute, ShowScreens = true, ShowPlatforms = true;
         public List<Step> Route;
         public EnemyRec Selected;
         public EnemyRec NewEnemy = new EnemyRec();     // valori dei nemici nuovi
@@ -34,7 +44,14 @@ namespace IlManiero.Creator.UI
         bool _painting, _dragging, _dragMoved;
         int _paintButton;
 
-        public event EventHandler Edited, SelectionChanged;
+        /// <summary>Strumento Selezione: celle selezionate (vuoto = nessuna); Pasting = il blocco copiato segue il mouse.</summary>
+        public Rectangle Sel = Rectangle.Empty;
+        public bool Pasting;
+        /// <summary>Appunti della mappa, comuni a tutti i livelli (si puo' copiare da un livello e incollare in un altro).</summary>
+        public static MapClip Clip;
+        bool _selecting;
+
+        public event EventHandler Edited, SelectionChanged, ClipStateChanged, PasteRequested;
         public event EventHandler<Point> HoverCell, CellPicked;
         public event EventHandler<int> TilePicked;
 
@@ -55,6 +72,7 @@ namespace IlManiero.Creator.UI
             _p = p; _l = l;
             _undo.Clear(); _redo.Clear();
             Selected = null; Route = null; Mark = new Point(-1, -1);
+            Sel = Rectangle.Empty; Pasting = false; _selecting = false;
             UpdateSize();
             Invalidate();
         }
@@ -151,6 +169,99 @@ namespace IlManiero.Creator.UI
             }
         }
 
+        // ------------------------------------------------------------------ selezione, copia e incolla
+        public bool HasSelection { get { return _l != null && !Sel.IsEmpty; } }
+
+        public void ClearSelection()
+        {
+            if (Sel.IsEmpty && !Pasting && !_selecting) return;
+            Sel = Rectangle.Empty; Pasting = false; _selecting = false;
+            Invalidate();
+            Raise(ClipStateChanged);
+        }
+
+        /// <summary>Copia le celle selezionate negli appunti (la partenza non si copia: ce n'e' una sola per livello).</summary>
+        public bool CopySelection()
+        {
+            if (!HasSelection) return false;
+            var ts = _p.Tiles;
+            var clip = new MapClip { Tiles = new int[Sel.Height, Sel.Width] };
+            for (int r = 0; r < Sel.Height; r++)
+                for (int c = 0; c < Sel.Width; c++)
+                {
+                    int t = _l[Sel.X + c, Sel.Y + r];
+                    clip.Tiles[r, c] = t == ts.Start ? -1 : t;
+                    if (!ts.IsEnemy(t)) continue;
+                    var e = _l.EnemyAt(Sel.X + c, Sel.Y + r);
+                    if (e == null) continue;
+                    var k = e.Clone(); k.Col = c; k.Row = r;
+                    clip.Ents.Add(k);
+                }
+            Clip = clip;
+            Raise(ClipStateChanged);
+            return true;
+        }
+
+        /// <summary>Svuota le celle selezionate (la partenza resta dov'e').</summary>
+        public void DeleteSelection()
+        {
+            if (!HasSelection) return;
+            PushUndo();
+            for (int r = Sel.Top; r < Sel.Bottom; r++)
+                for (int c = Sel.Left; c < Sel.Right; c++)
+                    if (_l[c, r] != _p.Tiles.Start) SetCell(c, r, 0);
+            Changed();
+        }
+
+        public void CutSelection() { if (CopySelection()) DeleteSelection(); }
+
+        /// <summary>Il blocco degli appunti segue il mouse: clic = lo posa, destro o Esc = annulla.</summary>
+        public void BeginPaste()
+        {
+            if (Clip == null || _l == null) return;
+            Pasting = true;
+            Focus();
+            Invalidate();
+            Raise(ClipStateChanged);
+        }
+
+        public void CancelPaste() { if (!Pasting) return; Pasting = false; Invalidate(); Raise(ClipStateChanged); }
+
+        void PasteAt(Point cell)
+        {
+            var ts = _p.Tiles;
+            int skipped = 0;
+            PushUndo();
+            for (int r = 0; r < Clip.H; r++)
+                for (int c = 0; c < Clip.W; c++)
+                {
+                    int t = Clip.Tiles[r, c], x = cell.X + c, y = cell.Y + r;
+                    if (t < 0 || !_l.Inside(x, y) || _l[x, y] == ts.Start) continue;
+                    if (!ts.IsEnemy(t)) { SetCell(x, y, t); continue; }
+                    if (!ts.IsEnemy(_l[x, y]) && CountEnemies() >= Level.MaxEnemies) { skipped++; continue; }
+                    SetCell(x, y, 0);                           // un nemico gia' presente lascia il posto (e il record) a quello copiato
+                    SetCell(x, y, t);
+                    var src = Clip.Ents.FirstOrDefault(e => e.Col == c && e.Row == r);
+                    var dst = _l.EnemyAt(x, y);
+                    if (src != null && dst != null)
+                    {
+                        _l.Ents.Remove(dst);
+                        var n = src.Clone(); n.Col = x; n.Row = y;
+                        _l.Ents.Add(n);
+                    }
+                }
+            Sel = Rectangle.Intersect(new Rectangle(cell.X, cell.Y, Clip.W, Clip.H), new Rectangle(0, 0, _l.W, _l.H));
+            Pasting = false;
+            Changed();
+            Raise(SelectionChanged);
+            Raise(ClipStateChanged);
+            if (skipped > 0)
+                MessageBox.Show(this, skipped + " nemici non incollati: al massimo " + Level.MaxEnemies + " nemici per livello.", "Incolla",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        Point Clamp(Point c) { return new Point(Math.Max(0, Math.Min(_l.W - 1, c.X)), Math.Max(0, Math.Min(_l.H - 1, c.Y))); }
+
         Point CellAt(Point px) { return new Point(px.X / Cell, px.Y / Cell); }
 
         Rectangle Norm(Point a, Point b)
@@ -173,6 +284,17 @@ namespace IlManiero.Creator.UI
                 PickingStart = false;
                 Cursor = Cursors.Default;
                 if (e.Button == MouseButtons.Left && CellPicked != null) CellPicked(this, cell);
+                return;
+            }
+
+            if (Tool == MapTool.Select)
+            {
+                if (Pasting) { if (e.Button == MouseButtons.Left) PasteAt(cell); else CancelPaste(); return; }
+                if (e.Button == MouseButtons.Right) { ClearSelection(); return; }
+                _down = cell;
+                _selecting = true;
+                Sel = new Rectangle(cell.X, cell.Y, 1, 1);
+                Invalidate();
                 return;
             }
 
@@ -280,6 +402,7 @@ namespace IlManiero.Creator.UI
                     PaintBrushOrErase(cell);
                 if (_dragging && Selected != null && _l.Inside(cell.X, cell.Y) && (cell.X != Selected.Col || cell.Y != Selected.Row))
                     MoveSelected(cell);
+                if (_selecting) Sel = Norm(_down, Clamp(cell));
                 Invalidate();
             }
         }
@@ -316,6 +439,7 @@ namespace IlManiero.Creator.UI
                 Changed();
             }
             if (_dragging && !_dragMoved && _undo.Count > 0) _undo.Pop();     // clic senza spostamento: niente da annullare
+            if (_selecting) { _selecting = false; Raise(ClipStateChanged); }
             _painting = false; _dragging = false;
             Invalidate();
         }
@@ -345,6 +469,11 @@ namespace IlManiero.Creator.UI
         {
             base.OnKeyDown(e);
             if (e.KeyCode == Keys.Escape && PickingStart) { PickingStart = false; Cursor = Cursors.Default; Invalidate(); }
+            if (e.KeyCode == Keys.Escape && Tool == MapTool.Select) { if (Pasting) CancelPaste(); else ClearSelection(); }
+            if (e.Control && e.KeyCode == Keys.C) { CopySelection(); e.Handled = true; }
+            if (e.Control && e.KeyCode == Keys.X) { CutSelection(); e.Handled = true; }
+            if (e.Control && e.KeyCode == Keys.V) { Raise(PasteRequested); e.Handled = true; }
+            if (e.KeyCode == Keys.Delete && Selected == null && HasSelection) DeleteSelection();
             if (e.KeyCode == Keys.Delete && Selected != null)
             {
                 PushUndo();
@@ -378,6 +507,45 @@ namespace IlManiero.Creator.UI
         }
 
         // ------------------------------------------------------------------ disegno
+        /// <summary>Piattaforme mobili: tavola alla partenza (piena), all'arrivo (tratteggiata) e freccia del percorso, calcolati come
+        /// nel gioco (PlatformSim). Nei livelli normali il gioco non le crea: marcatore barrato.</summary>
+        void DrawPlatforms(Graphics g, int cs)
+        {
+            var list = PlatformSim.Paths(_l, _p.Tiles);
+            if (list.Count == 0) return;
+            using (var f = new Font("Segoe UI", 7f + _zoom))
+            using (var fill = new SolidBrush(Color.FromArgb(90, 0, 255, 255)))
+            using (var solid = new Pen(Color.Cyan, 2))
+            using (var dash = new Pen(Color.Cyan, 2) { DashStyle = DashStyle.Dash })
+            using (var arrow = new Pen(Color.Cyan, 2) { CustomEndCap = new AdjustableArrowCap(4, 4), CustomStartCap = new AdjustableArrowCap(4, 4) })
+            using (var bad = new Pen(Color.Red, 3))
+                foreach (var p in list)
+                {
+                    var a = new Rectangle(p.Col * cs, p.Row * cs + cs / 2, 2 * cs, cs / 2);
+                    if (!_l.Tall || p.Ignored)
+                    {
+                        g.DrawLine(bad, a.Left, p.Row * cs, a.Left + cs, (p.Row + 1) * cs);
+                        g.DrawLine(bad, a.Left + cs, p.Row * cs, a.Left, (p.Row + 1) * cs);
+                        g.DrawString(!_l.Tall ? "solo nei livelli alti" : "max 2 per livello", f, Brushes.Red, a.Left, p.Row * cs - f.Height);
+                        continue;
+                    }
+                    var b = p.Vertical ? new Rectangle(a.X, a.Y + p.Cells * cs, a.Width, a.Height) : new Rectangle(a.X + p.Cells * cs, a.Y, a.Width, a.Height);
+                    g.FillRectangle(fill, a);
+                    g.DrawRectangle(solid, a);
+                    if (p.Cells > 0)
+                    {
+                        g.DrawRectangle(dash, b);
+                        var c0 = new Point(a.X + a.Width / 2, a.Y + a.Height / 2);
+                        var c1 = new Point(b.X + b.Width / 2, b.Y + b.Height / 2);
+                        g.DrawLine(arrow, c0, c1);
+                    }
+                    string txt = p.Cells == 0 ? "ferma (nessuna casella libera)" :
+                                 p.Cells + (p.Vertical ? (p.Cells == 1 ? " riga" : " righe") : (p.Cells == 1 ? " casella" : " caselle")) +
+                                 ((p.Vertical ? p.Cells >= PlatformPath.MaxV : p.Cells >= PlatformPath.MaxH) ? " (max)" : "");
+                    g.DrawString(txt, f, p.Cells == 0 ? Brushes.Orange : Brushes.Cyan, b.Right + 2, b.Top - f.Height / 2);
+                }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -492,6 +660,8 @@ namespace IlManiero.Creator.UI
                 }
             }
 
+            if (ShowPlatforms) DrawPlatforms(g, cs);
+
             // partenza (intestazione)
             if (_l.Inside(_l.StartX, _l.StartY))
                 using (var pen = new Pen(Color.Lime, 2))
@@ -509,27 +679,37 @@ namespace IlManiero.Creator.UI
                 using (var pen = new Pen(Color.Red, 3))
                     g.DrawRectangle(pen, Mark.X * cs - 2, Mark.Y * cs - 2, cs + 4, cs + 4);
 
-            // anteprima del pennello / rettangolo
+            // selezione
+            if (Tool == MapTool.Select && !Sel.IsEmpty)
+            {
+                var rs = new Rectangle(Sel.X * cs, Sel.Y * cs, Sel.Width * cs, Sel.Height * cs);
+                using (var fill = new SolidBrush(Color.FromArgb(50, 80, 160, 255))) g.FillRectangle(fill, rs);
+                using (var pen = new Pen(Color.Yellow, 2) { DashStyle = DashStyle.Dash }) g.DrawRectangle(pen, rs.X + 1, rs.Y + 1, rs.Width - 2, rs.Height - 2);
+            }
+
+            // anteprima del pennello / rettangolo / blocco da incollare
             if (_hover.X >= 0 && _l.Inside(_hover.X, _hover.Y))
             {
+                bool paste = Tool == MapTool.Select && Pasting && Clip != null;
+                int[,] pv = paste ? Clip.Tiles : Tool == MapTool.Pencil && !_painting ? Brush : null;
                 Rectangle rc;
                 if (_painting && Tool == MapTool.Rect) { var n = Norm(_down, _hover); rc = new Rectangle(n.X * cs, n.Y * cs, n.Width * cs, n.Height * cs); }
-                else if (Tool == MapTool.Pencil) rc = new Rectangle(_hover.X * cs, _hover.Y * cs, Brush.GetLength(1) * cs, Brush.GetLength(0) * cs);
+                else if (Tool == MapTool.Pencil || paste) rc = new Rectangle(_hover.X * cs, _hover.Y * cs, (paste ? Clip.W : Brush.GetLength(1)) * cs, (paste ? Clip.H : Brush.GetLength(0)) * cs);
                 else rc = new Rectangle(_hover.X * cs, _hover.Y * cs, cs, cs);
-                if (Tool == MapTool.Pencil && !_painting)
+                if (pv != null)
                 {
                     var ia = new System.Drawing.Imaging.ImageAttributes();
                     var cm = new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.6f };
                     ia.SetColorMatrix(cm);
-                    for (int y = 0; y < Brush.GetLength(0); y++)
-                        for (int x = 0; x < Brush.GetLength(1); x++)
+                    for (int y = 0; y < pv.GetLength(0); y++)
+                        for (int x = 0; x < pv.GetLength(1); x++)
                         {
-                            int t = Brush[y, x];
+                            int t = pv[y, x];
                             if (t <= 0 || t >= TileSet.MaxIds) continue;
                             g.DrawImage(ts.Images[t], new Rectangle(rc.X + x * cs, rc.Y + y * cs, cs, cs), 0, 0, 16, 16, GraphicsUnit.Pixel, ia);
                         }
                 }
-                using (var pen = new Pen(PickingStart ? Color.Lime : Color.White, 1) { DashStyle = DashStyle.Dash })
+                using (var pen = new Pen(PickingStart ? Color.Lime : paste ? Color.Cyan : Color.White, 1) { DashStyle = DashStyle.Dash })
                     g.DrawRectangle(pen, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
             }
         }
