@@ -373,7 +373,11 @@ bmh_b:  ld a,h
         include "boss.asm"
         include "textdraw.asm"
         include "swprops.asm"
-        include "ai.asm"
+        ; IA estese (ai.asm) e potatura EPT (epp_x): il corpo sta nel segmento 15 (dopo tpark.asm), qui solo gli ingressi
+ai_s14:  ld hl,ai_x
+         jp b15c
+epp_s14: ld hl,epp_x
+         jp b15c
 
 s_lock:  db "    THE DOOR IS LOCKED!         ",0
 s_bonus: db " CONGRATULATIONS! GRAB THE BONUS",0

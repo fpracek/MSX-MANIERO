@@ -15,7 +15,7 @@ do_eprops_i:
 ai_i:
         push ix
         push iy
-        ld hl,ai_x
+        ld hl,ai_s14
         call b14c
         pop iy
         pop ix
@@ -25,7 +25,7 @@ ept_prune_i:
         IFDEF DBGIN
         ret                     ; build diagnostica: niente potatura (serve spazio per dbg_in)
         ELSE
-        ld hl,epp_x             ; il corpo sta nel segmento 14 (ai.asm)
+        ld hl,epp_s14           ; il corpo sta nel segmento 15 (ai.asm)
         jp b14c
         ENDIF
 

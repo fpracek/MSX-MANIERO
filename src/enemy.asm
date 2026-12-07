@@ -282,6 +282,8 @@ gb_f:   ld (e_nx),de
         jr c,gb_go
         ld a,b
         cp 2
+        jr z,gb_go
+        cp 5                    ; la cima di una scala regge come un piano (come per l'eroe, lad_ok)
         jr nz,gb_turn
 gb_go:  ld hl,(e_nx)
         ld (ix+1),l
@@ -417,6 +419,8 @@ gb_grav:
         ld a,b
         cp 2
         ret z
+        cp 5
+        ret z                   ; scala sotto i piedi: appoggio
         ld a,(ix+3)             ; cade di 2 px
         add a,2
         ld (ix+3),a

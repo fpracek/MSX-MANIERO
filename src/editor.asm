@@ -1149,8 +1149,10 @@ bullets_end:
         disp 0x9000                             ; segmento 15, offset 0x1000: il colpo del boss (bshot.asm, si chiama con b15c)
         include "bshot.asm"
         include "tpark.asm"                     ; segmento 15 dopo bshot: nemici fuori finestra nei livelli alti
-        ASSERT tpark_end <= 0xA000
+        include "ai.asm"                        ; segmento 15: IA estese dei nemici (si entra da bullets.asm: ai_s14, epp_s14)
+ai_end:
+        ASSERT ai_end <= 0xA000
         ent
-        ds 0x1000-(tpark_end-0x9000),0xFF
+        ds 0x1000-(ai_end-0x9000),0xFF
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)
         ds 0x40000-0x20000-128,0xFF

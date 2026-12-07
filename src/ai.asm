@@ -4,8 +4,9 @@
 ; 2 = nessuna gravita' (il nemico si muove da se', sulle scale).
 ;   4 SENTRY   sentinella: sta ferma e guarda l'eroe; quando lo vede (stessa fila, entro il rilevamento) da' l'allarme: suona (SFX_ALARM) e tutti i
 ;              nemici che pattugliano o dormono diventano inseguitori con raggio 15 tile (una volta sola)
-;   5 CLIMBER  pattuglia e, se incontra una scala, la percorre (su o giu') e poi riprende la pattuglia. Stato in ix+7 (1 su, 2 giu'),
-;              pausa dopo la scala: stato 3, contatore in ix+6
+;   5 CLIMBER  percorso fisso: pattuglia, a una scala la sale (si ferma coi piedi sulla cima, come l'eroe), pattuglia sul piano di sopra e,
+;              ripassando sopra la cima della scala, la scende; poi riprende sul piano di sotto. A meta' scala sceglie su/giu' a caso.
+;              Stato in ix+7 (1 su, 2 giu'), pausa dopo la scala: stato 3, contatore in ix+6. La cima di una scala regge i nemici (enemy.asm)
 ;   6 LEADER   come l'inseguitore: segue l'eroe se e' entro il rilevamento, altrimenti pattuglia
 ;   7 FOLLOWER segue il primo LEADER vivo (si ferma a meno di 24 px); senza capo diventa inseguitore
 ; Dal segmento 14 non si chiamano routine che cambiano BANKW: il suono dell'allarme resta in bl_snd.
@@ -133,7 +134,13 @@ axc_go: ld bc,0x0808            ; punto centrale: gia' su una scala?
         call ax_p
         cp 5
         jr z,axc_in
-        ld b,24                 ; una scala subito davanti (nel verso di marcia): ci si avvicina di 1 px
+        ld bc,0x0810            ; sopra la cima di una scala (appoggiato su di essa): si scende
+        call ax_p
+        cp 5
+        jr nz,axc_ah
+        ld a,2
+        jr axc_st
+axc_ah: ld b,24                 ; una scala subito davanti (nel verso di marcia): ci si avvicina di 1 px
         bit 0,(ix+4)
         jr z,axc_s
         ld b,-8
@@ -184,9 +191,14 @@ axc_no: ld (ix+7),3             ; scala di una sola casella: si ignora per un po
 axc_up: ld bc,0x0807            ; appena sopra il centro
         call ax_p
         cp 5
-        jr nz,axc_end
+        jr nz,axc_top
         dec (ix+3)
         jr axc_ok
+axc_top:ld a,(ix+3)             ; in cima: i piedi sulla cima della scala (la scala arriva al piano, come per l'eroe)
+        add a,7
+        and 0xF0
+        ld (ix+3),a
+        jr axc_end
 axc_dn: ld bc,0x0810            ; sotto i piedi
         call ax_p
         cp 5
