@@ -62,6 +62,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | Punto | Stato | Note |
 |---|---|---|
 | 6.1 Scheduler IA | PARZ | Nemici gestiti in `enemy.asm`/`swprops.asm` (fino a 8 entita'); niente budget/cursore circolare, non serve ancora |
+| 6.4 Nemici sul bordo della finestra | OK | Un nemico che ricompare nell'ultima riga della finestra (livelli alti) non ha sotto di se' una riga di `MAP` (tclass dava 0xFF = vuoto): cadeva fuori e spariva dopo essersi 'affondato' nel pavimento. Ora `gb_grav` lo tiene fermo finche' la finestra scorre. Test `t_enfall.tcl` |
 | 6.2 Tipi di IA | OK | 8 tipi (`ai.asm`): pattuglia, dormiglione, inseguitore, pauroso + SENTRY (allarme: sveglia tutti), LEADER, FOLLOWER (segue il capo, senza capo diventa inseguitore). Provato in openMSX (`t_ai.tcl`). JUMPER e TELEPORTER sono disattivi anche nell'originale |
 | 6.3 CLIMBER con percorso | PARZ | IA 5 (`ai.asm`): pattuglia, si avvicina a una scala nel verso di marcia, la sale/scende e riprende. Provato su una scala di prova. Manca il percorso a passi (WALK_TO/CLIMB_TO/WAIT/LOOP): sceglie da solo; in cima, senza un appoggio laterale che lo regga, ricade (le 4 mappe della campagna non hanno scale) |
 

@@ -410,6 +410,8 @@ gb_grav:
         ld d,0
         call tclass             ; terreno sotto i piedi?
         ld b,a
+        cp 0xFF                 ; sotto la finestra (riga di fondo): la riga sotto non e' in MAP, si resta fermi finche' la finestra scorre
+        ret z
         call blocks
         ret c
         ld a,b
