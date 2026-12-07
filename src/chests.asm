@@ -117,7 +117,9 @@ cho_rn: ld a,(bl_ammo)          ; estrazione pesata
         ld b,a
         ld a,5
         sub b
-        ld b,a                  ; B = peso munizioni
+        jr nc,cr_w
+        xor a                   ; riserva > 5: peso 0 (altrimenti la somma puo' azzerarsi e cr_m non termina piu')
+cr_w:   ld b,a                  ; B = peso munizioni
         ld c,2                  ; C = peso tesoro
         ld a,(h_life)
         cp LIFEMAX
