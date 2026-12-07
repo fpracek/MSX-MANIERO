@@ -499,10 +499,10 @@ eh_l:   push bc
         call neg_hl
 eh_p:   ld a,h
         or a
-        jr nz,eh_n
+        jp nz,eh_n
         ld a,l
         cp 11
-        jr nc,eh_n
+        jp nc,eh_n
         ld hl,(p_y)             ; dy firmato = y eroe - y nemico
         ld e,(ix+3)
         ld d,0
@@ -534,6 +534,8 @@ eh_q:   ld a,h
         pop iy
         dec (iy+3)
         jr nz,eh_wd
+        ld (tpk_ep),ix          ; (seg3_tr non conserva DE)
+        call tpk_kill_p         ; non rinasce quando la sua riga rientra nella finestra (tpark.asm)
         ld (ix+0),0             ; il nemico muore
         ld a,(p_kills)
         inc a

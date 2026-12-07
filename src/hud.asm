@@ -284,6 +284,19 @@ b15c:   ld a,15
         ld (BANKW),a
         ret
 
+; come b15c ma chiamata dal segmento 3 (tall.asm, enemy.asm): BANKW torna a SCCMAP
+b15s:   ld a,15
+        ld (BANKW),a
+        call sw_jphl
+        ld a,SCCMAP
+        ld (BANKW),a
+        ret
+
+tpk_kill_i:                             ; da enemy.asm (pagina 1) via tpk_kill_p / seg3_tr: nemico in (tpk_ep)
+        ld de,(tpk_ep)
+        ld hl,tpk_kill
+        jp b15s
+
 hud_kill_i:
         ld a,(p_tall)
         or a

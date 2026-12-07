@@ -260,6 +260,8 @@ irq_start: ld bc,irq_start_i
            jr sw_tr
 irq_stop:  ld bc,irq_stop_i
            jr sw_tr
+tpk_kill_p: ld bc,tpk_kill_i             ; nemico abbattuto di balzo (tpark.asm): DE = nemico
+           jr s3t
 hud_kill:  ld bc,hud_kill_i
            jr s3t
 story:     ld bc,story_i               ; cartello del capitolo / finale (swai.asm)

@@ -1148,7 +1148,9 @@ bullets_end:
         ds 0x1000-(netscore_end-REC),0xFF
         disp 0x9000                             ; segmento 15, offset 0x1000: il colpo del boss (bshot.asm, si chiama con b15c)
         include "bshot.asm"
+        include "tpark.asm"                     ; segmento 15 dopo bshot: nemici fuori finestra nei livelli alti
+        ASSERT tpark_end <= 0xA000
         ent
-        ds 0x1000-(bshot_end-0x9000),0xFF
+        ds 0x1000-(tpark_end-0x9000),0xFF
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)
         ds 0x40000-0x20000-128,0xFF

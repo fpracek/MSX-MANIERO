@@ -8,6 +8,8 @@
 
 ; inizio livello (da tall_init_i, prima di caricare la finestra): marcatori -> PLT
 pl_init:
+        ld hl,tpk_init          ; nemici parcheggiati / abbattuti: azzerati (tpark.asm, segmento 15)
+        call b15c
         xor a
         ld (pl_t),a
         ld (bs_on),a

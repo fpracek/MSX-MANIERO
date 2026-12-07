@@ -169,6 +169,10 @@ bu_q:   cp 12
         add hl,de
         dec (hl)
         jr nz,bu_hit
+        push iy                 ; non rinasce quando la sua riga rientra nella finestra (tpark.asm: DE = nemico)
+        pop de
+        ld hl,tpk_kill
+        call b15c
         ld (iy+0),0             ; abbattuto
         ld hl,p_kills
         inc (hl)
