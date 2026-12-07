@@ -131,7 +131,8 @@ T_LEVERON equ 128
 T_CHOPS   equ 129
 T_CHOPL   equ 130
 T_CHOPR   equ 131
-T_COUNT   equ 132
+T_TORCH2  equ 132
+T_COUNT   equ 133
 
 C_VUOTO    equ 0
 C_SOLIDO   equ 1
@@ -154,4 +155,4 @@ tile_class:
         db 9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9
         db 5,9,2,9,2,2,2,1,9,9,9,9,9,9,9,1
         db 9,9,9,9,9,9,7,8,1,9,9,9,9,9,9,9
-        db 9,9,9,9
+        db 9,9,9,9,9

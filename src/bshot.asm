@@ -135,4 +135,65 @@ bsh_h:  ld a,(iy+0)
         xor a
         ld (bsh_on),a
         ret
+
+; ---- torce animate (ALLINEAMENTO 5.5): ogni fotogramma si esamina una riga della finestra (contatore & 15, solo 0-11) nelle colonne
+; visibili e le torce (T_TORCH / T_TORCH2) si portano al fotogramma di fase ((contatore >> 4) & 1) con settile (ridisegna in tutte le viste).
+; Ogni riga cambia al suo turno, quindi le torce di righe diverse non lampeggiano insieme.
+trc_t   equ 0xCE61              ; tile di fase
+trc_c   equ 0xCE62              ; colonna in esame
+trc_n   equ 0xCE63              ; colonne da esaminare
+trc_q   equ 0xCE64              ; contatore dei fotogrammi (p_tick non avanza nei livelli senza nemici)
+trc_run:
+        ld a,(p_tall)
+        or a
+        ret z
+        ld hl,trc_q
+        inc (hl)
+        ld a,(hl)
+        ld c,a
+        and 15
+        cp 12
+        ret nc
+        ld (bo_row),a
+        ld a,T_TORCH
+        bit 4,c
+        jr z,trc_f
+        ld a,T_TORCH2
+trc_f:  ld (trc_t),a
+        ld hl,(p_cam)
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        srl h
+        rr l
+        ld a,l
+        ld (trc_c),a
+        ld a,17
+        ld (trc_n),a
+trc_l:  ld a,(trc_c)
+        cp 64
+        ret nc                  ; oltre la mappa alta
+        ld (bo_col),a
+        call tile_ptr
+        ld a,(hl)
+        cp T_TORCH
+        jr z,trc_k
+        cp T_TORCH2
+        jr nz,trc_x
+trc_k:  ld b,a
+        ld a,(trc_t)
+        cp b
+        jr z,trc_x
+        scf                     ; CF = 1: da cambiare in (bo_col, bo_row) con il tile trc_t (lo fa bm_tick dal segmento 14: con il
+        ret                     ; segmento 15 in 8000 il ridisegno della cella, che si aspetta il 14, si blocca)
+trc_x:  ld hl,trc_c
+        inc (hl)
+        ld hl,trc_n
+        dec (hl)
+        jr nz,trc_l
+        or a
+        ret
 bshot_end:

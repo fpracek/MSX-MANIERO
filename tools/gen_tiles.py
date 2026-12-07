@@ -1069,6 +1069,18 @@ def add_extra(tiles):
     perm = [0, 2, 3, 4, 5, 6, 7, 8, 12, 1, 9, 10, 11]
     CATALOG[cat0:] = [CATALOG[cat0 + k] for k in perm]
     tiles[til0:] = [tiles[til0 + k] for k in perm]
+    # fotogramma B della torcia (solo in gioco: bshot.asm trc_run alterna TORCH e TORCH2 con settile; non va messo nei livelli)
+    t2 = Tile(SKY)
+    t2.rect(7, 8, 8, 15, BRN)
+    t2.rect(7, 8, 7, 15, SND)
+    t2.rect(6, 7, 9, 8, STN)
+    t2.rect(6, 5, 9, 6, RED)
+    t2.rect(7, 3, 9, 5, GLD)
+    t2.px(9, 2, GLD)
+    t2.px(8, 4, WHT)
+    t2.px(10, 5, RED)
+    CATALOG.append(("TORCH2", "Torch (frame B)", "decorations", DECOR, None, "Animation frame of the torch: runtime only"))
+    tiles.append(t2)
 
 
 def apply_edits(tiles):

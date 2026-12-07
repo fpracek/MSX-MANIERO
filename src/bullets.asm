@@ -253,6 +253,14 @@ bi_e:   ret
 
 ; ogni fotogramma (da bt_x): disegno (oggetto 12) e raccolta
 bm_tick:
+        IFNDEF DBGIN            ; (la build diagnostica non ha spazio: torce ferme)
+        ld hl,trc_run           ; torce animate (bshot.asm): CF = una torcia da cambiare
+        call b15c
+        jr nc,bm_nt
+        ld a,(trc_t)
+        call settile
+bm_nt:
+        ENDIF
         call pl_tick            ; piattaforme mobili
         call ch_tick            ; forzieri (tasto azione)
         call bos_tick           ; boss (boss.asm)

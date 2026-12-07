@@ -1054,5 +1054,13 @@
   "categoria": "items",
   "classe": "decorazione",
   "descrizione": "Opened big chest, right half"
+ },
+ {
+  "id": 132,
+  "key": "TORCH2",
+  "nome": "Torch (frame B)",
+  "categoria": "decorations",
+  "classe": "decorazione",
+  "descrizione": "Animation frame of the torch: runtime only"
  }
 ]

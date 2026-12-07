@@ -148,6 +148,7 @@ bs_dr:  ld a,(p_cr)             ; y nella finestra
         sbc hl,de
         ld (bs_yw),hl
         call bs_bul
+        ld hl,bsh_run
         call b15c               ; colpo del boss (bshot.asm, segmento 15)
         ld a,(bs_on)
         cp 1
