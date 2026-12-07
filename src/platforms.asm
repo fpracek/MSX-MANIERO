@@ -415,6 +415,8 @@ pk_n:   ld hl,(pz_dp)
         add ix,de
         pop bc
         djnz pk_l
+        ld a,0xFF               ; oggetto 17 (colpo del boss): nascosto, lo riscrive bsh_run
+        ld (SWO+68),a
         ld hl,pl_t
         inc (hl)
         ret

@@ -276,6 +276,14 @@ b14c:   ld a,14
         ld (hl),0
         jp sfx_a
 
+; segmento 15 in 8000 per il colpo del boss (bshot.asm a 0x9000): come b14c, ma senza il giro dei suoni; BANKW torna a 14
+b15c:   ld a,15
+        ld (BANKW),a
+        call 0x9000
+        ld a,14
+        ld (BANKW),a
+        ret
+
 hud_kill_i:
         ld a,(p_tall)
         or a

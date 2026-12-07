@@ -790,12 +790,12 @@ sx_d1:
         jp vdp_cmd
 
 ; DE = pagina*SWN + oggetto corrente (A = pagina)
-sw_idx: ld c,a
+sw_idx: add a,a
+        ld c,a
         add a,a
         add a,a
         add a,a
-        add a,a
-        add a,c                 ; pagina * SWN (17)
+        add a,c                 ; pagina * SWN (18)
         ld c,a
         ld a,(sw_j)
         add a,c

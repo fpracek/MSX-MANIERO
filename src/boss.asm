@@ -5,7 +5,7 @@
 ; ogni fotogramma e bos_tick li riscrive se il boss e' vivo). 8 punti vita: fase 1 (vita > 5) pattuglia lenta, fase 2 (vita > 2)
 ; pattuglia veloce, fase 3 carica verso l'eroe. +200 a colpo, +5000 e vittoria alla sconfitta. Colpi: proiettili (BUL) o balzo dall'alto
 ; (eroe in discesa con i piedi nella meta' alta); tocco altrimenti = l'eroe perde una vita. Dopo un colpo 45 fotogrammi di invulnerabilita'
-; (lampeggia). Durante lo scontro, chi non ha munizioni ne riceve una ogni 256 fotogrammi (~4 s). Il boss non spara (manca).
+; (lampeggia). Durante lo scontro, chi non ha munizioni ne riceve una ogni 256 fotogrammi (~4 s). In fase 2-3 spara (bshot.asm, segmento 15).
 bs_on   equ 0xCE40              ; 0 assente, 1 vivo, 2 sconfitto
 bs_x    equ 0xCE41              ; 2 byte: x del mondo (pari)
 bs_y    equ 0xCE43              ; 2 byte: y del mondo (riga * 16)
@@ -59,6 +59,7 @@ bos_add:
         ld (bs_dir),a
         ld (bs_inv),a
         ld (bs_tm),a
+        ld (bsh_on),a
         inc a
         ld (bs_on),a
         pop hl
@@ -147,6 +148,7 @@ bs_dr:  ld a,(p_cr)             ; y nella finestra
         sbc hl,de
         ld (bs_yw),hl
         call bs_bul
+        call b15c               ; colpo del boss (bshot.asm, segmento 15)
         ld a,(bs_on)
         cp 1
         ret nz

@@ -1144,6 +1144,11 @@ bullets_end:
         ent
         ds 0x2000-(bullets_end-0x8000),0xFF
         include "netscore.asm"                  ; segmento 15: classifica (si copia in REC quando serve, vedi hud.asm lb_i)
-        ds 0x2000-(netscore_end-REC),0xFF
+        ASSERT netscore_end-REC <= 0x1000
+        ds 0x1000-(netscore_end-REC),0xFF
+        disp 0x9000                             ; segmento 15, offset 0x1000: il colpo del boss (bshot.asm, si chiama con b15c)
+        include "bshot.asm"
+        ent
+        ds 0x1000-(bshot_end-0x9000),0xFF
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)
         ds 0x40000-0x20000-128,0xFF

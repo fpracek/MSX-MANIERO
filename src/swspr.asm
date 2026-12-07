@@ -11,11 +11,11 @@
 p_sw    equ PXV+6               ; 1 = abilita gli sprite software (V9958, un giocatore)
 sw_on   equ PXV+0x10            ; attivo nella prova corrente
 sw_S    equ PXV+0x11            ; pagina mostrata (0..2)
-SWN     equ 17                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili, 12 moneta bonus, 13-16 piattaforme mobili (2 x due meta')
+SWN     equ 18                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili, 12 moneta bonus, 13-16 piattaforme mobili (2 x due meta') / quadranti del boss, 17 colpo del boss
 SWO     equ 0xCD00              ; SWN x 4 byte: frame (0xFF = assente), x del mondo (2), y  (RAM di reach.asm: libera in gioco)
 SWOK    equ 0xCD50              ; 3 pagine x SWN: l'oggetto e' stato disegnato in quella vista
 SWX     equ 0xCD88              ; 3 x SWN: x nell'anello (pari)
-SWY     equ 0xCDBC              ; 3 x SWN: y
+SWY     equ 0xCDC0              ; 3 x SWN: y
 ; piattaforme mobili (bullets.asm): 2 x 8 byte (tipo 0/1 H/2 V, R passi, x0 (2), y0 mondo (2), fase, periodo), eroi sopra, tempo, scratch
 PLT     equ 0xE3DC
 pl_on   equ 0xE3EC               ; 2 byte: su quale piattaforma sta ciascun eroe (0 = nessuna, 1-2)
