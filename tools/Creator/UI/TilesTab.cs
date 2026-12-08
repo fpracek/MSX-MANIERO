@@ -31,7 +31,8 @@ namespace IlManiero.Creator.UI
         bool _loading;
         readonly Label _hint = new Label { AutoSize = false, Height = 20, Dock = DockStyle.Bottom };
         readonly Dictionary<PixTool, ToolStripButton> _toolBtn = new Dictionary<PixTool, ToolStripButton>();
-        ToolStripButton _bUndo, _bRedo, _bOrig;
+        ToolStripButton _bUndo, _bRedo, _bOrig, _bPaste, _bPasteOver;
+        const string ClipFormat = "IlManiero.Creator.TilePixels";   // 256 byte, indici della palette del gioco
 
         /// <summary>Un tile e' cambiato (la mappa va ridisegnata, il titolo aggiornato).</summary>
         public event EventHandler Changed;
@@ -74,6 +75,10 @@ namespace IlManiero.Creator.UI
             ops.Items.Add(new ToolStripSeparator());
             Btn(ops, "Svuota", "Riempie tutto il tile con il colore secondario", () => { Push(); for (int i = 0; i < _px.Length; i++) _px[i] = (byte)_pal.Secondary; Commit(); });
             _bOrig = Btn(ops, "Originale", "Ripristina pixel e classe del tile generato da tools/gen_tiles.py", Original);
+            ops.Items.Add(new ToolStripSeparator());
+            Btn(ops, "Copia", "Copia i pixel del tile (Ctrl+C); negli appunti c'e' anche l'immagine 16x16 per altri programmi", CopyTile);
+            _bPaste = Btn(ops, "Incolla", "Incolla i pixel copiati, o un'immagine dagli appunti (Ctrl+V)", () => PasteTile(false));
+            _bPasteOver = Btn(ops, "Incolla sopra", "Incolla senza i pixel di colore 0 (cielo): il tile sotto resta visibile (Ctrl+Maiusc+V)", () => PasteTile(true));
 
             _canvas.Location = new Point(8, 8);
             _canvas.Stroke += (s, e) => Push();
@@ -90,8 +95,8 @@ namespace IlManiero.Creator.UI
             work.Controls.Add(_prev);
             work.Controls.Add(new Label
             {
-                Location = new Point(_canvas.Right + 16, _prev.Bottom + 10), Size = new Size(230, 230),
-                Text = "Sinistro = colore primario, destro = secondario.\r\nCtrl+clic = contagocce.\r\nTavolozza: sinistro/destro sceglie il colore.\r\n" +
+                Location = new Point(_canvas.Right + 16, _prev.Bottom + 10), Size = new Size(230, 270),
+                Text = "Sinistro = colore primario, destro = secondario.\r\nCtrl+clic = contagocce.\r\nCtrl+C / Ctrl+V: copia e incolla il tile (Ctrl+Maiusc+V senza il colore 0).\r\nTavolozza: sinistro/destro sceglie il colore.\r\n" +
                        "Il colore 0 e' il cielo (sfondo del livello).\r\n\r\nLe modifiche si vedono subito nella mappa. 'Salva tutto' (Ctrl+S) scrive " +
                        "assets/tiles.*, tiles_seg*.bin, tileset.inc e catalog.json (classi), tile_edits.json e aggiorna le ROM compilate."
             });
@@ -241,6 +246,82 @@ namespace IlManiero.Creator.UI
             Commit();
         }
 
+        /// <summary>Appunti di Windows: i 256 indici di colore (formato privato, per incollare identico in un altro tile)
+        /// e l'immagine 16x16 (per incollare in un programma di disegno).</summary>
+        void CopyTile()
+        {
+            var data = new DataObject();
+            data.SetData(ClipFormat, false, Convert.ToBase64String(_px));
+            var bmp = new Bitmap(16, 16, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            for (int y = 0; y < 16; y++)
+                for (int x = 0; x < 16; x++) bmp.SetPixel(x, y, _p.Tiles.Pal[_px[y * 16 + x] & 15]);
+            data.SetImage(bmp);
+            try { Clipboard.SetDataObject(data, true); }
+            catch (Exception ex) { MessageBox.Show(this, "Appunti non disponibili: " + ex.Message, "Copia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            _hint.Text = "Tile " + _id + " copiato negli appunti.";
+            UpdateButtons();
+        }
+
+        /// <summary>Pixel dagli appunti: quelli copiati dal Creator, altrimenti un'immagine (ridotta a 16x16, colori portati
+        /// al piu' vicino della palette, trasparente = colore 0).</summary>
+        byte[] ClipPixels(out string from)
+        {
+            from = null;
+            IDataObject data;
+            try { data = Clipboard.GetDataObject(); } catch { return null; }
+            if (data == null) return null;
+            if (data.GetDataPresent(ClipFormat))
+            {
+                try
+                {
+                    var b = Convert.FromBase64String((string)data.GetData(ClipFormat));
+                    if (b.Length == 256) { from = "tile copiato"; return b; }
+                }
+                catch { }
+            }
+            if (!data.GetDataPresent(DataFormats.Bitmap)) return null;
+            var img = data.GetData(DataFormats.Bitmap) as Image;
+            if (img == null) return null;
+            using (var src = new Bitmap(16, 16, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (var g = Graphics.FromImage(src))
+                {
+                    g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                    g.PixelOffsetMode = PixelOffsetMode.Half;
+                    g.DrawImage(img, new Rectangle(0, 0, 16, 16));
+                }
+                var pal = _p.Tiles.Pal;
+                var px = new byte[256];
+                for (int y = 0; y < 16; y++)
+                    for (int x = 0; x < 16; x++)
+                    {
+                        var c = src.GetPixel(x, y);
+                        if (c.A < 128) continue;
+                        int best = 0, bd = int.MaxValue;
+                        for (int i = 0; i < 16; i++)
+                        {
+                            int dr = c.R - pal[i].R, dg = c.G - pal[i].G, db = c.B - pal[i].B, d = dr * dr + dg * dg + db * db;
+                            if (d < bd) { bd = d; best = i; }
+                        }
+                        px[y * 16 + x] = (byte)best;
+                    }
+                from = string.Format("immagine {0}x{1} dagli appunti", img.Width, img.Height);
+                return px;
+            }
+        }
+
+        void PasteTile(bool over)
+        {
+            string from;
+            var src = ClipPixels(out from);
+            if (src == null) { _hint.Text = "Negli appunti non c'e' un tile ne' un'immagine."; return; }
+            Push();
+            for (int i = 0; i < 256; i++)
+                if (!over || src[i] != 0) _px[i] = src[i];
+            Commit();
+            _hint.Text = "Incollato nel tile " + _id + ": " + from + (over ? " (senza il colore 0)" : "") + ". Ctrl+Z annulla.";
+        }
+
         void ShowClass()
         {
             _loading = true;
@@ -316,6 +397,7 @@ namespace IlManiero.Creator.UI
             _bUndo.Enabled = on && _undo.Count > 0;
             _bRedo.Enabled = on && _redo.Count > 0;
             _bOrig.Enabled = on && _p != null && _p.Tiles.IsEdited(_id);
+            _bPaste.Enabled = _bPasteOver.Enabled = on;
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -324,6 +406,13 @@ namespace IlManiero.Creator.UI
             {
                 if (keyData == (Keys.Control | Keys.Z)) { Undo(); return true; }
                 if (keyData == (Keys.Control | Keys.Y) || keyData == (Keys.Control | Keys.Shift | Keys.Z)) { Redo(); return true; }
+            }
+            // copia/incolla anche con l'elenco attivo: si copia il tile scelto e si incolla in quello scelto
+            if (_px != null)
+            {
+                if (keyData == (Keys.Control | Keys.C)) { CopyTile(); return true; }
+                if (keyData == (Keys.Control | Keys.V)) { PasteTile(false); return true; }
+                if (keyData == (Keys.Control | Keys.Shift | Keys.V)) { PasteTile(true); return true; }
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }

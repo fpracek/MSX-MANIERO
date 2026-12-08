@@ -50,7 +50,9 @@ Creator.exe --build <cartella>      compila la ROM come Gioco > Compila (uscita 
 
 Editor dei pixel dei tile del gioco (16×16, 16 colori della palette del gioco, colore 0 = cielo):
 matita, linea, rettangolo (Maiusc = pieno), riempi, contagocce (anche Ctrl+clic), specchia, ruota, sposta di un pixel,
-svuota, annulla/ripeti (Ctrl+Z / Ctrl+Y), **Originale** (torna al tile generato da `gen_tiles.py`). Sinistro = colore primario,
+svuota, annulla/ripeti (Ctrl+Z / Ctrl+Y), **copia e incolla** (Ctrl+C / Ctrl+V: i pixel di un tile in un altro; negli appunti c'e' anche
+l'immagine 16x16, e si puo' incollare un'immagine copiata da un altro programma, ridotta a 16x16 con i colori della palette; **Incolla sopra**,
+Ctrl+Maiusc+V, non copre il tile con i pixel di colore 0), **Originale** (torna al tile generato da `gen_tiles.py`). Sinistro = colore primario,
 destro = secondario. Anteprima 1×, 2× e ripetuta 3×3 per vedere i raccordi; le modifiche si vedono subito nella mappa.
 
 **Salva tutto** (Ctrl+S) scrive `tiles.bin`, `tiles.png`, `tiles_seg*.bin` e `tile_edits.json` e copia i nuovi tile nei segmenti
