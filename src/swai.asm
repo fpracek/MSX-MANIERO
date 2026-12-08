@@ -94,7 +94,7 @@ pl_s2:  djnz pl_s1
         ret
 
 ; dissolvenza in entrata (8 passi da 2 fotogrammi), all'avvio della prova
-p_fd    equ FBUF+0xB4           ; 0 = nessuna dissolvenza in entrata; 1.. = fotogramma (la luminosita' sale dopo 6 fotogrammi neri)
+p_fd    equ FBUF+0xB4           ; 0 = nessuna dissolvenza in entrata; 1.. = fotogramma (la luminosita' sale dopo 28 fotogrammi neri)
 pal_st_i:
         ld hl,p_fd
         ld a,(hl)
@@ -102,7 +102,7 @@ pal_st_i:
         ret z
         inc a
         ld (hl),a
-        sub 6
+        sub 28                  ; fotogrammi neri prima della dissolvenza: i primi fotogrammi di gioco (HUD, split, riempimenti) non devono vedersi
         jr nc,ps_p
         xor a
 ps_p:   srl a
