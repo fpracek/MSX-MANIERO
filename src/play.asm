@@ -310,10 +310,8 @@ play_end:
         call seg3_tr
 pe_nj:  call snd_off
         call map_load
-        call vdp_wait
-        ld e,2
-        ld a,0x1F
-        call wrreg
+        ld bc,fade_end_i        ; pagina 0 visibile; se vittoria: pagina pulita e palette normale (swai.asm)
+        call seg3_tr
         ld a,(p_win)
         or a
         jr z,pe_quit

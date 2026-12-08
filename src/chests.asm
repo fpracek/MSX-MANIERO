@@ -270,6 +270,7 @@ bn_set: ld (bn_s),hl
 ; HL = testo (33 byte, la cifra del conteggio sta in RB+17), D = 0 reliquiari / 4 pagine: segna il bit (cp_sel & 3) + D in rl_mask, conta
 ; i bit del proprio gruppo, copia il testo in RB con la cifra -> HL = RB
 fnd_msg:
+        push hl                 ; HL = testo: la riga sotto usa HL per lv_f (prima la copia leggeva da lv_f invece che dal testo)
         ld a,d
         or a
         ld a,1
@@ -278,6 +279,7 @@ fnd_msg:
 fm_f:   ld hl,lv_f
         or (hl)
         ld (hl),a
+        pop hl
         push de
         ld de,RB
         ld bc,33

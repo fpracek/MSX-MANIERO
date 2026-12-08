@@ -305,6 +305,9 @@ fade_out_i:
         ld a,(p_win)
         or a
         ret z
+        xor a                   ; 192 righe: l'ISR e' gia' ferma, senza lo split le due fasce dell'HUD (righe 196-211) si vedrebbero in fondo
+        ld e,9
+        call wrreg
         ld b,50
 fo_l:   push bc
         ld a,b
@@ -317,5 +320,19 @@ fo_f:   call pal_i
         call snd_tick
         pop bc
         djnz fo_l
+        ret                     ; palette nera e 192 righe fino a fade_end_i (play_end: prima ridisegna la pagina, senza che si veda)
+
+; da play_end, a pagina pulita: palette normale e 212 righe
+fade_end_i:
+        call vdp_wait
+        ld e,2                  ; R#2: pagina 0 visibile
+        ld a,0x1F
+        call wrreg
+        ld a,(p_win)
+        or a
+        ret z
+        ld hl,p_clear           ; palette ancora nera: la pagina si pulisce prima di mostrarla (niente mappa scorsa nei fotogrammi prima del riepilogo)
+        call vdp_cmd
         ld a,8
-        jp pal_i
+        call pal_i
+        jp ring_off             ; di nuovo 212 righe, scroll a zero
