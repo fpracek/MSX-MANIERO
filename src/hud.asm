@@ -263,6 +263,8 @@ bul_tick_i:
         xor a
         ld (bl_die),a
         jp hud_die_i
+mq_t3:  ld hl,mq_tick           ; riga di scorrimento del menu (marquee.asm, segmento 14)
+        jr b14c
 b14c:   ld a,14
         ld (BANKW),a
         call sw_jphl

@@ -373,6 +373,7 @@ bmh_b:  ld a,h
         include "boss.asm"
         include "textdraw.asm"
         include "swprops.asm"
+        include "marquee.asm"
         ; IA estese (ai.asm) e potatura EPT (epp_x): il corpo sta nel segmento 15 (dopo tpark.asm), qui solo gli ingressi
 ai_s14:  ld hl,ai_x
          jp b15c

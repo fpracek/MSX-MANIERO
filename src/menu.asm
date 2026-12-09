@@ -9,6 +9,8 @@ do_menu:
         call mn_draw
 mn_loop:
         call vwait
+        ld bc,mq_t3             ; riga dei tasti che scorre, con i crediti (marquee.asm)
+        call seg3_tr
         ld a,8
         ld hl,v_prev8
         call edge
