@@ -36,7 +36,7 @@ namespace IlManiero.Creator.UI
         public int Usate { get { return _l.UsedWidth(); } }
 
         [Category("3 Info"), DisplayName("Nemici"), ReadOnly(true)]
-        public string Nemici { get { return _l.Ents.Count + " / " + Level.MaxEnemies; } }
+        public string Nemici { get { return _l.EnemyRecCount + " / " + Level.MaxEnemies + (_l.BonusRec != null ? " (+1 record: moneta bonus)" : ""); } }
 
         [Category("3 Info"), DisplayName("File"), ReadOnly(true)]
         public string File { get { return _l.FilePath ?? "(non salvato)"; } }

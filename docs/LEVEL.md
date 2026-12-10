@@ -32,6 +32,14 @@ valori predefiniti. Nell'editor si modificano con INVIO sul nemico (`src/props.a
 | 6 | rilevamento in tile | 1-15: distanza a cui l'eroe "sveglia"/attira/spaventa il nemico |
 | 7 | sprite | 0 = quello del tipo (goblin = soldato, pipistrello = medico), 1 soldato, 2 medico, 3 poliziotto |
 
+### Record della moneta bonus
+Un record con comportamento (byte 2) = 255 (`EP_BONUS`, `src/props.asm`) non e' un nemico: colonna e riga (byte 0-1, coordinate
+del progettista) sono la cella in cui compare la moneta bonus quando si raccolgono tutte le monete (`bm_init`, `src/bullets.asm`);
+gli altri byte valgono 0. Occupa uno dei 16 posti. Senza questo record la moneta bonus compare nella cella della prima moneta
+trovata dal motore. Nel Creator: strumento "Posiziona bonus" (clic = posiziona, destro = automatica). L'editor del gioco lo conserva
+(`ept_prune` non lo toglie). Non va messo sulla cella di un nemico (il nemico lo userebbe come proprieta': la verifica del Creator
+lo segnala come errore).
+
 Il formato e' retrocompatibile con i livelli esistenti (n_ent = 0). Tile id fino a 127 (RLE a 7 bit).
 
 ## Colonna vuota davanti al livello (automatica)

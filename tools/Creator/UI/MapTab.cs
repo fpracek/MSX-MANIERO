@@ -68,7 +68,7 @@ namespace IlManiero.Creator.UI
             ts.Items.Add(Btn("PNG...", ExportPng));
             var ts2 = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
             ts2.Items.Add(new ToolStripLabel("Strumento:"));
-            foreach (var t in new[] { MapTool.Pencil, MapTool.Rect, MapTool.Fill, MapTool.Picker, MapTool.Eraser, MapTool.Select, MapTool.Enemies, MapTool.Start })
+            foreach (var t in new[] { MapTool.Pencil, MapTool.Rect, MapTool.Fill, MapTool.Picker, MapTool.Eraser, MapTool.Select, MapTool.Enemies, MapTool.Start, MapTool.Bonus })
             {
                 var tool = t;
                 var b = new ToolStripButton(ToolName(t)) { CheckOnClick = false };
@@ -98,10 +98,11 @@ namespace IlManiero.Creator.UI
             var plat = Toggle("Piattaforme", true, v => { _view.ShowPlatforms = v; _view.Invalidate(); });
             plat.ToolTipText = "Percorso delle piattaforme mobili, calcolato come nel gioco: fino al primo tile non vuoto (H: max 12 caselle, V: max 6 righe)";
             ts2.Items.Add(plat);
-            var bonus = Toggle("Moneta bonus", true, v => { _view.ShowBonus = v; _view.Invalidate(); });
+            var bonus = Toggle("Bonus", true, v => { _view.ShowBonus = v; _view.Invalidate(); });
+            _showBonus = bonus;
             bonus.ToolTipText = "Dove compare la moneta bonus (+100) quando si raccolgono tutte le monete: nella cella della prima moneta (COIN) che il motore trova.\r\n" +
                                 "Livelli alti: la piu' in alto (a parita' di riga, la piu' a sinistra). Livelli normali: prima si guardano le colonne 0-62, poi le 63-126.\r\n" +
-                                "Per spostarla basta mettere una moneta in una cella che venga prima nell'ordine.";
+                                "Per sceglierla a mano: strumento Posiziona bonus (clic = posiziona, destro = torna automatica).";
             ts2.Items.Add(bonus);
             _route = Toggle("Percorso", false, v => { _view.ShowRoute = v; if (v) UpdateRoute(); });
             ts2.Items.Add(_route);
@@ -156,6 +157,7 @@ namespace IlManiero.Creator.UI
         }
 
         readonly FlowLayoutPanel _blocks;
+        ToolStripButton _showBonus;
 
         static string ToolName(MapTool t)
         {
@@ -168,6 +170,7 @@ namespace IlManiero.Creator.UI
                 case MapTool.Eraser: return "Gomma";
                 case MapTool.Select: return "Selezione";
                 case MapTool.Enemies: return "Nemici";
+                case MapTool.Bonus: return "Posiziona bonus";
                 default: return "Partenza";
             }
         }
@@ -268,6 +271,8 @@ namespace IlManiero.Creator.UI
             if (t != MapTool.Select) _view.ClearSelection();
             bool sel = t == MapTool.Select;
             _clipSep.Visible = _copyB.Visible = _cutB.Visible = _pasteB.Visible = sel;
+            if (t == MapTool.Bonus && !_showBonus.Checked) _showBonus.Checked = true;   // lo strumento senza il segno non si vedrebbe
+            if (t == MapTool.Bonus) _status.Text = "Moneta bonus: clic = compare in questa cella quando si raccolgono tutte le monete; destro = automatica (la prima moneta)";
             if (sel) _status.Text = "Selezione: trascina sulla mappa per scegliere un blocco, poi Copia / Taglia / Incolla (Ctrl+C / X / V, Canc = svuota)";
             UpdateClipButtons();
         }

@@ -66,12 +66,22 @@ namespace IlManiero.Creator.Model
         bool HasStart() { return L.Inside(L.StartX, L.StartY); }
 
         /// <summary>
-        /// Cella della moneta bonus (src/bullets.asm, bm_init): la prima moneta-tile (T_COIN) che il motore trova scorrendo la mappa
+        /// Cella della moneta bonus (src/bullets.asm, bm_init). Se il livello ha il record EP_BONUS (posizione scelta a mano con lo
+        /// strumento Posiziona bonus) e' quella; altrimenti la prima moneta-tile (T_COIN) che il motore trova scorrendo la mappa
         /// grande BIG riga per riga. Livelli alti: dall'alto in basso, ogni riga da sinistra. Livelli normali: flat_conv (tall.asm)
         /// mette le colonne 0-62 nelle righe 0-11 di BIG e le colonne 63-126 nelle righe 16-27, quindi prima la meta' sinistra
         /// (riga per riga), poi quella destra. Null = nessuna moneta: la moneta bonus non compare.
         /// </summary>
         public static Point? BonusCoin(Level l, TileSet ts)
+        {
+            var auto = FirstCoin(l, ts);
+            if (auto == null) return null;          // senza monete la moneta bonus non compare, anche se posizionata
+            var b = l.BonusRec;
+            return b != null && l.Inside(b.Col, b.Row) ? new Point(b.Col, b.Row) : auto;
+        }
+
+        /// <summary>La prima moneta nell'ordine di scansione del motore (posizione automatica della moneta bonus).</summary>
+        public static Point? FirstCoin(Level l, TileSet ts)
         {
             if (ts.Coin < 0) return null;
             var halves = l.Tall ? new[] { new[] { 0, Math.Min(l.W, 63) } } : new[] { new[] { 0, Math.Min(l.W, 63) }, new[] { 63, Math.Min(l.W, 127) } };
@@ -91,8 +101,24 @@ namespace IlManiero.Creator.Model
             if (bonus == null)
                 list.Add(E(Severity.Avviso, "Nessuna moneta (COIN): la moneta bonus non compare (niente +100 ne' PERFECT)"));
             else
-                list.Add(E(Severity.Info, string.Format("Moneta bonus: colonna {0}, riga {1} (la prima moneta che il motore trova; Mostra > Moneta bonus)", bonus.Value.X, bonus.Value.Y),
-                           bonus.Value.X, bonus.Value.Y));
+                list.Add(E(Severity.Info, string.Format(L.BonusRec != null
+                               ? "Moneta bonus: colonna {0}, riga {1} (posizionata a mano; strumento Posiziona bonus, destro = automatica)"
+                               : "Moneta bonus: colonna {0}, riga {1} (la prima moneta che il motore trova; strumento Posiziona bonus per sceglierla)",
+                               bonus.Value.X, bonus.Value.Y), bonus.Value.X, bonus.Value.Y));
+            var br = L.BonusRec;
+            if (br != null)
+            {
+                if (L.Ents.Count(e => e.IsBonus) > 1) list.Add(E(Severity.Avviso, "Piu' record della moneta bonus: il motore usa il primo"));
+                if (!L.Inside(br.Col, br.Row)) list.Add(E(Severity.Errore, "Moneta bonus fuori dalla mappa"));
+                else
+                {
+                    int ct = L[br.Col, br.Row], cc = Cls(ct);
+                    if (!L.Tall && br.Col > 126) list.Add(E(Severity.Errore, "Moneta bonus nella colonna 127: il motore non la legge (max 126)", br.Col, br.Row));
+                    if (T.IsEnemy(ct)) list.Add(E(Severity.Errore, "Moneta bonus sulla cella di un nemico: il nemico prenderebbe il record come proprieta'", br.Col, br.Row));
+                    else if (cc == 1 || cc == 3 || cc == 4 || cc == 6)
+                        list.Add(E(Severity.Avviso, "Moneta bonus in una cella " + T.Cls(ct) + ": l'eroe non puo' raggiungerla", br.Col, br.Row));
+                }
+            }
             bool sizeOk = (W == Level.NormalW && H == Level.NormalH) || (W == Level.TallW && H == Level.TallH);
             if (!sizeOk)
                 list.Add(E(Severity.Errore, string.Format("Dimensione {0}x{1}: il motore legge solo livelli 128x12 (normali) o 64x32 (alti)", W, H)));
@@ -145,10 +171,11 @@ namespace IlManiero.Creator.Model
             if (enemies > Level.MaxEnemies)
                 list.Add(E(Severity.Errore, enemies + " nemici: il motore ne gestisce al massimo " + Level.MaxEnemies + " (gli altri spariscono)"));
             if (L.Ents.Count > Level.MaxEnemies)
-                list.Add(E(Severity.Errore, L.Ents.Count + " record di nemici: al massimo " + Level.MaxEnemies));
+                list.Add(E(Severity.Errore, L.Ents.Count + " record (nemici + moneta bonus): al massimo " + Level.MaxEnemies));
             var seen = new HashSet<int>();
             foreach (var e in L.Ents)
             {
+                if (e.IsBonus) continue;    // record della moneta bonus: controllato sopra
                 if (!L.Inside(e.Col, e.Row)) { list.Add(E(Severity.Errore, "Record di nemico fuori dalla mappa")); continue; }
                 if (!T.IsEnemy(L[e.Col, e.Row])) list.Add(E(Severity.Avviso, "Record di nemico senza goblin/pipistrello nella cella: non viene usato", e.Col, e.Row));
                 if (!seen.Add(e.Row * W + e.Col)) list.Add(E(Severity.Avviso, "Due record per la stessa cella", e.Col, e.Row));

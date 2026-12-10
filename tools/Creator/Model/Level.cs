@@ -25,6 +25,12 @@ namespace IlManiero.Creator.Model
         public int Detect = 6;  // 1-15 tile
         public int Sprite;      // 0 = del tipo, 1 soldato, 2 medico, 3 poliziotto
 
+        /// <summary>Comportamento speciale (EP_BONUS, src/props.asm): il record non e' un nemico ma la posizione scelta della
+        /// moneta bonus (Col, Row; gli altri campi non contano). Occupa uno dei 16 posti dei record.</summary>
+        public const int BonusAi = 0xFF;
+        public bool IsBonus { get { return Ai == BonusAi; } }
+        public static EnemyRec NewBonus(int c, int r) { return new EnemyRec { Col = c, Row = r, Ai = BonusAi, Speed = 0, Range = 0, Hp = 0, Detect = 0, Sprite = 0 }; }
+
         public EnemyRec Clone() { return (EnemyRec)MemberwiseClone(); }
 
         public byte[] ToBytes()
@@ -205,7 +211,30 @@ namespace IlManiero.Creator.Model
         }
 
         // ------------------------------------------------------------------ nemici
-        public EnemyRec EnemyAt(int c, int r) { return Ents.FirstOrDefault(e => e.Col == c && e.Row == r); }
+        public EnemyRec EnemyAt(int c, int r) { return Ents.FirstOrDefault(e => !e.IsBonus && e.Col == c && e.Row == r); }
+
+        /// <summary>Record della moneta bonus posizionata a mano (null = automatica: la prima moneta, LevelCheck.BonusCoin).</summary>
+        public EnemyRec BonusRec { get { return Ents.FirstOrDefault(e => e.IsBonus); } }
+
+        /// <summary>Numero dei record dei nemici veri (senza quello della moneta bonus).</summary>
+        public int EnemyRecCount { get { return Ents.Count(e => !e.IsBonus); } }
+
+        /// <summary>Mette la moneta bonus in (c, r): sposta il record se c'e', altrimenti lo crea. False = 16 record gia' usati.</summary>
+        public bool SetBonus(int c, int r)
+        {
+            var b = BonusRec;
+            if (b == null)
+            {
+                if (Ents.Count >= MaxEnemies) return false;
+                Ents.Add(EnemyRec.NewBonus(c, r));
+            }
+            else { b.Col = c; b.Row = r; }
+            Dirty = true;
+            return true;
+        }
+
+        /// <summary>Toglie la posizione manuale: la moneta bonus torna nella cella della prima moneta.</summary>
+        public void ClearBonus() { if (Ents.RemoveAll(e => e.IsBonus) > 0) Dirty = true; }
 
         /// <summary>Ultima colonna non vuota + 1 (il motore limita la camera li').</summary>
         public int UsedWidth()

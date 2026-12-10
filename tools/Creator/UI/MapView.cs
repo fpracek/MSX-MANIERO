@@ -8,7 +8,7 @@ using IlManiero.Creator.Model;
 
 namespace IlManiero.Creator.UI
 {
-    public enum MapTool { Pencil, Rect, Fill, Picker, Eraser, Select, Enemies, Start }
+    public enum MapTool { Pencil, Rect, Fill, Picker, Eraser, Select, Enemies, Start, Bonus }
 
     /// <summary>Blocco copiato dalla mappa: tile [riga, colonna] (-1 = cella da non toccare: la partenza) e nemici con le
     /// loro proprieta' (Col/Row relativi all'angolo in alto a sinistra del blocco).</summary>
@@ -329,6 +329,9 @@ namespace IlManiero.Creator.UI
                 case MapTool.Enemies:
                     EnemyDown(cell, e.Button);
                     break;
+                case MapTool.Bonus:
+                    BonusDown(cell, e.Button);
+                    break;
             }
             Invalidate();
         }
@@ -388,6 +391,44 @@ namespace IlManiero.Creator.UI
         }
 
         int CountEnemies() { return _l.Tiles.Count(x => _p.Tiles.IsEnemy(x)); }
+
+        /// <summary>Strumento Moneta bonus: sinistro = la moneta bonus compare in questa cella (record EP_BONUS), destro = torna
+        /// automatica (la prima moneta del livello).</summary>
+        void BonusDown(Point cell, MouseButtons b)
+        {
+            if (b == MouseButtons.Right)
+            {
+                if (_l.BonusRec == null) return;
+                PushUndo();
+                _l.ClearBonus();
+                Changed();
+                return;
+            }
+            if (b != MouseButtons.Left) return;
+            var ts = _p.Tiles;
+            int t = _l[cell.X, cell.Y];
+            if (ts.IsEnemy(t))
+            {
+                MessageBox.Show(this, "La moneta bonus non puo' stare sulla cella di un nemico.", "Moneta bonus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (!_l.Tall && cell.X > 126)
+            {
+                MessageBox.Show(this, "Nei livelli normali la colonna 127 non viene letta dal motore.", "Moneta bonus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var cur = _l.BonusRec;
+            if (cur != null && cur.Col == cell.X && cur.Row == cell.Y) return;
+            if (cur == null && _l.Ents.Count >= Level.MaxEnemies)
+            {
+                MessageBox.Show(this, "Servono un posto libero tra i " + Level.MaxEnemies + " record del livello (nemici + moneta bonus): togli un nemico.",
+                                "Moneta bonus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            PushUndo();
+            _l.SetBonus(cell.X, cell.Y);
+            Changed();
+        }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
@@ -666,6 +707,9 @@ namespace IlManiero.Creator.UI
             if (ShowBonus)
             {
                 var bc = LevelCheck.BonusCoin(_l, ts);
+                bool manual = _l.BonusRec != null;
+                if (manual && bc == null && _l.Inside(_l.BonusRec.Col, _l.BonusRec.Row))
+                    bc = new Point(_l.BonusRec.Col, _l.BonusRec.Row);   // posizionata ma senza monete: si mostra lo stesso (la verifica avvisa)
                 if (bc != null)
                 {
                     var rb = new Rectangle(bc.Value.X * cs - cs / 4, bc.Value.Y * cs - cs / 4, cs + cs / 2, cs + cs / 2);
@@ -673,7 +717,7 @@ namespace IlManiero.Creator.UI
                     using (var pen = new Pen(Color.FromArgb(160, 120, 60, 0), 1)) g.DrawEllipse(pen, rb.X + 2, rb.Y + 2, rb.Width - 4, rb.Height - 4);
                     using (var f = new Font("Arial", Math.Max(7f, cs / 3f), FontStyle.Bold))
                     {
-                        const string txt = "BONUS";
+                        string txt = manual ? "BONUS" : "BONUS (auto)";
                         var sz = g.MeasureString(txt, f);
                         float tx = bc.Value.X * cs + cs / 2f - sz.Width / 2, ty = rb.Bottom;
                         using (var bg = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(bg, tx, ty, sz.Width, sz.Height);

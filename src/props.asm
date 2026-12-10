@@ -13,6 +13,7 @@ ep_rec  equ 0xC684              ; 2 byte
 ENP     equ 0xC690              ; proprieta' dei nemici in gioco: 8 entita' x 8 byte (vedi enemy.asm)
 EP_MAX  equ 16
 EP_LEN  equ 8
+EP_BONUS equ 0xFF               ; comportamento speciale: il record non e' un nemico ma la posizione della moneta bonus (bm_init, bullets.asm)
 
 ; B = colonna, C = riga -> HL = record, CF=1 se manca
 ept_find:

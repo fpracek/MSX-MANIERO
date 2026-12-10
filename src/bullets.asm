@@ -263,6 +263,41 @@ bi_n:   ld a,b
         jr nz,bi_l
 bi_e:   ld a,(bm_left)
         ld (bm_tot),a           ; monete del livello, per il riepilogo (summary.asm)
+        or a
+        ret z                   ; nessuna moneta: la moneta bonus non compare comunque
+; posizione scelta nel Creator: record EPT con comportamento EP_BONUS (docs/LEVEL.md), colonna e riga del progettista.
+; Senza record resta la cella della prima moneta.
+        ld a,(ept_n)
+        or a
+        ret z
+        ld b,a
+        ld hl,EPT+2
+        ld de,EP_LEN
+bi_f:   ld a,(hl)
+        cp EP_BONUS
+        jr z,bi_k
+        add hl,de
+        djnz bi_f
+        ret
+bi_k:   dec hl
+        ld c,(hl)               ; riga
+        dec hl
+        ld b,(hl)
+        inc b                   ; colonna di BIG: una colonna vuota davanti al livello (tall.asm)
+        ld a,(p_flat)
+        or a
+        jr z,bi_s
+        ld a,b                  ; livello piatto (flat_conv): dalla colonna 64 di BIG si passa alla meta' destra, righe 16-27
+        sub 64
+        jr c,bi_s
+        ld b,a
+        ld a,c
+        add a,16
+        ld c,a
+bi_s:   ld a,b
+        ld (bm_col),a
+        ld a,c
+        ld (bm_row),a
         ret
 
 ; ogni fotogramma (da bt_x): disegno (oggetto 12) e raccolta

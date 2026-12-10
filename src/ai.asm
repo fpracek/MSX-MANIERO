@@ -273,6 +273,13 @@ epp_l:  ld a,(ept_i)
         ld hl,EPT
         add hl,de
         push hl
+        inc hl
+        inc hl
+        ld a,(hl)
+        dec hl
+        dec hl
+        cp EP_BONUS             ; il record della moneta bonus non ha un nemico: si tiene
+        jr z,epp_k
         ld b,(hl)
         inc hl
         ld h,(hl)               ; riga
