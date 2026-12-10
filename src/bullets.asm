@@ -101,6 +101,14 @@ bg_a:   ld hl,bl_coin
 ; ogni fotogramma (da sw_update_i, dopo sw_objs): muove i proiettili, urti con muri e nemici, riempie gli oggetti 10-11 di SWO
 ; ingresso da bul_tick_i (segmento 3): le routine chiamate qui (settile -> sw_tr) riportano A000 a HEROSEG; il ritorno dev'essere nel
 ; segmento 3, quindi lo si rimappa prima di uscire (altrimenti si rientra in codice del segmento 3 con un altro segmento mappato)
+; settile dal segmento 14: cell_changed -> tall_wt (sw_tr) lascia il segmento 4 (HEROSEG) nella finestra A000. Si rimette subito il 3:
+; dopo vengono chiamate routine del segmento 3 (hud_add della moneta bonus, dei forzieri e del boss; b15c) e si torna nel motore.
+; Prima la moneta bonus raccolta nello stesso fotogramma del cambio di una torcia non dava i 100 punti (hud_add finiva nel segmento 4).
+st3:    call settile
+        ld a,3
+        ld (0xB000),a
+        ret
+
 bt_w:   call bt_x
         ld a,3
         ld (0xB000),a
@@ -264,7 +272,7 @@ bm_tick:
         call b15c
         jr nc,bm_nt
         ld a,(trc_t)
-        call settile
+        call st3
 bm_nt:
         ENDIF
         call pl_tick            ; piattaforme mobili
@@ -445,7 +453,7 @@ lv_x:   ld a,(p_tcol)
         ld a,(p_trow)
         ld (bo_row),a
         ld a,T_LEVERON
-        call settile
+        call st3
         ld hl,MAP
         ld bc,MAPW*MAPH
 lv_l:   ld a,T_GATE
@@ -464,7 +472,7 @@ lv_l:   ld a,T_GATE
         ld a,h                  ; indice / 128 = riga
         ld (bo_row),a
         xor a
-        call settile
+        call st3
         pop bc
         pop hl
         ld a,b

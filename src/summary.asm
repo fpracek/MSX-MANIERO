@@ -428,3 +428,39 @@ sm_spb:  db 72,SM_Y0+7*SM_DY+12,PA_FIRE,"              ",0
 sm_slf:  db 16,180,PA_FIRE,"LIFE ",0
 sm_sam:  db " AMMO ",0
 sm_sky:  db " KEY ",0
+
+; punteggi della schermata iniziale (menu.asm mn_draw, con fx15): 1UP, HI, 2UP sotto le scritte, riga 16. Prima della prima partita
+; (h_init != 0xA5, li azzera view_geo_i in hud.asm) valgono 000000 / 000500 / 000000, come all'inizio del gioco.
+mx_scores:
+        ld a,0x30               ; print_char deve rimappare il segmento 15 (questo codice)
+        ld (pc_bk),a
+        ld a,(h_init)
+        cp 0xA5
+        ld hl,h_sc1
+        ld de,h_hi
+        ld bc,h_sc2
+        jr z,mxs_p
+        ld hl,mxs_z
+        ld de,mxs_h
+        ld bc,mxs_z
+mxs_p:  push bc
+        push de
+        ld de,16
+        ld (GRPACY),de
+        ld e,16
+        call mxs_n
+        pop hl
+        ld e,104
+        call mxs_n
+        pop hl
+        ld e,192
+        call mxs_n
+        xor a
+        ld (pc_bk),a
+        ld (pa_on),a
+        ret
+mxs_n:  ld d,0                  ; E = x, HL = punteggio BCD
+        ld (GRPACX),de
+        jp sm_bcd
+mxs_z:  db 0,0,0
+mxs_h:  db 0,5,0                ; 000500 (BCD, byte meno significativo per primo)

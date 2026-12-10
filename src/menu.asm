@@ -138,7 +138,9 @@ mt_t:   ld a,(hl)               ; testi fissi: x, y, colori (pa_on), stringa
         call print_str
         inc hl
         jr mt_t
-mt_e:   ld a,31
+mt_e:   ld hl,mx_scores         ; punteggi veri (h_sc1, h_hi, h_sc2): summary.asm, segmento 15
+        call fx15
+        ld a,31
         ld (mq_b),a             ; PUSH SPACE KEY compare al prossimo fotogramma
         call mn_items
         ld a,PA_ICE
@@ -209,13 +211,10 @@ mh_c:   ld (pa_on),a
         pop hl
         ret
 
-; testi fissi del menu: x, y, colori (pa_on), stringa (terminato da 0xFF). Il gioco non ha punteggi: la riga in alto e' decorativa
+; testi fissi del menu: x, y, colori (pa_on), stringa (terminato da 0xFF). I punteggi sotto 1UP / HI-SCORE / 2UP li stampa mx_scores
 mn_txt: db 28,8,PA_FIRE,"1UP",0
         db 96,8,PA_FIRE,"HI-SCORE",0
         db 204,8,PA_FIRE,"2UP",0
-        db 16,16,PA_ICE,"000000",0
-        db 104,16,PA_ICE,"000000",0
-        db 192,16,PA_ICE,"000000",0
         db 16,72,PA_ICE,"FANTASY PLATFORMER FOR MSX2+",0
         db 0xFF
 s_mi0:    db "PLAY THE CAMPAIGN",0

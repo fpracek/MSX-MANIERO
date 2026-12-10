@@ -246,17 +246,17 @@ cho_q:  push de
         push bc
         push de
         ld a,d
-        call settile            ; partner
+        call st3            ; partner
         pop de
         pop bc
         ld a,c
         ld (bo_col),a
         ld a,e
-        jp settile
+        jp st3
 cho_o1: ld a,c
         ld (bo_col),a
 cht_s:  ld a,T_CHOPS
-        jp settile
+        jp st3
 
 ; HL = testo di 32 caratteri + 0: avviso nella fascia bassa per 100 fotogrammi
 bn_set: ld (bn_s),hl
