@@ -206,35 +206,13 @@ dt_go:  call hud_win_i
         ld a,SFX_WIN
         jp sfx_a
 
-; ogni fotogramma (da read_inputs): tasto azione = N (giocatore 1) / X (giocatore 2); il joystick lo da' joy_read (pulsante B)
+; ogni fotogramma (da read_inputs, che ha gia' letto tutti i tasti: KMAP / KMAP2, keys.asm): avviso della porta e v_k8
 act_read_i:
-        ld a,4
-        call readrow
-        ld c,a
-        ld hl,p_in1
-        bit 3,c                 ; N = azione
-        jr nz,ar_f
-        set 2,(hl)
-ar_f:   bit 2,c                 ; M = sparo
-        jr nz,ar_2
-        set 3,(hl)
-ar_2:   ld a,(p_two)
+        ld a,(p_two)
         or a
         ld a,(p_in1)
         jr z,ar_c
-        ld c,a
-        ld a,5
-        call readrow
         ld hl,p_in2
-        bit 5,a                 ; X = azione
-        jr nz,ar_x
-        set 2,(hl)
-ar_x:   ld a,3
-        call readrow
-        bit 0,a                 ; C = sparo
-        jr nz,ar_o
-        set 3,(hl)
-ar_o:   ld a,c
         or (hl)
 ar_c:   and 4
         jr nz,ar_v

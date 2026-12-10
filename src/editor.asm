@@ -644,8 +644,10 @@ fade_in:  push af                ; conserva AF (ask_title restituisce i flag)
           call fx15
           pop af
           ret
+k2c:      ld a,2                ; HL = routine del segmento 2 (keys.asm); al ritorno pc_bk deve essere 0 (lo azzera la routine)
+          jr fxa
 fx15:     ld a,15
-          ld (BANKW),a
+fxa:      ld (BANKW),a
           call pc_j
           ld a,(pc_bk)
           xor SCCMAP
@@ -1169,6 +1171,7 @@ tile_names_end:
         disp 0x8000+(tile_names_end-0xA000)     ; testi della storia (storytext.inc): letti da swai.asm con BANKW = 2
         include "storytext.inc"
         include "titlebmp.inc"                  ; titolo del menu gia' disegnato (tools/gen_arcfont.py), letto da mn_draw
+        include "keys.asm"                      ; ridefinizione dei tasti (voce REDEFINE KEYS del menu, da k2c)
 story_end:
         ent
         ds 0x2000-(story_end-0x8000),0xFF

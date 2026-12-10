@@ -577,9 +577,9 @@ s2u_e:  ex de,hl
 
 ; ---- salvataggio ----
 ns_save:
-        ld hl,SETREC            ; record da zero
+        ld hl,SETREC            ; record da zero, tranne i tasti (SETREC+0x54-0x64: keys.asm, sempre quelli in uso)
         ld de,SETREC+1
-        ld bc,127
+        ld bc,0x53
         ld (hl),0
         ldir
         ld a,(cp_done)          ; il salvataggio delle impostazioni conserva i progressi

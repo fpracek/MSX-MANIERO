@@ -361,9 +361,10 @@ cp_load:
         ld (cp_done),a
         ld (cp_done+1),a
         call load_settings
-        ret c
+        jr c,cl_k
         ld a,(SETREC+0x52)
         ld (cp_done),a
         ld a,(SETREC+0x53)
         ld (cp_done+1),a
-        ret
+cl_k:   ld hl,kr_boot           ; tasti del giocatore 1: quelli salvati o i predefiniti (keys.asm)
+        jp k2c

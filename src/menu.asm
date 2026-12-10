@@ -1,6 +1,6 @@
 ; menu.asm - schermata iniziale (all'avvio e con F1): creare/continuare la bozza, livelli del server, impostazioni di rete.
 mn_sel  equ FBUF+0xB0
-mn_n    equ 5
+mn_n    equ 6
 
 do_menu:
         call hide_cursor
@@ -48,7 +48,7 @@ mn_go:  ld a,(mn_sel)
         jr mn_back
 mg_1:   cp 1
         jr z,mn_exit            ; CREATE LEVELS: si entra nell'editor
-        cp 4
+        cp 5
         jr nz,mg_2
         ld a,(o_net)            ; PLAYERS: 1 -> 2 -> ONLINE -> 1
         or a
@@ -70,11 +70,20 @@ mg_2:   cp 2
         jr nz,mn_set
         call do_browse
         jr mn_back
-mn_set: call do_netset
+mn_set: cp 4
+        jr z,mn_keys
+        call do_netset
 mn_back:
         call hide_cursor
         call mn_draw
         jp mn_loop
+; REDEFINE KEYS (keys.asm, segmento 2): il record impostazioni della flash in SETREC, la schermata, poi il record si riscrive
+mn_keys:
+        call load_settings
+        ld hl,kr_main
+        call k2c
+        call ns_append
+        jr mn_back
 mn_exit:
         call scr_new            ; dissolvenza verso l'editor: la parte in entrata la fa il suo ciclo (edge della riga 7)
         ld a,1
@@ -221,6 +230,7 @@ s_mi0:    db "PLAY THE CAMPAIGN",0
 s_mi1:    db "CREATE LEVELS",0
 s_mi2:    db "SERVER LEVELS",0
 s_mi3:    db "NETWORK SETTINGS",0
+s_mi4:    db "REDEFINE KEYS",0
 s_mpl:    db "PLAYERS: ",0
 s_monl:   db "ONLINE",0
 s_mpad:   db "     ",0
