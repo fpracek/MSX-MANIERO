@@ -19,6 +19,7 @@ namespace IlManiero.Creator.Model
         public TileSet Tiles;
         public List<Level> Levels = new List<Level>();
         public Campaign Campaign;
+        public FontSet Fonts;
         public Bitmap[] EnemySprites = new Bitmap[4];   // 0 = segnaposto, 1 soldato, 2 medico, 3 poliziotto
         public Bitmap HeroSprite;
 
@@ -65,6 +66,7 @@ namespace IlManiero.Creator.Model
                 catch (Exception ex) { p.LoadErrors.Add(Path.GetFileName(f) + ": " + ex.Message); }
             }
             p.Campaign = Campaign.Load(p);
+            p.Fonts = FontSet.Load(p.Root);
             p.LoadSprites();
             return p;
         }
@@ -107,7 +109,7 @@ namespace IlManiero.Creator.Model
             return EnemySprites[s];
         }
 
-        public bool AnyDirty { get { return Levels.Any(l => l.Dirty) || (Campaign != null && Campaign.Dirty) || (Tiles != null && Tiles.Dirty); } }
+        public bool AnyDirty { get { return Levels.Any(l => l.Dirty) || (Campaign != null && Campaign.Dirty) || (Tiles != null && Tiles.Dirty) || (Fonts != null && Fonts.Dirty); } }
 
         public string NextFreeName(string prefix)
         {

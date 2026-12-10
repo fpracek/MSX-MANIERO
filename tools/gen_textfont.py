@@ -971,6 +971,9 @@ g("~", """
 
 
 def main():
+    import fontedits
+    for gi, rows in fontedits.load("textfont").items():      # glifi ridisegnati con il Creator
+        G[chr(32 + gi)] = ["".join("#" if v else "." for v in r) for r in rows]
     lines = ["; generato da tools/gen_textfont.py - NON modificare a mano: font del testo, ASCII 32-126, 8 byte per glifo (bit 7 = pixel a sinistra)",
              "textfont:"]
     for c in range(32, 127):

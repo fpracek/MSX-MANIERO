@@ -128,6 +128,17 @@ namespace IlManiero.Creator
                 if (!same) ok = false;
             }
             else { sb.AppendLine("Tile: assets/tiles.bin mancante o corto"); ok = false; }
+            foreach (var e in p.Fonts.Errors) { sb.AppendLine("ERRORE font: " + e); ok = false; }
+            var gameRom = File.Exists(Project.GameRom(p.Root)) ? File.ReadAllBytes(Project.GameRom(p.Root)) : new byte[0];
+            foreach (var f in p.Fonts.Fonts)
+            {
+                bool same = f.Render() == File.ReadAllText(f.Path_, Encoding.UTF8);
+                var bytes = f.Encode();
+                int hits = Enumerable.Range(0, Math.Max(0, gameRom.Length - bytes.Length + 1)).Count(i => gameRom[i] == bytes[0] && gameRom.Skip(i).Take(bytes.Length).SequenceEqual(bytes));
+                sb.AppendLine(string.Format("Font {0}: {1} glifi, {2} byte, riscrittura identica: {3}, nella ROM: {4} volte, modificati: {5}",
+                    f.Key, f.Count, bytes.Length, same ? "SI" : "NO", hits, f.EditedGlyphs.Count()));
+                if (!same) ok = false;
+            }
             if (!WriteTest(p.Root, sb)) ok = false;
             sb.AppendLine(ok ? "RISULTATO: OK" : "RISULTATO: DIFFERENZE");
             return sb.ToString();
@@ -140,7 +151,8 @@ namespace IlManiero.Creator
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
             foreach (var rel in new[] { @"assets\tileset.inc", @"assets\catalog.json", @"assets\tiles.png", @"assets\campaign.bin", @"assets\maniero\src\sprite.png",
                                         @"assets\tiles.bin", @"assets\palette.bin", @"assets\tiles_seg.bin", @"assets\tiles_seg2.bin", @"assets\tiles_seg3.bin",
-                                        Path.Combine("src", "editor.asm"), Path.Combine("src", "campaign.asm"), Path.Combine("dist", "manor.rom") })
+                                        Path.Combine("src", "editor.asm"), Path.Combine("src", "campaign.asm"), Path.Combine("dist", "manor.rom"),
+                                        Path.Combine("src", "textfont.inc"), Path.Combine("src", "arcfont.inc"), Path.Combine("src", "hudfont.inc") })
             {
                 // i file del progetto vero si cercano anche con la struttura vecchia (editor/, dist/maniero.rom)
                 string from = Path.Combine(root, rel);
@@ -240,6 +252,32 @@ namespace IlManiero.Creator
                     File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom")).SequenceEqual(romBefore), "classi: ripristino = tileset.inc, catalog.json e ROM identici");
             }
             else sb.AppendLine("  scrittura dei tile: saltata (dist/manor.rom non e' compilata con assets/tiles_seg.bin)");
+
+            // Font: un glifo modificato finisce nel .inc, in font_edits.json e nella ROM; ripristinato, tutto torna com'era
+            {
+                var pf = Project.Open(tmp);
+                var romBefore = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
+                foreach (var f in pf.Fonts.Fonts)
+                {
+                    var incBefore = File.ReadAllBytes(f.Path_);
+                    var oldBytes = f.Encode();
+                    int g = f.GlyphFor('A');
+                    var px = (byte[])f.Px[g].Clone();
+                    px[0] = (byte)(px[0] == 0 ? 1 : 0);
+                    f.SetPixels(g, px);
+                    var newBytes = f.Encode();
+                    sb.AppendLine("  " + pf.Fonts.Save(tmp));
+                    var romF = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
+                    int diff = romF.Where((v, i) => v != romBefore[i]).Count();
+                    var re = Project.Open(tmp).Fonts.Fonts.First(x => x.Key == f.Key);
+                    chk(re.Px[g].SequenceEqual(px) && re.IsEdited(g) && File.Exists(FontSet.EditsFile(tmp)), "font " + f.Key + ": glifo riletto da .inc e font_edits.json");
+                    chk(oldBytes.Length == newBytes.Length && diff == 1, "font " + f.Key + ": un solo byte cambiato in dist/manor.rom");
+                    f.SetPixels(g, f.Orig[g]);
+                    pf.Fonts.Save(tmp);
+                    chk(File.ReadAllBytes(f.Path_).SequenceEqual(incBefore) && !File.Exists(FontSet.EditsFile(tmp)) &&
+                        File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom")).SequenceEqual(romBefore), "font " + f.Key + ": ripristino = .inc e ROM identici");
+                }
+            }
             Directory.Delete(tmp, true);
             return ok;
         }

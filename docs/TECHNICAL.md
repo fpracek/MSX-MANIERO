@@ -31,6 +31,8 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 |---|---|
 | `editor.asm` | entry point, boot, VDP primitives (`wrreg`, `vdp_wait`, `vdp_cmd`, `vram_w*`, `vei`), editor loop, segment layout |
 | `menu.asm`, `campaign.asm` | title menu, campaign list/progress |
+| `summary.asm` | end-of-level summary in arcade style (segment 15, entered from `sum_main` in `bullets.asm` via `b15c`): real scores (`h_sc1`/`h_hi`/`h_sc2`), tile icons copied with LMMM, coins taken/total (`bm_tot`, set by `bm_init`), PERFECT +1000, LIFE/AMMO/KEY bar |
+| `arcdraw.asm`, `arcfont.inc` | 80s arcade font of the title menu, the campaign list and the level summary (segment 15): `print_char` uses it while `pa_on` != 0 (colour ramp per glyph row, bit 7 = double size); the menu and `marquee.asm` set it and clear it after printing. The menu title is a pre-drawn outlined bitmap (`titlebmp.inc`, segment 2, copied to VRAM by `mn_draw`); `PUSH SPACE KEY` blinks from `marquee.asm` |
 | `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor (`swprops.asm` lives in segment 14) |
 | `ai.asm`, `swai.asm` | extended enemy AI (sentry, climber, leader, follower): `gob_update` -> `gb_ext` -> `ai_i` (seg 3) -> `ai_x` (seg 14); result in `ai_r` |
 | `play.asm`, `coop.asm` | test-play loop, physics, collisions, two-player state (`HS0/HS1`, `p_two`) |
@@ -84,7 +86,7 @@ Rules that make it safe - **do not break them**:
 Only verified in openMSX so far; on real hardware the IM 2 vector comes from the data bus (the table is filled with the same byte for this reason).
 
 ## 6. Tools (`tools/`)
-`gen_tiles.py`, `gen_maniero.py` (tileset/palette from the Il Maniero art), `gen_sprites.py`, `gen_swsprites.py` (compiled frames), `gen_music.py` (SCC data), `gen_hudfont.py`, `import_rom_levels.py`, `make_tall.py`, `make_levels.py` (builds `assets/campaign.bin` after running the planner/validator), `level.py`, `showlevel.py`, `mk_settings.py`. Python 3 + Pillow. Generated files are committed.
+`gen_tiles.py`, `gen_maniero.py` (tileset/palette from the Il Maniero art), `gen_sprites.py`, `gen_swsprites.py` (compiled frames), `gen_music.py` (SCC data), `gen_hudfont.py`, `gen_arcfont.py` (menu font and title bitmap from `assets/maniero/src/arcade_font1.png`), `import_rom_levels.py`, `make_tall.py`, `make_levels.py` (builds `assets/campaign.bin` after running the planner/validator), `level.py`, `showlevel.py`, `mk_settings.py`. Python 3 + Pillow. Generated files are committed.
 `tools/Creator/` is a Windows level editor (C#, .NET 4.7.2): it edits `assets/levels/*.lvl` (flat 128x12 and tall 64x32), the campaign
 (`assets/campaign.bin` + `cp_n` in `src/campaign.asm`), checks levels with the same rules as `make_levels.py` and test-plays a level in openMSX by
 patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.md`. Note: `make_levels.py` overwrites the files it generates.

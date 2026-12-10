@@ -14,6 +14,7 @@ namespace IlManiero.Creator.UI
         readonly MapTab _mapTab = new MapTab();
         readonly CampaignTab _campTab = new CampaignTab();
         readonly TilesTab _tilesTab = new TilesTab();
+        readonly FontsTab _fontsTab = new FontsTab();
         readonly ToolStripStatusLabel _status = new ToolStripStatusLabel();
 
         public MainForm(string root)
@@ -46,6 +47,7 @@ namespace IlManiero.Creator.UI
             _tabs.TabPages.Add(_mapTab);
             _tabs.TabPages.Add(_campTab);
             _tabs.TabPages.Add(_tilesTab);
+            _tabs.TabPages.Add(_fontsTab);
             _tabs.SelectedIndexChanged += (s, e) => { if (_tabs.SelectedTab == _campTab) _campTab.RefreshAll(); };
 
             var bar = new StatusStrip();
@@ -58,6 +60,7 @@ namespace IlManiero.Creator.UI
             _mapTab.Changed += (s, e) => UpdateTitle();
             _campTab.Changed += (s, e) => { _mapTab.AfterExternalSave(); UpdateTitle(); };
             _tilesTab.Changed += (s, e) => { _mapTab.Refresh(); UpdateTitle(); };
+            _fontsTab.Changed += (s, e) => UpdateTitle();
 
             Shown += (s, e) =>
             {
@@ -89,6 +92,7 @@ namespace IlManiero.Creator.UI
                 _mapTab.SetProject(_p);
                 _campTab.SetProject(_p);
                 _tilesTab.SetProject(_p);
+                _fontsTab.SetProject(_p);
                 _status.Text = string.Format("Progetto: {0}   |   {1} tile, {2} livelli, campagna di {3}", _p.Root, _p.Tiles.Count, _p.Levels.Count, _p.Campaign.Entries.Count);
                 if (_p.LoadErrors.Count > 0)
                     MessageBox.Show("Alcuni livelli non si leggono:\n" + string.Join("\n", _p.LoadErrors), "Apri progetto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -115,11 +119,13 @@ namespace IlManiero.Creator.UI
                 bool camp = _p.Campaign.Dirty;
                 if (camp) _campTab.Save(false);
                 string tiles = _p.Tiles.Dirty ? _p.Tiles.Save(_p.Root) : null;
+                string fonts = _p.Fonts.Dirty ? _p.Fonts.Save(_p.Root) : null;
                 _tilesTab.RefreshMarks();
+                _fontsTab.RefreshMarks();
                 _mapTab.AfterExternalSave();
                 _campTab.RefreshAll();
                 _status.Text = "Salvati " + n + " livelli" + (camp ? " e la campagna" + (_p.Campaign.NeedsRebuild ? " (ricompilare la ROM: il numero di livelli e' cambiato)" : "") : "") +
-                               (tiles != null ? "   |   " + tiles : "");
+                               (tiles != null ? "   |   " + tiles : "") + (fonts != null ? "   |   " + fonts : "");
                 UpdateTitle();
             }
             catch (Exception ex) { MessageBox.Show("Errore nel salvataggio:\n" + ex.Message, "Salva", MessageBoxButtons.OK, MessageBoxIcon.Error); }
@@ -215,6 +221,10 @@ namespace IlManiero.Creator.UI
                 }
             };
             for (int i = 0; i < _tabs.TabPages.Count; i++) { _tabs.SelectedIndex = i; shot("tab" + i); }
+            _tabs.SelectedTab = _fontsTab;
+            _fontsTab.SelectForSnapshot(1); shot("font_arcade");
+            _fontsTab.SelectForSnapshot(2); shot("font_hud");
+            _fontsTab.SelectForSnapshot(0);
             _tabs.SelectedIndex = 0;
             _mapTab.SelectForSnapshot(0, true);
             shot("nemico");
@@ -266,6 +276,11 @@ namespace IlManiero.Creator.UI
                 "   Al salvataggio cambiano tileset.inc, catalog.json e la tabella tile_class delle ROM compilate.\n" +
                 " - 'Salva tutto' scrive assets/tiles.bin, tiles.png, tiles_seg*.bin e tile_edits.json e aggiorna i\n" +
                 "   segmenti 5/7/8 di dist/manor.rom (nessuna ricompilazione). gen_tiles.py riapplica tile_edits.json.\n\n" +
+                "FONT\n" +
+                " - Scheda 'Font': testo (textfont), arcade della schermata iniziale (arcfont), HUD (hudfont, 16 colori).\n" +
+                "   Clic su un glifo (o il suo tasto) e ridisegnalo; sotto, un testo di prova scritto con il font.\n" +
+                " - 'Salva tutto' scrive src/<font>.inc e assets/font_edits.json (riapplicato da gen_*font.py) e\n" +
+                "   aggiorna dist/manor.rom se contiene il font com'era; altrimenti Gioco > Compila.\n\n" +
                 "CAMPAGNA (assets/campaign.bin, segmento 6)\n" +
                 " - Ordine dei livelli, spazio (8 KB). Con lo stesso numero di livelli si aggiorna anche\n" +
                 "   dist/manor.rom; altrimenti cp_n in src/campaign.asm e si ricompila (sh src/build.sh).\n\n" +

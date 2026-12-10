@@ -59,15 +59,10 @@ cp_dn:  ld a,(cp_sel)
         cp cp_n-1
         jr nc,cp_loop
         ld e,1
-cp_mv:  ld c,' '
-        push de
-        call cp_mark
-        pop de
-        ld a,(cp_sel)
+cp_mv:  ld a,(cp_sel)
         add a,e
         ld (cp_sel),a
-        ld c,'>'
-        call cp_mark
+        call cp_list            ; la voce scelta passa ai colori del fuoco
         jr cp_loop
 
 cp_esc: ld a,(o_net)
@@ -181,14 +176,6 @@ s_oerr:   db "No UNAPI network card - ESC/ENTER",0
 s_ostart: db "Waiting for player 2...",0
 s_oguest: db "Waiting for the host to pick a level",0
 
-; carattere C a sinistra della voce A
-cp_mark:
-        call cp_y
-        ld hl,8
-        ld (GRPACX),hl
-        ld a,c
-        jp print_char
-
 cp_y:   ld b,a                  ; y = 22 + indice*14 -> GRPACY
         ld a,22
         ld d,b
@@ -215,14 +202,45 @@ cp_draw:
         ld (FORCLR),a
         ld a,1
         ld (BAKCLR),a
-        ld hl,8
+        ld a,PA_FIRE            ; font arcade come il menu (arcdraw.asm)
+        ld (pa_on),a
+        ld hl,52                ; titolo centrato
         ld (GRPACX),hl
         ld hl,6
         ld (GRPACY),hl
         ld hl,s_cptitle
         call print_str
+        call cp_list
+        ld a,PA_ICE
+        ld (pa_on),a
+        ld hl,8
+        ld (GRPACX),hl
+        ld hl,176
+        ld (GRPACY),hl
+        ld hl,s_cph1
+        call print_str
+        ld hl,8
+        ld (GRPACX),hl
+        ld hl,190
+        ld (GRPACY),hl
+        ld hl,s_cph2
+        call print_str
+        xor a
+        ld (pa_on),a            ; gli altri schermi usano il font normale
+        ret
+
+; elenco dei livelli: la scelta col cursore e i colori del fuoco, le altre azzurre
+cp_list:
+        ld a,CAMPSEG
+        ld (0xB000),a
         ld b,0
 cd_l:   push bc
+        ld a,(cp_sel)
+        cp b
+        ld a,PA_ICE
+        jr nz,cd_k
+        ld a,PA_FIRE
+cd_k:   ld (pa_on),a
         ld a,b
         call cp_y
         pop bc
@@ -289,18 +307,9 @@ cd_n:   pop bc
         ld a,b
         cp cp_n
         jp nz,cd_l
-        ld hl,8
-        ld (GRPACX),hl
-        ld hl,176
-        ld (GRPACY),hl
-        ld hl,s_cph1
-        call print_str
-        ld hl,8
-        ld (GRPACX),hl
-        ld hl,190
-        ld (GRPACY),hl
-        ld hl,s_cph2
-        jp print_str
+        xor a
+        ld (pa_on),a
+        ret
 
 ; MSX2 (V9938): la campagna usa sprite software e scorrimento hardware, solo V9958
 cp_nov: ld hl,p_clear

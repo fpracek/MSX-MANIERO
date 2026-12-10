@@ -253,7 +253,9 @@ bi_l:   ld a,T_COIN
 bi_n:   ld a,b
         or c
         jr nz,bi_l
-bi_e:   ret
+bi_e:   ld a,(bm_left)
+        ld (bm_tot),a           ; monete del livello, per il riepilogo (summary.asm)
+        ret
 
 ; ogni fotogramma (da bt_x): disegno (oggetto 12) e raccolta
 bm_tick:
@@ -369,7 +371,10 @@ bmh_b:  ld a,h
 
         include "platforms.asm"
         include "chests.asm"
-        include "summary.asm"
+; riepilogo di fine livello (summary.asm, segmento 15): da lb_i (hud.asm) con b14c; b15c rimette il segmento 14 al ritorno
+sum_main:
+        ld hl,sm_main
+        jp b15c
         include "boss.asm"
         include "textdraw.asm"
         include "swprops.asm"

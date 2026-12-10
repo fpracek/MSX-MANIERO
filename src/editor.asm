@@ -815,9 +815,15 @@ print_char:                     ; font del gioco (textdraw.asm, segmento 14) al 
         push de
         push hl
         ld c,a
+        ld hl,pc_draw
+        ld a,(pa_on)            ; font arcade (arcdraw.asm, segmento 15) nella schermata iniziale
+        or a
         ld a,14
-        ld (BANKW),a
-        call pc_draw
+        jr z,pc_s
+        ld hl,pa_draw
+        inc a
+pc_s:   ld (BANKW),a
+        call pc_j
         ld a,(pc_bk)
         xor SCCMAP
         ld (BANKW),a
@@ -825,6 +831,8 @@ print_char:                     ; font del gioco (textdraw.asm, segmento 14) al 
         pop de
         pop bc
         ret
+
+pc_j:   jp (hl)
 
 print_str:
         ld a,(hl)
@@ -1094,6 +1102,7 @@ tile_names_end:
         ent
         disp 0x8000+(tile_names_end-0xA000)     ; testi della storia (storytext.inc): letti da swai.asm con BANKW = 2
         include "storytext.inc"
+        include "titlebmp.inc"                  ; titolo del menu gia' disegnato (tools/gen_arcfont.py), letto da mn_draw
 story_end:
         ent
         ds 0x2000-(story_end-0x8000),0xFF
@@ -1150,6 +1159,8 @@ bullets_end:
         include "bshot.asm"
         include "tpark.asm"                     ; segmento 15 dopo bshot: nemici fuori finestra nei livelli alti
         include "ai.asm"                        ; segmento 15: IA estese dei nemici (si entra da bullets.asm: ai_s14, epp_s14)
+        include "arcdraw.asm"                   ; segmento 15: font arcade della schermata iniziale (da print_char con pa_on != 0)
+        include "summary.asm"                   ; segmento 15: riepilogo di fine livello (da sum_main in bullets.asm)
 ai_end:
         ASSERT ai_end <= 0xA000
         ent

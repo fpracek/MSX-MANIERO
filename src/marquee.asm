@@ -6,9 +6,15 @@ mq_p    equ FBUF+0xB8           ; offset della finestra in mq_txt
 mq_t    equ FBUF+0xB9           ; fotogrammi dall'ultimo passo
 mq_d    equ FBUF+0xBA           ; passi da attendere prima di cominciare a scorrere
 mq_m    equ FBUF+0xBB           ; 0xA5 = stato valido
+mq_b    equ FBUF+0xBC           ; fotogrammi per il lampeggio di PUSH SPACE KEY (bit 5 = visibile; mn_draw lo mette a 31)
 MQ_W    equ 29                  ; caratteri visibili (16..248 px)
 
 mq_tick:
+        ld hl,mq_b              ; PUSH SPACE KEY: 32 fotogrammi acceso, 32 spento
+        inc (hl)
+        ld a,(hl)
+        and 31
+        call z,mq_push
         ld a,(mq_m)
         cp 0xA5
         jr z,mq_r
@@ -49,6 +55,8 @@ mq_o:   ld (mq_p),a
         add hl,de               ; HL = primo carattere della finestra
         ld a,0x31               ; print_char deve lasciare mappato il segmento 14 (questo codice)
         ld (pc_bk),a
+        ld a,PA_ICE             ; font arcade come il resto del menu (arcdraw.asm)
+        ld (pa_on),a
         push hl
         ld hl,16
         ld (GRPACX),hl
@@ -66,6 +74,32 @@ mq_c:   inc hl
         djnz mq_l
         xor a
         ld (pc_bk),a
+        ld (pa_on),a
         ret
 
-mq_txt: db "UP/DOWN select  ENTER confirm     ***     2026 Nicola Brogelli - Fausto Pracek     ***     ",0
+mq_txt: db "UP/DOWN SELECT  ENTER CONFIRM     ***     } 2026 NICOLA BROGELLI - FAUSTO PRACEK     ***     ",0   ; '}' = copyright nel font arcade
+
+mq_push:
+        ld a,(mq_b)
+        and 32
+        ld hl,mq_ps
+        jr nz,mp_s
+        ld hl,mq_pb
+mp_s:   ld a,0x31               ; print_char deve lasciare mappato il segmento 14
+        ld (pc_bk),a
+        ld a,PA_FIRE
+        ld (pa_on),a
+        push hl
+        ld hl,72
+        ld (GRPACX),hl
+        ld hl,88
+        ld (GRPACY),hl
+        pop hl
+        call print_str
+        xor a
+        ld (pc_bk),a
+        ld (pa_on),a
+        ret
+
+mq_ps:  db "PUSH SPACE KEY",0
+mq_pb:  db "              ",0

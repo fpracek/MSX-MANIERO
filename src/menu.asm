@@ -32,24 +32,14 @@ mn_loop:
 mn_up:  ld a,(mn_sel)
         or a
         jr z,mn_loop
-        ld c,' '
-        call mn_mark
-        ld a,(mn_sel)
         dec a
-        ld (mn_sel),a
-        ld c,'>'
-        call mn_mark
-        jr mn_loop
+        jr mn_mv
 mn_dn:  ld a,(mn_sel)
         cp mn_n-1
         jr nc,mn_loop
-        ld c,' '
-        call mn_mark
-        ld a,(mn_sel)
         inc a
-        ld (mn_sel),a
-        ld c,'>'
-        call mn_mark
+mn_mv:  ld (mn_sel),a
+        call mn_items           ; la voce scelta passa ai colori del fuoco
         jr mn_loop
 mn_go:  ld a,(mn_sel)
         or a
@@ -91,107 +81,98 @@ mn_exit:
         ld (v_dirty),a
         ret
 
-; carattere C a sinistra della voce A
-mn_mark:
-        ld b,a
-        ld a,142
-        ld d,b
-        inc d
-mm_y:   dec d
-        jr z,mm_d
-        add a,12
-        jr mm_y
-mm_d:   ld l,a
-        ld h,0
-        ld (GRPACY),hl
-        ld hl,40
-        ld (GRPACX),hl
-        ld a,c
-        jp print_char
-
-; scena fantasy (tile) + titolo + voci
+; schermata in stile sala giochi anni 80 (font arcade, arcdraw.asm): riga 1UP / HI-SCORE / 2UP, titolo gia' disegnato col contorno
+; (titlebmp.inc, segmento 2), sottotitolo, PUSH SPACE KEY che lampeggia (marquee.asm), voci, riga che scorre in fondo
 mn_draw:
         ld hl,p_clear
         call vdp_cmd
-        ld hl,p_sky             ; cielo: 5 righe di tile
-        call vdp_cmd
-        ld hl,mn_scene
-mn_s:   ld a,(hl)
-        cp 0xFF
-        jr z,mn_t
-        push hl
-        ld b,(hl)               ; colonna
-        inc hl
-        ld c,(hl)               ; riga
-        inc hl
-        ld a,(hl)               ; tile
-        call draw_tile
-        pop hl
-        inc hl
-        inc hl
-        inc hl
-        jr mn_s
-mn_t:   ld a,15
+        call vdp_wait
+        ld a,15
         ld (FORCLR),a
         ld a,1
         ld (BAKCLR),a
-        ld hl,92                ; titolo centrato (9 caratteri da 8 px)
-        ld (GRPACX),hl
-        ld hl,116
-        ld (GRPACY),hl
-        ld hl,s_mtitle
+        di                      ; l'interruzione non deve trovare il segmento 2 al posto dell'SCC
+        ld a,2                  ; titolo: segmento 2 nella finestra 8000, copiato riga per riga in VRAM (pagina 0)
+        ld (BANKW),a
+        ld hl,40*128+(256-TTL_W*2)/4   ; y = 40, centrato
+        ld de,ttl_bmp
+        ld b,TTL_H
+mt_l:   push bc
+        ld a,h                  ; indirizzo di scrittura VRAM = HL (R#14 = bit 14-15)
+        rlca
+        rlca
+        and 3
+        out (0x99),a
+        ld a,0x8E
+        out (0x99),a
+        ld a,l
+        out (0x99),a
+        ld a,h
+        and 0x3F
+        or 0x40
+        out (0x99),a
+        ex de,hl
+        ld bc,TTL_W*256+0x98
+        otir
+        ex de,hl
+        ld bc,128
+        add hl,bc
+        pop bc
+        djnz mt_l
+        ld a,SCCMAP
+        ld (BANKW),a
+        ld hl,mn_txt
+mt_t:   ld a,(hl)               ; testi fissi: x, y, colori (pa_on), stringa
+        inc a
+        jr z,mt_e
+        ld e,(hl)
+        ld d,0
+        ld (GRPACX),de
+        inc hl
+        ld e,(hl)
+        ld (GRPACY),de
+        inc hl
+        ld a,(hl)
+        ld (pa_on),a
+        inc hl
         call print_str
+        inc hl
+        jr mt_t
+mt_e:   ld a,31
+        ld (mq_b),a             ; PUSH SPACE KEY compare al prossimo fotogramma
+        call mn_items
+        ld a,PA_ICE
+        ld (pa_on),a
         ld hl,16
         ld (GRPACX),hl
-        ld hl,127
+        ld hl,200
         ld (GRPACY),hl
-        ld hl,s_msub
-        call print_str
+        ld a,(v_flash)
+        or a
+        ld hl,s_mfoot
+        jr nz,mf_p
+        ld hl,s_mnoflash
+mf_p:   call print_str
+        xor a
+        ld (pa_on),a            ; gli altri schermi usano il font normale
+        ret
+
+; voci del menu (y = 108 + 14 * voce): la scelta col cursore e la sfumatura del fuoco, le altre azzurre
+mn_items:
         ld hl,s_mi0
-        ld b,0
-mn_i:   push bc
-        push hl
-        ld a,142
-        ld d,b
-        inc d
-mi_y:   dec d
-        jr z,mi_d
-        add a,12
-        jr mi_y
-mi_d:   ld l,a
-        ld h,0
-        ld (GRPACY),hl
-        ld hl,40
-        ld (GRPACX),hl
-        ld a,(mn_sel)
-        cp b
-        ld a,' '
-        jr nz,mi_m
-        ld a,'>'
-mi_m:   call print_char
-        ld hl,56
-        ld (GRPACX),hl
-        pop hl
-        call print_str
-        inc hl                  ; oltre il terminatore
-        pop bc
-        inc b
+        ld bc,108               ; B = voce, C = y
+mi_l:   call mi_hdr
         ld a,b
         cp mn_n-1
-        jr nz,mn_i
-        ld hl,40                ; ultima voce: PLAYERS: 1 / 2
-        ld (GRPACX),hl
-        ld hl,190
-        ld (GRPACY),hl
-        ld a,(mn_sel)
-        cp mn_n-1
-        ld a,' '
-        jr nz,mp_m
-        ld a,'>'
-mp_m:   call print_char
-        ld hl,56
-        ld (GRPACX),hl
-        ld hl,s_mpl
+        jr z,mi_pl
+        call print_str
+        inc hl                  ; oltre il terminatore
+        ld a,c
+        add a,14
+        ld c,a
+        inc b
+        jr mi_l
+mi_pl:  ld hl,s_mpl             ; ultima voce: PLAYERS: 1 / 2 / ONLINE
         call print_str
         ld a,(o_net)
         or a
@@ -202,37 +183,41 @@ mp_m:   call print_char
         call print_char
         ld hl,s_mpad
 mp_o:   call print_str
-        ld hl,16
-        ld (GRPACX),hl
-        ld hl,200
+        xor a
+        ld (pa_on),a
+        ret
+
+; colori e cursore della voce B alla riga C; GRPACX pronto per il testo. Conserva BC, HL.
+mi_hdr: push hl
+        ld a,(mn_sel)
+        cp b
+        ld a,PA_ICE
+        ld d,' '
+        jr nz,mh_c
+        ld a,PA_FIRE
+        ld d,'>'
+mh_c:   ld (pa_on),a
+        ld l,c
+        ld h,0
         ld (GRPACY),hl
-        ld a,(v_flash)
-        or a
-        ld hl,s_mfoot
-        jr nz,mf_p
-        ld hl,s_mnoflash
-mf_p:   jp print_str
+        ld hl,56
+        ld (GRPACX),hl
+        ld a,d
+        call print_char
+        ld hl,72
+        ld (GRPACX),hl
+        pop hl
+        ret
 
-p_sky:  db 0,0,0,0, 0,0,0,0, 0,1, 112,0, 0x00,0,0xC0      ; HMMV colore 0 sulle prime 112 righe
-
-; colonna, riga, tile (terminato da 0xFF)
-mn_scene:
-        db 0,5,T_GRASS, 1,5,T_GRASS, 2,5,T_GRASS, 3,5,T_GRASS, 4,5,T_GRASS, 5,5,T_GRASS, 6,5,T_GRASS, 7,5,T_GRASS
-        db 8,5,T_GRASS, 9,5,T_GRASS, 10,5,T_GRASS, 11,5,T_GRASS, 12,5,T_GRASS, 13,5,T_GRASS, 14,5,T_GRASS, 15,5,T_GRASS
-        db 0,6,T_DIRT, 1,6,T_DIRT, 2,6,T_DIRT, 3,6,T_DIRT, 4,6,T_DIRT, 5,6,T_DIRT, 6,6,T_DIRT, 7,6,T_DIRT
-        db 8,6,T_DIRT, 9,6,T_DIRT, 10,6,T_DIRT, 11,6,T_DIRT, 12,6,T_DIRT, 13,6,T_DIRT, 14,6,T_DIRT, 15,6,T_DIRT
-        db 1,4,T_TRUNK, 1,3,T_LEAVES, 0,3,T_LEAVES, 2,3,T_LEAVES
-        db 3,4,T_FLOWER, 4,4,T_BUSH, 6,4,T_SIGN, 8,4,T_DRAGON
-        db 11,4,T_BRICK, 12,4,T_BRICK, 13,4,T_BRICK, 14,4,T_BRICK
-        db 11,3,T_BRICK, 12,3,T_WINDOW, 13,3,T_BRICK, 14,3,T_BRICK
-        db 11,2,T_BRICK, 12,2,T_BANNER, 13,2,T_BRICK, 14,2,T_BRICK
-        db 11,1,T_BRICK, 12,1,T_BRICK, 13,1,T_BRICK, 14,1,T_BRICK
-        db 10,4,T_TORCH, 15,4,T_TORCH, 12,0,T_PILLAR, 13,0,T_PILLAR
-        db 4,1,T_CLOUD, 8,1,T_CLOUD, 15,0,T_CLOUD
+; testi fissi del menu: x, y, colori (pa_on), stringa (terminato da 0xFF). Il gioco non ha punteggi: la riga in alto e' decorativa
+mn_txt: db 28,8,PA_FIRE,"1UP",0
+        db 96,8,PA_FIRE,"HI-SCORE",0
+        db 204,8,PA_FIRE,"2UP",0
+        db 16,16,PA_ICE,"000000",0
+        db 104,16,PA_ICE,"000000",0
+        db 192,16,PA_ICE,"000000",0
+        db 16,72,PA_ICE,"FANTASY PLATFORMER FOR MSX2+",0
         db 0xFF
-
-s_mtitle: db "THE MANOR",0
-s_msub:   db "Fantasy platformer for MSX2+",0
 s_mi0:    db "PLAY THE CAMPAIGN",0
 s_mi1:    db "CREATE LEVELS",0
 s_mi2:    db "SERVER LEVELS",0

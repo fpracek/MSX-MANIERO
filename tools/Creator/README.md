@@ -44,6 +44,7 @@ Creator.exe --build <cartella>      compila la ROM come Gioco > Compila (uscita 
 | Tile: pixel (Tile Studio) | `assets/tiles.bin`, `assets/tiles.png`, `assets/tiles_seg*.bin`, `assets/tile_edits.json` | scritti al salvataggio; i segmenti 5/7/8 delle ROM compilate si aggiornano senza ricompilare |
 | Tile: classi di collisione (Tile Studio) | tabella `tile_class` di `assets/tileset.inc`, campo `classe` di `assets/catalog.json` | scritte al salvataggio; la tabella `tile_class` delle ROM compilate si aggiorna senza ricompilare |
 | Tile: nomi e palette (sola lettura) | `assets/tileset.inc` (T_*), `assets/catalog.json` (nomi), `assets/palette.bin` | generati da `tools/gen_tiles.py` |
+| Font (scheda Font) | `src/textfont.inc`, `src/arcfont.inc`, `src/hudfont.inc`, `assets/font_edits.json` | scritti al salvataggio; i byte del font dentro le ROM compilate si aggiornano senza ricompilare |
 | Sprite dei nemici e dell'eroe (sola lettura) | `assets/maniero/src/sprite.png` | soldato 26, medico 64, poliziotto 80, eroe 0 |
 
 ## Tile Studio (scheda "Tile")
@@ -145,6 +146,25 @@ Il porting dà gli stessi risultati degli script Python su tutti i livelli del r
 Tile Studio: catalogo (immagine, id, costante `T_`, nome, classe, categoria, colonna *mod.* per i tile cambiati, descrizione)
 e editor di pixel e classe di collisione del tile scelto (vedi "Tile Studio" sopra).
 
+### Scheda Font
+Editor dei tre font del gioco (glifi 8x8):
+
+| Font | File | Generatore | Pixel |
+|---|---|---|---|
+| Testo (menu, messaggi) | `src/textfont.inc` | `tools/gen_textfont.py` | 1 bit, ASCII 32-126 |
+| Arcade (schermata iniziale) | `src/arcfont.inc` | `tools/gen_arcfont.py` | 1 bit, ASCII 32-127; il colore e' una rampa per riga (FIRE, ICE, CHROME, PINK di `arcdraw.asm`) |
+| HUD | `src/hudfont.inc` | `tools/gen_hudfont.py` | 16 colori (SCREEN 5), ASCII 32-95 + 4 icone; nelle lettere il colore 15 prende lo schema dell'HUD |
+
+- Griglia di tutti i glifi (clic, o il tasto del carattere, sceglie il glifo; punto arancione = modificato) e, sotto, un **testo di prova**
+  modificabile scritto con il font come nel gioco (con la rampa o lo schema dell'HUD scelti in alto).
+- Editor 8x8 con gli strumenti del Tile Studio (matita, linea, rettangolo, riempi, contagocce, specchia, sposta, annulla/ripeti),
+  **Inverti**, **Svuota**, **Originale**, **Copia/Incolla** (Ctrl+C / Ctrl+V, anche tra font diversi o da un'immagine). Nei font a 1 bit
+  sinistro = accende, destro = spegne; nell'HUD sinistro/destro = colore primario/secondario della tavolozza.
+- Font arcade: con **Maiuscola = minuscola** (attivo di serie) ridisegnare una lettera cambia anche la sua gemella, perche' nel font le minuscole sono copie delle maiuscole.
+- **Salva tutto** riscrive le righe `db` del `.inc` (rientro e commenti restano), salva i glifi cambiati in `assets/font_edits.json`
+  (pixel nuovi e originali: i tre generatori li riapplicano con `tools/fontedits.py`) e sostituisce i byte del font in `dist/manor.rom`,
+  `src/editor.rom` e `src/editor_test.rom` se li contengono com'erano; altrimenti indica le ROM da ricompilare (Gioco > Compila).
+
 ### Menu Gioco
 - **Compila** (F7): salva prima le modifiche (se si conferma), compila come `src/build.sh` (`sjasmplus editor.asm`, poi
   `sjasmplus -DTESTBUILD editor.asm` in `src/`) e copia `src/editor.rom` in `dist/manor.rom`. La finestra mostra l'uscita di
@@ -154,6 +174,7 @@ e editor di pixel e classe di collisione del tile scelto (vedi "Tile Studio" sop
 - sjasmplus si cerca in Opzioni > Percorso di sjasmplus, nella variabile `SJASMPLUS` e nel `PATH`.
 
 ## Limiti
+- Dei font si modificano solo i pixel dei glifi esistenti (non il numero di glifi ne' le rampe/schemi di colore, che stanno nel codice).
 - Dei tile si modificano pixel e classe di collisione; nomi, palette, numero di tile e sprite no (si rigenerano con gli script Python di `tools/`).
 - Il Creator non pubblica sul server: un livello normale si pubblica dall'editor del gioco (tasto U) dopo averlo superato
   (`docs/VALIDATION.md`), oppure si aggiunge ai livelli di esempio di `net/server/seedlevels.py`.

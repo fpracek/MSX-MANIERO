@@ -5,12 +5,14 @@ fondo nero). Il motore (src/tall.asm, hud) sostituisce l'indice 15 con il colore
 loro colori. Uscita: src/hudfont.inc (dentro il segmento ROM 3, finestra A000)."""
 import os
 from PIL import Image
+import fontedits
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 im = Image.open(os.path.join(ROOT, "assets", "maniero", "src", "font1.png")).convert("RGBA")
 lines = ["; generato da tools/gen_hudfont.py - NON modificare a mano: font dell'HUD (ASCII 32-95 + 4 icone), 32 byte per glifo",
          "hudfont:"]
+ED = fontedits.load("hudfont")                   # glifi ridisegnati con il Creator
 for g in range(64):
     gx, gy = (g % 32) * 8, (g // 32) * 8
     rows = []
@@ -24,6 +26,8 @@ for g in range(64):
                 px.append(15)
             else:
                 px.append(1)
+        if g in ED:
+            px = ED[g][y]
         rows += [(px[i] << 4) | px[i + 1] for i in range(0, 8, 2)]
     lines.append("        db " + ",".join(str(v) for v in rows))
 ICONS = [
@@ -33,12 +37,12 @@ ICONS = [
     ["........", ".AAAAAA.", ".AAAAAA.", ".AAAAAA.", ".AAAAAA.", ".AAAAAA.", ".AAAAAA.", "........"],                 # munizioni piene
 ]
 ICOL = {".": 1, "9": 9, "B": 11, "A": 10}
-for ic in ICONS:
+for k, ic in enumerate(ICONS):
     rows = []
-    for ln in ic:
-        px = [ICOL[c] for c in ln]
+    for y, ln in enumerate(ic):
+        px = ED[64 + k][y] if 64 + k in ED else [ICOL[c] for c in ln]
         rows += [(px[i] << 4) | px[i + 1] for i in range(0, 8, 2)]
     lines.append("        db " + ",".join(str(v) for v in rows))
 lines += ["hudfont_end:"]
-open(os.path.join(ROOT, "editor", "hudfont.inc"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+open(os.path.join(ROOT, "src", "hudfont.inc"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 print("68 glifi, %d byte" % (68 * 32))
