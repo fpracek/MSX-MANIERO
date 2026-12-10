@@ -114,7 +114,7 @@ python adduser.py maria SECRET-1       # user name: max 11 characters, key: max 
 Users are stored in `store/users.json`. Limits: levels up to 4096 bytes, 50 levels per user, no moderation.
 
 ### Configure the game
-Title menu -> **NETWORK SETTINGS** (or **N** in the editor): server `127.0.0.1` (or the address/DNS name of the server), port `9100`, user and key. ENTER saves (to flash).
+Title menu -> **ONLINE** -> **NETWORK SETTINGS** (or **N** in the editor): server `127.0.0.1` (or the address/DNS name of the server), port `9100`, user and key. ENTER saves (to flash).
 
 ### Publish and download
 1. **CREATE LEVELS**: draw a level (start point and portal are required), **S** to save.

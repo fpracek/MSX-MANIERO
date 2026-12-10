@@ -1172,6 +1172,7 @@ tile_names_end:
         include "storytext.inc"
         include "titlebmp.inc"                  ; titolo del menu gia' disegnato (tools/gen_arcfont.py), letto da mn_draw
         include "keys.asm"                      ; ridefinizione dei tasti (voce REDEFINE KEYS del menu, da k2c)
+        include "menu2.asm"                     ; voci, sottomenu e disegno della schermata iniziale (da menu.asm, con k2c)
 story_end:
         ent
         ds 0x2000-(story_end-0x8000),0xFF

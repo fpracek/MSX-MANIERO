@@ -21,7 +21,7 @@ Alla prima partenza crea la cartella `store/` con i 4 livelli della campagna (li
 - Reset della macchina.
 
 ## 3. Impostazioni di rete nel gioco
-Menu -> NETWORK SETTINGS (o tasto **N** nell'editor): Server `127.0.0.1` (o l'indirizzo/nome del server), Port `9100`,
+Menu -> ONLINE -> NETWORK SETTINGS (o tasto **N** nell'editor): Server `127.0.0.1` (o l'indirizzo/nome del server), Port `9100`,
 User e Key. INVIO salva (in flash).
 
 ## 4. Pubblicare un livello

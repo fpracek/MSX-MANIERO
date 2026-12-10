@@ -432,6 +432,8 @@ sm_sky:  db " KEY ",0
 ; punteggi della schermata iniziale (menu.asm mn_draw, con fx15): 1UP, HI, 2UP sotto le scritte, riga 16. Prima della prima partita
 ; (h_init != 0xA5, li azzera view_geo_i in hud.asm) valgono 000000 / 000500 / 000000, come all'inizio del gioco.
 mx_scores:
+        ld a,(pc_bk)            ; (si chiama dal segmento 2: al ritorno fx15 rimappa quello che dice pc_bk)
+        push af
         ld a,0x30               ; print_char deve rimappare il segmento 15 (questo codice)
         ld (pc_bk),a
         ld a,(h_init)
@@ -455,8 +457,9 @@ mxs_p:  push bc
         pop hl
         ld e,192
         call mxs_n
-        xor a
+        pop af
         ld (pc_bk),a
+        xor a
         ld (pa_on),a
         ret
 mxs_n:  ld d,0                  ; E = x, HL = punteggio BCD

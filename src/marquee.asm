@@ -77,7 +77,7 @@ mq_c:   inc hl
         ld (pa_on),a
         ret
 
-mq_txt: db "UP/DOWN SELECT  ENTER CONFIRM     ***     } 2026 NICOLA BROGELLI - FAUSTO PRACEK     ***     ",0   ; '}' = copyright nel font arcade
+mq_txt: db "UP/DOWN SELECT  ENTER CONFIRM  ESC BACK     ***     } 2026 NICOLA BROGELLI - FAUSTO PRACEK     ***     ",0   ; '}' = copyright nel font arcade
 
 mq_push:
         ld a,(mq_b)

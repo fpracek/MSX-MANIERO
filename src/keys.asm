@@ -3,13 +3,15 @@
 ; KMAP / KMAP2 (giocatore 1 / 2): 8 coppie (riga della matrice, maschera) per i bit 0-7 di p_in1 / p_in2 (0 salto, 1 non usato,
 ; 2 azione, 3 sparo, 4 sinistra, 5 su, 6 giu', 7 destra); le legge read_inputs (coop.asm, kb_map) ogni fotogramma. I joystick
 ; restano sempre attivi. Salvataggio nel record impostazioni della flash: SETREC+0x54 (giocatore 1, 16 byte), SETREC+0x64 = 'L'
-; (o 'K' nei record con il solo giocatore 1), SETREC+0x65 (giocatore 2, 16 byte). Quei byte contengono sempre le mappe in uso
+; ('L' senza MUSIC / SOUND FX, 'K' con il solo giocatore 1), SETREC+0x65 (giocatore 2, 16 byte), SETREC+0x75 / 0x76 = o_mus / o_sfx. Quei byte contengono sempre le mappe in uso
 ; (kr_put): ns_save (netset.asm) non li azzera, cp_save ricarica il record che li contiene.
 KMAP    equ 0xEDC4              ; tra la copia degli effetti (SFXRAM, audio.asm) e il gestore delle interruzioni (irq.asm)
 KMAP2   equ KMAP+16
 kr_i    equ KMAP+32             ; comando in corso di assegnazione (0-6; 7 = nessuno)
 kr_p    equ KMAP+33             ; giocatore della mappa in uso: 0 / 16 (scostamento in KMAP)
 kr_q    equ KMAP+34             ; giocatore che si sta ridefinendo (per il cursore)
+o_mus   equ KMAP+35             ; MUSIC (1 = on): snd_init lo copia in s_on (audio.asm)
+o_sfx   equ KMAP+36             ; SOUND FX (1 = on): sfx_play lo copia in x_on
         ASSERT KMAP >= SFXRAM+(A_SONG-A_SFX)
         ASSERT kr_q < ISRADR
 KR_SET  equ SETREC+0x54
@@ -21,11 +23,18 @@ kr_boot:
         ld de,KMAP
         ld bc,32
         ldir
+        ld hl,0x0101            ; musica ed effetti accesi
+        ld (o_mus),hl
         ld a,(v_sfound)
         or a
         jr z,kb_p
         ld a,(SETREC+0x64)
-        cp 'L'
+        cp 'M'
+        jr nz,kb_l
+        ld hl,(SETREC+0x75)
+        ld (o_mus),hl
+        ld a,'L'
+kb_l:   cp 'L'
         jr nz,kb_k
         call kr_get
         jr kb_p
@@ -45,7 +54,9 @@ kr_put: ld hl,KMAP
         ld de,KR_SET2
         ld c,16
         ldir
-        ld a,'L'
+        ld hl,(o_mus)
+        ld (SETREC+0x75),hl
+        ld a,'M'
         ld (SETREC+0x64),a
         ret
 ; record impostazioni in RAM -> KMAP / KMAP2
@@ -62,9 +73,18 @@ kr_get: ld hl,KR_SET
 kr_main:
         ld a,0x3D
         ld (pc_bk),a
-        ld a,(v_sfound)
+        call kr_rec
+        ld a,1                  ; al ritorno il menu si ridisegna tutto (menu2.asm)
+        ld (mn_rd),a
+        xor a
+        ld (mn_dty),a           ; MUSIC / SOUND FX: salvati qui con i tasti
+        call scr_new
+        jp km_s
+; record impostazioni da riscrivere (da menu.asm dopo load_settings; anche per MUSIC / SOUND FX, azione 6): se la flash non ne ha
+; ancora uno se ne prepara uno nuovo, poi i tasti e le opzioni (kr_put)
+kr_rec: ld a,(v_sfound)
         or a
-        jr nz,km_r
+        jr nz,kr_put
         ld hl,SETREC            ; nessun record: se ne prepara uno con i valori predefiniti della rete (come ns_load)
         ld de,SETREC+1
         ld bc,0x53
@@ -76,9 +96,8 @@ kr_main:
         ld (SETREC+0x18),hl
         ld hl,(cp_done)
         ld (SETREC+0x52),hl
-km_r:   call kr_put             ; le mappe attuali restano nel record: ESC le rimette
-        call scr_new
-        ld hl,kr_txt
+        jr kr_put               ; le mappe attuali restano nel record: ESC le rimette
+km_s:   ld hl,kr_txt
         call kr_tx
         ld a,7
         ld (kr_i),a

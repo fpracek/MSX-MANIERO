@@ -1,7 +1,7 @@
 # Due giocatori (co-op locale)
 
-Implementato in `src/coop.asm`. Si sceglie dal menu iniziale (`PLAYERS: 1/2`, ENTER alterna) e vale per la campagna,
-i livelli del server e la prova nell'editor.
+Implementato in `src/coop.asm`. Si sceglie dal menu iniziale: PLAY > `1 PLAYER` / `2 PLAYERS` per la campagna, ONLINE > SERVER LEVELS > `1 PLAYER` /
+`2 PLAYERS` per i livelli del server; la prova nell'editor (CREATE LEVELS) usa l'ultima scelta fatta in PLAY.
 
 ## Controlli
 | | Giocatore 1 | Giocatore 2 |
@@ -59,7 +59,7 @@ lo stesso spike puntato a un server remoto; da fare anche la misura su scheda UN
 
 
 ## Gioco online (due MSX, 25/11/2026)
-Menu iniziale: `PLAYERS: 1` -> `2` -> `ONLINE` (ENTER alterna). Con ONLINE, *PLAY THE CAMPAIGN* apre la schermata di connessione
+Menu iniziale: ONLINE > *PLAY ONLINE* apre la schermata di connessione
 (`ONLINE - 2 PLAYERS`): si collega al server delle impostazioni di rete (stesso server dei livelli, UDP 9100), entra nella
 **stanza** 1-9 (SINISTRA/DESTRA la cambiano; i due giocatori devono scegliere la stessa) e aspetta il secondo giocatore.
 Il primo che entra e' l'**host**: sceglie il livello dalla lista e preme INVIO; l'ospite vede "Waiting for the host to pick a level"

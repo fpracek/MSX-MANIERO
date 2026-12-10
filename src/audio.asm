@@ -67,7 +67,7 @@ si_v:   ld (hl),0
         ld a,(A_TEMPO)
         dec a
         ld (s_ft),a             ; la prima riga parte subito
-        ld a,1
+        ld a,(o_mus)            ; MUSIC: ON / OFF (menu OPTIONS, keys.asm)
         ld (s_on),a
         xor a
         ld (x_on),a
@@ -311,7 +311,7 @@ sfx_play:
         ld (x_fr),a
         ld a,(hl)
         ld (x_next),a
-        ld a,1
+        ld a,(o_sfx)            ; SOUND FX: ON / OFF (menu OPTIONS, keys.asm)
         ld (x_on),a
         ret
 
