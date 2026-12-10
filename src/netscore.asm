@@ -13,8 +13,7 @@ lbm_start:
         cp 2
         jp z,lbm_tick           ; all'avvio del livello: solo il ticket, lo schermo non si tocca
         call hide_cursor        ; gli sprite del gioco (striscia blu dell'HUD) non devono restare
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new            ; dissolvenza tra le schermate (fade.asm)
         ld a,15
         ld (FORCLR),a
         ld a,1
@@ -55,6 +54,7 @@ lbm_start:
         call o_msg
         ld a,(r_dt)
         call lbm_byte
+        call fade_in            ; visibile prima di usare la rete
         ld a,(SETREC+0x36)      ; utente delle impostazioni di rete
         or a
         jr nz,lbm_cred
@@ -98,6 +98,7 @@ lv_c:   ld hl,s_lvl
         ld l,a
         ld h,0
 lv_p:   call printdec16
+        call fade_in            ; visibile prima di usare la rete
         call lbm_open
         jr nz,lbm_nonet2
 lbm_tab: ld a,(lbm_net)           ; lbm_net = 0: la rete non e' stata aperta

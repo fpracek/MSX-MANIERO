@@ -34,8 +34,7 @@ sm_main:
 
 sm_body:
         call hide_cursor
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new            ; dissolvenza tra le schermate (fade.asm)
         ld a,15
         ld (FORCLR),a
         ld a,1

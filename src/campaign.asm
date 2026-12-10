@@ -148,8 +148,7 @@ cp_a0:  call hide_cursor
 
 cp_lost:
         call NETRT+15           ; partner scomparso: messaggio e ritorno al menu
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new
         ld hl,16
         ld (GRPACX),hl
         ld hl,90
@@ -194,8 +193,7 @@ cp_tab: ld a,0x80             ; (il livello lo ricava lb_i da cp_sel)
         jp cp_a0
 
 cp_draw:
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new            ; dissolvenza tra le schermate (fade.asm)
         ld a,CAMPSEG
         ld (0xB000),a
         ld a,15

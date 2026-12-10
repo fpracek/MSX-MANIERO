@@ -31,6 +31,7 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 |---|---|
 | `editor.asm` | entry point, boot, VDP primitives (`wrreg`, `vdp_wait`, `vdp_cmd`, `vram_w*`, `vei`), editor loop, segment layout |
 | `menu.asm`, `campaign.asm` | title menu, campaign list/progress |
+| `fade.asm` | screen-to-screen fades (segment 15). `scr_new` (page 1) fades the current screen out, clears the page and leaves a pending fade-in that `edge` performs while the new screen polls keyboard row 7; `fade_out` / `fade_in` do one direction. Brightness in `pal_lv` (also updated by the game's `pal_i`). Screens that use `scr_new` must poll row 7 with `edge` in their wait loop |
 | `summary.asm` | end-of-level summary in arcade style (segment 15, entered from `sum_main` in `bullets.asm` via `b15c`): real scores (`h_sc1`/`h_hi`/`h_sc2`), tile icons copied with LMMM, coins taken/total (`bm_tot`, set by `bm_init`), PERFECT +1000, LIFE/AMMO/KEY bar |
 | `arcdraw.asm`, `arcfont.inc` | 80s arcade font of the title menu, the campaign list and the level summary (segment 15): `print_char` uses it while `pa_on` != 0 (colour ramp per glyph row, bit 7 = double size); the menu and `marquee.asm` set it and clear it after printing. The menu title is a pre-drawn outlined bitmap (`titlebmp.inc`, segment 2, copied to VRAM by `mn_draw`); `PUSH SPACE KEY` blinks from `marquee.asm` |
 | `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor (`swprops.asm` lives in segment 14) |

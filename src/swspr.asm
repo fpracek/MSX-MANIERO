@@ -247,7 +247,7 @@ ask_title: ld a,14                      ; nome del livello (titolo.asm, in coda 
            call ask_title_i
            ld a,HEROSEG
            ld (0xB000),a
-           ret
+           jp fade_in                   ; si torna all'editor: palette normale (fade_in conserva AF: i flag restano)
 lb_call:   ld bc,lb_i                   ; classifica: A = livello della campagna (bit 7 = solo classifica)
            jr s3t
 hud_item:  ld bc,hud_item_i             ; A = tile raccolto

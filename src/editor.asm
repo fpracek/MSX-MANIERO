@@ -149,6 +149,10 @@ st_nf:  ld (v_flash),a
         ld hl,palette
         ld bc,0x209A
         otir
+        ld a,8
+        ld (pal_lv),a           ; palette normale, nessuna dissolvenza in attesa (fade.asm)
+        xor a
+        ld (fd_pend),a
         ; schermo nero
         ld hl,p_clear
         call vdp_cmd
@@ -615,7 +619,9 @@ readrow:
         ret
 
 ; fronti di salita: A = riga, HL = indirizzo del valore precedente -> A = tasti appena premuti
-edge:   push hl
+edge:   cp 7
+        call z,fd_tk            ; dissolvenza in entrata in attesa (fade.asm): un passo a ogni lettura della riga 7
+        push hl
         call readrow
         pop hl
         cpl
@@ -627,6 +633,36 @@ edge:   push hl
         ld (hl),b
         ld a,c
         ret
+
+; dissolvenze tra le schermate (fade.asm, segmento 15). fx15: HL = routine; al ritorno la finestra 8000 torna come dice pc_bk
+scr_new:  ld hl,fx_new
+          jr fx15
+fade_out: ld hl,fx_out
+          jr fx15
+fade_in:  push af                ; conserva AF (ask_title restituisce i flag)
+          ld hl,fx_in
+          call fx15
+          pop af
+          ret
+fx15:     ld a,15
+          ld (BANKW),a
+          call pc_j
+          ld a,(pc_bk)
+          xor SCCMAP
+          ld (BANKW),a
+          ret
+fd_tk:    ld a,(fd_pend)        ; conserva A (= 7) e HL, DE
+          or a
+          ld a,7
+          ret z
+          push hl
+          push de
+          ld hl,fx_tick
+          call fx15
+          pop de
+          pop hl
+          ld a,7
+          ret
 
 ; movimento con ripetizione: B = dx, C = dy (0, 1, 255)
 get_move:
@@ -1161,6 +1197,7 @@ bullets_end:
         include "ai.asm"                        ; segmento 15: IA estese dei nemici (si entra da bullets.asm: ai_s14, epp_s14)
         include "arcdraw.asm"                   ; segmento 15: font arcade della schermata iniziale (da print_char con pa_on != 0)
         include "summary.asm"                   ; segmento 15: riepilogo di fine livello (da sum_main in bullets.asm)
+        include "fade.asm"                      ; segmento 15: dissolvenze tra le schermate (scr_new, fade_out, fade_in)
 ai_end:
         ASSERT ai_end <= 0xA000
         ent

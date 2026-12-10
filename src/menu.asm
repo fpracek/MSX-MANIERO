@@ -76,6 +76,7 @@ mn_back:
         call mn_draw
         jp mn_loop
 mn_exit:
+        call scr_new            ; dissolvenza verso l'editor: la parte in entrata la fa il suo ciclo (edge della riga 7)
         ld a,1
         ld (v_redr),a
         ld (v_dirty),a
@@ -84,8 +85,7 @@ mn_exit:
 ; schermata in stile sala giochi anni 80 (font arcade, arcdraw.asm): riga 1UP / HI-SCORE / 2UP, titolo gia' disegnato col contorno
 ; (titlebmp.inc, segmento 2), sottotitolo, PUSH SPACE KEY che lampeggia (marquee.asm), voci, riga che scorre in fondo
 mn_draw:
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new            ; dissolvenza tra le schermate (fade.asm)
         call vdp_wait
         ld a,15
         ld (FORCLR),a

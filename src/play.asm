@@ -38,9 +38,7 @@ p_cnt   equ V+0xBF
 
 ; ------------------------------------------------------------------------- avvio / fine
 do_play:
-        xor a                   ; schermo nero mentre il livello si disegna: poi la dissolvenza
-        ld bc,pal_i
-        call seg3_tr
+        call fade_out           ; schermo nero (con dissolvenza) mentre il livello si disegna: poi la dissolvenza in entrata
         call play_init
         ld a,1
         ld (p_fd),a             ; dissolvenza in entrata: la fa il ciclo di gioco, dopo qualche fotogramma (pal_st_i, swai.asm)

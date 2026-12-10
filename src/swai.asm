@@ -30,7 +30,8 @@ ept_prune_i:
         ENDIF
 
 ; ---- dissolvenze (ALLINEAMENTO 5.4): la palette si scrive dalla ROM (palette) scalata di A/8, A = 0 (nero) .. 8 (normale)
-pal_i:  ld c,a
+pal_i:  ld (pal_lv),a            ; luminosita' attuale per le dissolvenze delle schermate (fade.asm)
+        ld c,a
         ld a,i                  ; P/V = IFF2: gli interrupt si riabilitano solo se erano attivi
         push af
         di
@@ -201,8 +202,7 @@ stf_w:  ld b,0
         ret
 
 st_clr: call hide_cursor
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new            ; dissolvenza (fade.asm)
         ld a,15
         ld (FORCLR),a
         ld a,1
@@ -320,7 +320,7 @@ fo_f:   call pal_i
         djnz fo_l
         ret                     ; palette nera e 192 righe fino a fade_end_i (play_end: prima ridisegna la pagina, senza che si veda)
 
-; da play_end, a pagina pulita: palette normale e 212 righe
+; da play_end, a pagina pulita: 212 righe; dopo la vittoria la palette resta nera fino alla schermata seguente
 fade_end_i:
         call vdp_wait
         ld e,2                  ; R#2: pagina 0 visibile
@@ -333,5 +333,6 @@ fade_end_i:
         call vdp_cmd
         call ring_off           ; di nuovo 212 righe, scroll a zero
         call vdp_wait           ; la pulizia deve finire prima di mostrare la pagina
-        ld a,8
-        jp pal_i
+        ld a,1                  ; palette ancora nera: la dissolvenza in entrata la fa la schermata che segue (riepilogo, editor)
+        ld (fd_pend),a          ; leggendo i tasti (fade.asm, fd_tk)
+        ret
