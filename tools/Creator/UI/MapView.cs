@@ -32,7 +32,7 @@ namespace IlManiero.Creator.UI
 
         public MapTool Tool = MapTool.Pencil;
         public int[,] Brush = { { 1 } };          // [riga, colonna]
-        public bool ShowGrid = true, ShowClasses, ShowSprites = true, ShowRoute, ShowScreens = true, ShowPlatforms = true;
+        public bool ShowGrid = true, ShowClasses, ShowSprites = true, ShowRoute, ShowScreens = true, ShowPlatforms = true, ShowBonus = true;
         public List<Step> Route;
         public EnemyRec Selected;
         public EnemyRec NewEnemy = new EnemyRec();     // valori dei nemici nuovi
@@ -661,6 +661,26 @@ namespace IlManiero.Creator.UI
             }
 
             if (ShowPlatforms) DrawPlatforms(g, cs);
+
+            // moneta bonus: compare nella cella della prima moneta trovata dal motore (LevelCheck.BonusCoin)
+            if (ShowBonus)
+            {
+                var bc = LevelCheck.BonusCoin(_l, ts);
+                if (bc != null)
+                {
+                    var rb = new Rectangle(bc.Value.X * cs - cs / 4, bc.Value.Y * cs - cs / 4, cs + cs / 2, cs + cs / 2);
+                    using (var pen = new Pen(Color.Gold, 3)) g.DrawEllipse(pen, rb);
+                    using (var pen = new Pen(Color.FromArgb(160, 120, 60, 0), 1)) g.DrawEllipse(pen, rb.X + 2, rb.Y + 2, rb.Width - 4, rb.Height - 4);
+                    using (var f = new Font("Arial", Math.Max(7f, cs / 3f), FontStyle.Bold))
+                    {
+                        const string txt = "BONUS";
+                        var sz = g.MeasureString(txt, f);
+                        float tx = bc.Value.X * cs + cs / 2f - sz.Width / 2, ty = rb.Bottom;
+                        using (var bg = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(bg, tx, ty, sz.Width, sz.Height);
+                        g.DrawString(txt, f, Brushes.Gold, tx, ty);
+                    }
+                }
+            }
 
             // partenza (intestazione)
             if (_l.Inside(_l.StartX, _l.StartY))

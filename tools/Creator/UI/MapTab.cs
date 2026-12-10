@@ -98,6 +98,11 @@ namespace IlManiero.Creator.UI
             var plat = Toggle("Piattaforme", true, v => { _view.ShowPlatforms = v; _view.Invalidate(); });
             plat.ToolTipText = "Percorso delle piattaforme mobili, calcolato come nel gioco: fino al primo tile non vuoto (H: max 12 caselle, V: max 6 righe)";
             ts2.Items.Add(plat);
+            var bonus = Toggle("Moneta bonus", true, v => { _view.ShowBonus = v; _view.Invalidate(); });
+            bonus.ToolTipText = "Dove compare la moneta bonus (+100) quando si raccolgono tutte le monete: nella cella della prima moneta (COIN) che il motore trova.\r\n" +
+                                "Livelli alti: la piu' in alto (a parita' di riga, la piu' a sinistra). Livelli normali: prima si guardano le colonne 0-62, poi le 63-126.\r\n" +
+                                "Per spostarla basta mettere una moneta in una cella che venga prima nell'ordine.";
+            ts2.Items.Add(bonus);
             _route = Toggle("Percorso", false, v => { _view.ShowRoute = v; if (v) UpdateRoute(); });
             ts2.Items.Add(_route);
 

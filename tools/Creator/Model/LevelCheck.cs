@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 
 namespace IlManiero.Creator.Model
@@ -64,11 +65,34 @@ namespace IlManiero.Creator.Model
 
         bool HasStart() { return L.Inside(L.StartX, L.StartY); }
 
+        /// <summary>
+        /// Cella della moneta bonus (src/bullets.asm, bm_init): la prima moneta-tile (T_COIN) che il motore trova scorrendo la mappa
+        /// grande BIG riga per riga. Livelli alti: dall'alto in basso, ogni riga da sinistra. Livelli normali: flat_conv (tall.asm)
+        /// mette le colonne 0-62 nelle righe 0-11 di BIG e le colonne 63-126 nelle righe 16-27, quindi prima la meta' sinistra
+        /// (riga per riga), poi quella destra. Null = nessuna moneta: la moneta bonus non compare.
+        /// </summary>
+        public static Point? BonusCoin(Level l, TileSet ts)
+        {
+            if (ts.Coin < 0) return null;
+            var halves = l.Tall ? new[] { new[] { 0, Math.Min(l.W, 63) } } : new[] { new[] { 0, Math.Min(l.W, 63) }, new[] { 63, Math.Min(l.W, 127) } };
+            foreach (var h in halves)
+                for (int r = 0; r < l.H; r++)
+                    for (int c = h[0]; c < h[1]; c++)
+                        if (l[c, r] == ts.Coin) return new Point(c, r);
+            return null;
+        }
+
         static Issue E(Severity s, string t, int c = -1, int r = -1) { return new Issue { Level = s, Text = t, Col = c, Row = r }; }
 
         // ------------------------------------------------------------------ struttura e limiti del motore
         void Structure(List<Issue> list)
         {
+            var bonus = BonusCoin(L, T);
+            if (bonus == null)
+                list.Add(E(Severity.Avviso, "Nessuna moneta (COIN): la moneta bonus non compare (niente +100 ne' PERFECT)"));
+            else
+                list.Add(E(Severity.Info, string.Format("Moneta bonus: colonna {0}, riga {1} (la prima moneta che il motore trova; Mostra > Moneta bonus)", bonus.Value.X, bonus.Value.Y),
+                           bonus.Value.X, bonus.Value.Y));
             bool sizeOk = (W == Level.NormalW && H == Level.NormalH) || (W == Level.TallW && H == Level.TallH);
             if (!sizeOk)
                 list.Add(E(Severity.Errore, string.Format("Dimensione {0}x{1}: il motore legge solo livelli 128x12 (normali) o 64x32 (alti)", W, H)));
