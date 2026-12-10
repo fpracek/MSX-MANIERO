@@ -203,6 +203,9 @@ stf_w:  ld b,0
 
 st_clr: call hide_cursor
         call scr_new            ; dissolvenza (fade.asm)
+        call fade_in            ; la pagina vuota torna visibile: poi il testo si scrive un carattere alla volta (o_type)
+        xor a
+        ld (ty_skip),a
         ld a,15
         ld (FORCLR),a
         ld a,1
@@ -215,7 +218,7 @@ st_ls:  ld a,(hl)
         ret z
         push de
         ld a,d
-        call o_msg
+        call o_type             ; a macchina da scrivere (editor.asm)
         pop de
         inc hl
         ld a,d

@@ -664,6 +664,36 @@ fd_tk:    ld a,(fd_pend)        ; conserva A (= 7) e HL, DE
           ld a,7
           ret
 
+; testo "a macchina da scrivere" (cartelli della storia, swai.asm st_ls): come o_msg (A = y, x = 8, HL = stringa) ma un carattere per
+; fotogramma (gli spazi non aspettano); SPAZIO scrive subito il resto della schermata (ty_skip, azzerato da st_clr)
+ty_skip equ 0xE3D9
+o_type: ld e,a
+        ld d,0
+        ld (GRPACY),de
+        ld de,8
+        ld (GRPACX),de
+ts_l:   ld a,(hl)
+        or a
+        ret z
+        call print_char
+        ld a,(hl)
+        inc hl
+        cp ' '
+        jr z,ts_l
+        ld a,(ty_skip)
+        or a
+        jr nz,ts_l
+        ei
+        halt
+        push hl
+        ld a,8
+        ld hl,v_prev8
+        call edge
+        pop hl
+        and 1
+        ld (ty_skip),a
+        jr ts_l
+
 ; movimento con ripetizione: B = dx, C = dy (0, 1, 255)
 get_move:
         ld a,(v_k8)
