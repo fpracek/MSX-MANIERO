@@ -74,7 +74,7 @@ Screen = 8 lines HUD (1UP/HI/2UP) + 176 game lines (11 tile rows) + 8 lines HUD 
 (only changed glyphs are redrawn); the interrupt shows them with R#23 = 196 / 20. Scores are 3-byte BCD (coin 10, gem 50, key 100, kill 50, win 1000), 3 lives per level.
 
 ### 5.5 Physics / level-design numbers
-Max jump 29 px; head-bump against ceilings; keys at platform y+1; ladders; one-way platforms. The level checker (`swreach.asm`, `tools/make_levels.py`) models these rules; the campaign levels are verified with it.
+Max jump ~33 px (`JUMPV` = -0x3A0, gravity 0x30: a held jump climbs a 2-tile step, not a 3-tile one; releasing early gives ~14-20 px); head-bump against ceilings; keys at platform y+1; ladders; one-way platforms. The level checker (`swreach.asm`, `tools/make_levels.py`) models these rules; the campaign levels are verified with it.
 
 ### 5.6 Line interrupt for a fixed HUD (`irq.asm`)
 R#26/R#27/R#23 scroll the whole screen, so the HUD used to be re-copied every frame. Now an **IM 2** ISR runs four times per frame (`isr_ev` table: line 8 = game scroll X/Y + page R#2; seam restart; line 184 = bottom HUD; line 191 = top HUD of the next frame). **The line compare of R#19 is against (display line + R#23)**, so every event programs R#19 = its line + the R#23 it just wrote. Only the line interrupt is enabled (IE0 off, vblank is still polled via S#0).

@@ -4,7 +4,7 @@
 ; Camera a scatti di 8 colonne (scorrimento fluido = motore soccerlg, da integrare).
 GRAV    equ 0x0030
 MAXFALL equ 0x0400
-JUMPV   equ 0xFB80              ; -0x0480
+JUMPV   equ 0xFC60              ; -0x03A0: salto pieno ~33 px (poco piu' di 2 blocchi: si sale su un gradino di 2, non di 3)
 SPRINGV equ 0xF900              ; -0x0700
 ACC     equ 0x0030
 VMAX    equ 0x0180
