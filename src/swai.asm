@@ -38,8 +38,15 @@ pal_i:  ld (pal_lv),a            ; luminosita' attuale per le dissolvenze delle 
         xor a
         ld e,16
         call wrreg
-        di                      ; wrreg puo' riabilitare gli interrupt (vei): la ISR non deve inserirsi nel flusso dei dati
-        ld hl,palette
+        di                      ; wrreg puo' riabilitare gli interrupt (vei): si riattivano qui sotto solo se lo erano all'ingresso
+        pop af
+        push af
+        jp po,pl_n
+        ei                      ; il calcolo (~9000 T) gira con gli interrupt attivi: la ISR non usa R#16 ne' la porta 0x9A,
+                                ; quindi puo' inserirsi fra i dati della palette. Con DI le interruzioni di linea (riga 8,
+                                ; cucitura dell'anello, HUD) arrivavano fino a ~50 righe in ritardo: all'avvio del livello,
+                                ; durante la dissolvenza, comparivano le righe fuori dall'anello (fasce HUD, grafica sotto 212)
+pl_n:   ld hl,palette
         ld b,16
 pl_c:   push bc
         ld a,(hl)               ; rosso (bit 6-4) e blu (bit 2-0)
@@ -111,7 +118,10 @@ ps_p:   srl a
         jr c,ps_s
         ld (hl),0               ; fine della dissolvenza
         ld a,8
-ps_s:   jp pal_i
+ps_s:   ld hl,pal_lv
+        cp (hl)
+        ret z                   ; luminosita' invariata (fotogrammi neri, secondo fotogramma di ogni passo): palette gia' scritta
+        jp pal_i
 
 
 ; ---- storia (ALLINEAMENTO 1.2 / 5.2): testi in storytext.inc (segmento 2, mappato in 8000 con BANKW = 2; pc_bk = 0x3D fa tornare
