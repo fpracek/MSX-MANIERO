@@ -43,6 +43,7 @@
     <Compile Include="Model\TileSet.cs" />
     <Compile Include="Model\TileEdit.cs" />
     <Compile Include="Model\GameFont.cs" />
+    <Compile Include="Model\SwSprites.cs" />
     <Compile Include="Model\GameBuild.cs" />
     <Compile Include="Model\EnemySim.cs" />
     <Compile Include="Model\PlatformSim.cs" />
@@ -70,6 +71,9 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\FontsTab.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\SpritesTab.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\MainForm.cs">

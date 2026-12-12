@@ -45,7 +45,8 @@ Creator.exe --build <cartella>      compila la ROM come Gioco > Compila (uscita 
 | Tile: classi di collisione (Tile Studio) | tabella `tile_class` di `assets/tileset.inc`, campo `classe` di `assets/catalog.json` | scritte al salvataggio; la tabella `tile_class` delle ROM compilate si aggiorna senza ricompilare |
 | Tile: nomi e palette (sola lettura) | `assets/tileset.inc` (T_*), `assets/catalog.json` (nomi), `assets/palette.bin` | generati da `tools/gen_tiles.py` |
 | Font (scheda Font) | `src/textfont.inc`, `src/arcfont.inc`, `src/hudfont.inc`, `assets/font_edits.json` | scritti al salvataggio; i byte del font dentro le ROM compilate si aggiornano senza ricompilare |
-| Sprite dei nemici e dell'eroe (sola lettura) | `assets/maniero/src/sprite.png` | soldato 26, medico 64, poliziotto 80, eroe 0 |
+| Sprite software (scheda Sprite) | `src/swfr10..13.inc`, `src/swtab.inc`, `assets/swsprite_edits.json` | scritti al salvataggio; i segmenti 10-13 e la tabella `swf_adr`/`swf_seg` delle ROM compilate si aggiornano senza ricompilare |
+| Sprite nella mappa | i frame `gob_r0`, `bat_r0`, `pol_r0`, `h1r_idle` degli sprite software (senza: `assets/maniero/src/sprite.png`) | le modifiche della scheda Sprite si vedono subito |
 
 ## Tile Studio (scheda "Tile")
 
@@ -69,7 +70,7 @@ sono segnalati in rosso. Al salvataggio cambiano la tabella `tile_class` di `til
 `catalog.json` e la stessa tabella dentro le ROM compilate (cercata con i valori di prima: deve comparire una sola volta);
 `tile_edits.json` registra `class` e `orig_class`, che `gen_tiles.py` riapplica. **Originale** ripristina pixel e classe.
 
-Gli sprite non si modificano qui: sono generati dagli script Python (`tools/gen_maniero.py`, `gen_swsprites.py`).
+Gli sprite si modificano nella scheda **Sprite** (sotto).
 
 **Attenzione:** `python tools/make_levels.py` rigenera `01..07.lvl`, `tall_1..4.lvl` e `campaign.bin` dai sorgenti Python
 (`levels_orig.json`, `levels_rom.json`) e sovrascrive le modifiche fatte con il Creator a quei file. Per i livelli nuovi conviene
@@ -165,6 +166,32 @@ Editor dei tre font del gioco (glifi 8x8):
   (pixel nuovi e originali: i tre generatori li riapplicano con `tools/fontedits.py`) e sostituisce i byte del font in `dist/manor.rom`,
   `src/editor.rom` e `src/editor_test.rom` se li contengono com'erano; altrimenti indica le ROM da ricompilare (Gioco > Compila).
 
+### Scheda Sprite
+Editor degli **sprite software** del motore V9958 (`docs/SWSPRITES.md`): i 71 frame 16x16 di eroe (fermo, corsa, salto, scale),
+giocatore 2, soldato, medico, poliziotto (6 passi per verso), colonnello (4 quarti per verso: il poliziotto ingrandito 2x),
+proiettile, moneta bonus e piattaforma mobile.
+
+- Elenco dei frame per gruppo (punto *mod.* = cambiato rispetto a `gen_swsprites.py`). I pixel si leggono decodificando il codice
+  Z80 compilato di `src/swfr10..13.inc`, quindi sono esattamente quelli della ROM.
+- Editor con gli strumenti del Tile Studio (matita, linea, rettangolo, riempi, contagocce, specchia, sposta, annulla/ripeti,
+  **Svuota**, **Originale**, **Copia/Incolla** anche da un tile o da un'immagine: trasparente o magenta = trasparente).
+  Il colore **T** (0) e' il trasparente, a scacchi.
+- Il motore scrive byte interi (2 pixel affiancati): in un byte con un solo pixel opaco l'altro diventa **nero**. Nell'editor quei pixel
+  hanno un punto; l'anteprima li mostra come nel gioco.
+- **Aggiorna anche il giocatore 2** (attivo di serie): ridisegnando un frame del giocatore 1 il gemello del giocatore 2 prende gli
+  stessi pixel con gli abiti rossi (14 -> 12, 13 -> 5, come `P2_MAP`). **Copia specchiato in ...** copia il frame, specchiato,
+  nel frame dell'altro verso (nel boss il quarto cambia anche colonna).
+- Anteprima: il frame a 1x, 2x e 4x sul colore del cielo, l'animazione del movimento (velocita' regolabile), la striscia dei frame;
+  per colonnello e piattaforma la figura intera.
+- **Salva tutto** rigenera `src/swfr10..13.inc` e la tabella di `src/swtab.inc` come `tools/gen_swsprites.py` (stesso testo,
+  stessa assegnazione dei frame ai segmenti), salva i frame cambiati in `assets/swsprite_edits.json` (pixel nuovi e originali:
+  `gen_swsprites.py` li riapplica per nome) e, nelle ROM compilate con i frame di prima (`dist/manor.rom`, `src/editor.rom`,
+  `src/editor_test.rom`), sostituisce i segmenti 10-13 e la tabella `swf_adr`/`swf_seg` (il risultato e' identico a una
+  ricompilazione); altrimenti indica le ROM da ricompilare (Gioco > Compila).
+- Piu' pixel opachi = piu' codice: se i frame non stanno piu' negli 8120 byte utili dei 4 segmenti il salvataggio si rifiuta.
+  Un frame tutto trasparente non si puo' salvare.
+- Vale solo per MSX2+ / turbo R: sul V9938 il gioco usa gli sprite hardware (`assets/sprites.bin`, `tools/gen_sprites.py`).
+
 ### Menu Gioco
 - **Compila** (F7): salva prima le modifiche (se si conferma), compila come `src/build.sh` (`sjasmplus editor.asm`, poi
   `sjasmplus -DTESTBUILD editor.asm` in `src/`) e copia `src/editor.rom` in `dist/manor.rom`. La finestra mostra l'uscita di
@@ -175,7 +202,8 @@ Editor dei tre font del gioco (glifi 8x8):
 
 ## Limiti
 - Dei font si modificano solo i pixel dei glifi esistenti (non il numero di glifi ne' le rampe/schemi di colore, che stanno nel codice).
-- Dei tile si modificano pixel e classe di collisione; nomi, palette, numero di tile e sprite no (si rigenerano con gli script Python di `tools/`).
+- Dei tile si modificano pixel e classe di collisione; nomi, palette e numero di tile no (si rigenerano con gli script Python di `tools/`).
+- Degli sprite software si modificano i pixel dei 71 frame esistenti (non il numero di frame ne' la palette); gli sprite hardware del V9938 no.
 - Il Creator non pubblica sul server: un livello normale si pubblica dall'editor del gioco (tasto U) dopo averlo superato
   (`docs/VALIDATION.md`), oppure si aggiunge ai livelli di esempio di `net/server/seedlevels.py`.
 - La ricompilazione della ROM (menu Gioco, o quando cambia il numero di livelli della campagna) richiede sjasmplus.

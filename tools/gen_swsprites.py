@@ -3,6 +3,7 @@ solo i pixel opachi (SCREEN 5: 2 pixel per byte, quindi lo sprite sta su x pari)
 
 Ingressi: assets/maniero/src/sprite.png (Il Maniero, N. Brogelli) quantizzato con la palette di assets/maniero/palette.json
 (vedi tools/gen_maniero.py). I frame si scelgono in FRAMES sotto (id di frame -> indice nella tavola 16 per riga).
+I frame ridisegnati con il Creator (scheda Sprite) stanno in assets/swsprite_edits.json e si riapplicano per nome.
 Uscite (editor/): swfr10.inc, swfr11.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
                   swtab.inc = tabelle id -> (segmento, indirizzo), incluso nel segmento 3.
 
@@ -81,12 +82,31 @@ def synth(name):
     return idx
 
 
+EDITS = os.path.join(ROOT, "assets", "swsprite_edits.json")
+
+
+def load_edits():
+    """frame ridisegnati con il Creator: nome -> 16x16 indici (0 = trasparente)"""
+    if not os.path.exists(EDITS):
+        return {}
+    out = {}
+    for e in json.load(open(EDITS, encoding="utf-8")).get("frames", []):
+        rows = e["pixels"]
+        assert len(rows) == 16 and all(len(r) == 16 for r in rows), "swsprite_edits.json: %s non e' 16x16" % e["name"]
+        out[e["name"]] = np.array([[int(ch, 16) for ch in r] for r in rows], dtype=np.uint8)
+    return out
+
+
 def load_frames():
     pal = [tuple(c) for c in json.load(open(os.path.join(ROOT, "assets", "maniero", "palette.json")))["colors"]]
+    edits = load_edits()
     cells = {c[0]: c for c in GM.load_cells(os.path.join(ROOT, "assets", "maniero", "src", "sprite.png"))}
     cache = {}
     out = []
     for name, n, remap in FRAMES:
+        if name in edits:
+            out.append((name, pad_rows(edits[name])))
+            continue
         if n is None:
             out.append((name, pad_rows(synth(name))))
             continue
@@ -186,6 +206,8 @@ def main():
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))
     tab.append("swf_seg: db " + ",".join(str(SEG_FIRST + w) for w in where))
     open(os.path.join(OUTD, "swtab.inc"), "w", encoding="utf-8").write("\n".join(tab) + "\n")
+    if os.path.exists(EDITS):
+        print("frame ridisegnati (assets/swsprite_edits.json): %d" % len(load_edits()))
     print("frame: %d, segmenti: %s (byte per segmento: %s)" % (len(frames), [SEG_FIRST + k for k in range(len(segs))], used))
 
 

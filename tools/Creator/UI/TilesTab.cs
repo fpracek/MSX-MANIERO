@@ -32,7 +32,7 @@ namespace IlManiero.Creator.UI
         readonly Label _hint = new Label { AutoSize = false, Height = 20, Dock = DockStyle.Bottom };
         readonly Dictionary<PixTool, ToolStripButton> _toolBtn = new Dictionary<PixTool, ToolStripButton>();
         ToolStripButton _bUndo, _bRedo, _bOrig, _bPaste, _bPasteOver;
-        const string ClipFormat = "IlManiero.Creator.TilePixels";   // 256 byte, indici della palette del gioco
+        public const string ClipFormat = "IlManiero.Creator.TilePixels";   // 256 byte, indici della palette del gioco
 
         /// <summary>Un tile e' cambiato (la mappa va ridisegnata, il titolo aggiornato).</summary>
         public event EventHandler Changed;
@@ -264,7 +264,10 @@ namespace IlManiero.Creator.UI
 
         /// <summary>Pixel dagli appunti: quelli copiati dal Creator, altrimenti un'immagine (ridotta a 16x16, colori portati
         /// al piu' vicino della palette, trasparente = colore 0).</summary>
-        byte[] ClipPixels(out string from)
+        byte[] ClipPixels(out string from) { return ClipPixels(_p.Tiles.Pal, out from); }
+
+        /// <summary>Pixel dagli appunti (anche per la scheda Sprite): trasparente o magenta = colore 0.</summary>
+        public static byte[] ClipPixels(Color[] pal, out string from)
         {
             from = null;
             IDataObject data;
@@ -290,13 +293,12 @@ namespace IlManiero.Creator.UI
                     g.PixelOffsetMode = PixelOffsetMode.Half;
                     g.DrawImage(img, new Rectangle(0, 0, 16, 16));
                 }
-                var pal = _p.Tiles.Pal;
                 var px = new byte[256];
                 for (int y = 0; y < 16; y++)
                     for (int x = 0; x < 16; x++)
                     {
                         var c = src.GetPixel(x, y);
-                        if (c.A < 128) continue;
+                        if (c.A < 128 || (c.R == 255 && c.G == 0 && c.B == 255)) continue;
                         int best = 0, bd = int.MaxValue;
                         for (int i = 0; i < 16; i++)
                         {
@@ -434,6 +436,10 @@ namespace IlManiero.Creator.UI
         public Color[] Pal;
         public PixTool Tool;
         public Func<bool, int> ColorFor;                // true = tasto sinistro
+        /// <summary>Colore 0 = trasparente (sprite): si disegna a scacchi.</summary>
+        public bool Transparent0;
+        /// <summary>Pixel da segnare con un punto (sprite: trasparenti che il gioco dipinge di nero).</summary>
+        public Func<int, int, bool> Marked;
         public event EventHandler Stroke;               // inizio di un tratto (per l'annulla)
         public event EventHandler Edited;
         public event EventHandler<KeyValuePair<int, bool>> Picked;
@@ -536,6 +542,8 @@ namespace IlManiero.Creator.UI
             Invalidate();
         }
 
+        static void Checker(Graphics g, Rectangle r) { PixDraw.Checker(g, r); }
+
         void Fill(Point s, byte col)
         {
             byte from = Px[s.Y * 16 + s.X];
@@ -560,7 +568,16 @@ namespace IlManiero.Creator.UI
             if (Px == null || Pal == null) return;
             for (int y = 0; y < 16; y++)
                 for (int x = 0; x < 16; x++)
+                {
+                    if (Transparent0 && Px[y * 16 + x] == 0)
+                    {
+                        Checker(g, new Rectangle(x * Z, y * Z, Z, Z));
+                        if (Marked != null && Marked(x, y))
+                            using (var b = new SolidBrush(Color.FromArgb(200, 0, 0, 0))) g.FillEllipse(b, x * Z + Z / 3, y * Z + Z / 3, Z / 3, Z / 3);
+                        continue;
+                    }
                     using (var b = new SolidBrush(Pal[Px[y * 16 + x] & 15])) g.FillRectangle(b, x * Z, y * Z, Z, Z);
+                }
             using (var thin = new Pen(Color.FromArgb(60, 255, 255, 255)))
             using (var half = new Pen(Color.FromArgb(140, 255, 255, 255)))
                 for (int i = 0; i <= 16; i++)
@@ -574,12 +591,26 @@ namespace IlManiero.Creator.UI
         }
     }
 
+    public static class PixDraw
+    {
+        /// <summary>Scacchiera grigia (pixel trasparente).</summary>
+        public static void Checker(Graphics g, Rectangle r)
+        {
+            int h = Math.Max(1, r.Width / 2);
+            g.FillRectangle(Brushes.Gainsboro, r);
+            g.FillRectangle(Brushes.DarkGray, r.X, r.Y, h, h);
+            g.FillRectangle(Brushes.DarkGray, r.X + h, r.Y + h, r.Width - h, r.Height - h);
+        }
+    }
+
     /// <summary>I 16 colori della palette del gioco: sinistro = primario (P), destro = secondario (S).</summary>
     public class PaletteStrip : Control
     {
         const int W = 24, H = 32;
         Color[] _pal = new Color[16];
         int _p = 1, _s = 0;
+        /// <summary>Colore 0 = trasparente (sprite): a scacchi, con la scritta T.</summary>
+        public bool Transparent0;
 
         public PaletteStrip()
         {
@@ -607,12 +638,13 @@ namespace IlManiero.Creator.UI
             for (int i = 0; i < 16; i++)
             {
                 var c = _pal[i];
-                using (var b = new SolidBrush(c)) g.FillRectangle(b, i * W, 0, W, H);
+                if (i == 0 && Transparent0) PixDraw.Checker(g, new Rectangle(0, 0, W, H));
+                else using (var b = new SolidBrush(c)) g.FillRectangle(b, i * W, 0, W, H);
                 g.DrawRectangle(Pens.Gray, i * W, 0, W, H);
-                var txt = c.GetBrightness() > 0.5f ? Brushes.Black : Brushes.White;
+                var txt = i == 0 && Transparent0 ? Brushes.Black : c.GetBrightness() > 0.5f ? Brushes.Black : Brushes.White;
                 string mark = i == _p && i == _s ? "PS" : i == _p ? "P" : i == _s ? "S" : "";
                 if (mark.Length > 0) g.DrawString(mark, Font, txt, i * W + 3, 2);
-                g.DrawString(i.ToString(), Font, Brushes.Black, i * W + 4, H + 2);
+                g.DrawString(i == 0 && Transparent0 ? "T" : i.ToString(), Font, Brushes.Black, i * W + 4, H + 2);
             }
             using (var pen = new Pen(Color.Yellow, 2)) g.DrawRectangle(pen, _p * W + 1, 1, W - 2, H - 2);
             using (var pen = new Pen(Color.Cyan, 1) { DashStyle = DashStyle.Dash }) g.DrawRectangle(pen, _s * W + 3, 3, W - 6, H - 6);
