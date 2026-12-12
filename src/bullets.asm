@@ -480,6 +480,45 @@ gt_tab: db 6,6,1, 10,12,1, 71,78,1, 97,98,1, 100,103,1, 111,111,1
         db 1,1,2
         db 0xFF
 
+; ---- controllo di raggiungibilita' con leve e cancelli (da rc_scan, swreach.asm nel segmento 3, che resta mappato in A000).
+; Prima passata a cancelli chiusi; se il livello ha cancelli e una leva e' raggiungibile (stesso criterio delle monete), seconda
+; passata con i cancelli aperti (toccare la leva li svuota tutti, lv_x). Nessuna chiamata che cambia BANKW.
+rc_gs:  ld a,0xFE               ; prima passata: nessun tile conta come vuoto
+        ld (rc_gate),a
+        call rc_pass
+        ld hl,MAP
+        ld bc,MAPW*MAPH
+        ld a,T_GATE
+        cpir
+        ret nz                  ; nessun cancello
+        ld hl,MAP
+        ld bc,MAPW*MAPH
+rg_l:   ld a,T_LEVER
+        cpir
+        ret nz                  ; nessuna leva (in piu')
+        push hl
+        push bc
+        dec hl
+        ld de,MAP
+        or a
+        sbc hl,de
+        ld a,l
+        and 0x7F
+        ld b,a                  ; colonna
+        add hl,hl
+        ld c,h                  ; riga
+        call rc_coin_ok
+        pop bc
+        pop hl
+        jr c,rg_y
+        ld a,b
+        or c
+        jr nz,rg_l
+        ret
+rg_y:   ld a,T_GATE             ; seconda passata: i cancelli contano come vuoti; resta raggiungibile anche cio' che si raggiungeva
+        ld (rc_gate),a          ; a cancelli chiusi (prima di tirare la leva), per esempio camminando sopra un cancello
+        jp rc_pass2
+
 ; ---- leve e cancelli (ALLINEAMENTO 7.3): toccare una leva (T_LEVER) la tira (T_LEVERON) e svuota tutti i cancelli (T_GATE) del
 ; livello. Un solo gruppo (nell'originale i cancelli hanno un indice). Le celle della finestra si cambiano con settile (ridisegno
 ; e scrittura in BIG); i cancelli fuori dalla finestra si azzerano direttamente in BIG.

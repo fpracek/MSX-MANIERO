@@ -45,7 +45,12 @@ namespace IlManiero.Creator.Model
         int SX, SY;
 
         int Tile(int c, int r) { return c >= 0 && c < W && r >= 0 && r < H ? L.Tiles[r * W + c] : 0xFF; }
-        int Cls(int t) { return t == 0xFF ? -1 : (int)T.Cls(t); }
+        int Cls(int t) { return t == 0xFF ? -1 : _gatesOpen && t == T.Gate ? 0 : (int)T.Cls(t); }
+        /// <summary>I cancelli (T_GATE) contano come vuoti: una leva e' raggiungibile (toccarla li apre tutti, src/bullets.asm lv_x).</summary>
+        bool _gatesOpen;
+        int[] _low, _rch;                        // RC_LOW / RC_RCH del modello dell'editor (la seconda passata riparte da qui)
+        bool HasGates() { return T.Gate >= 0 && Array.IndexOf(L.Tiles, (byte)T.Gate) >= 0; }
+        IEnumerable<int> Levers() { return Enumerable.Range(0, W * H).Where(i => T.Lever >= 0 && L.Tiles[i] == T.Lever); }
 
         public static List<Issue> Run(Level l, TileSet ts) { List<Step> r; return Run(l, ts, out r); }
 
@@ -210,10 +215,45 @@ namespace IlManiero.Creator.Model
         }
 
         // ------------------------------------------------------------------ modello dell'editor (swreach.asm / make_levels.check)
+        /// <summary>Come rc_scan + rc_gs (swreach.asm, bullets.asm): prima a cancelli chiusi; se ci sono cancelli e una leva e'
+        /// raggiungibile (criterio delle monete), di nuovo con i cancelli aperti.</summary>
         void EditorModel(List<Issue> list)
         {
-            var low = Enumerable.Repeat(255, W).ToArray();
-            var rch = Enumerable.Repeat(255, W).ToArray();
+            _gatesOpen = false;
+            var coinOk = EditorReach(list);
+            if (coinOk == null) return;
+            if (HasGates())
+            {
+                var lever = Levers().Where(i => coinOk(i % W, i / W)).Select(i => (int?)i).FirstOrDefault();
+                if (lever != null)
+                {
+                    _gatesOpen = true;
+                    coinOk = EditorReach(null, true);         // come rc_pass2: si riparte da cio' che si raggiungeva a cancelli chiusi
+                    list.Add(E(Severity.Info, "Controllo C del gioco: la leva si raggiunge, i cancelli si considerano aperti", lever.Value % W, lever.Value / W));
+                }
+                else if (Levers().Any())
+                    list.Add(E(Severity.Avviso, "Controllo C del gioco: nessuna leva raggiungibile, i cancelli restano chiusi", Levers().First() % W, Levers().First() / W));
+                else
+                    list.Add(E(Severity.Avviso, "Ci sono cancelli (GATE) ma nessuna leva: restano chiusi per sempre"));
+            }
+            for (int r = 0; r < H; r++)
+                for (int c = 0; c < W; c++)
+                    if (T.IsPickup(Tile(c, r)) && !coinOk(c, r))
+                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: oggetto irraggiungibile", c, r));
+            for (int r = 0; r < H; r++)
+                for (int c = 0; c < W; c++)
+                    if (Tile(c, r) == T.DoorB && !coinOk(c, r))
+                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: uscita irraggiungibile", c, r));
+            _gatesOpen = false;
+        }
+
+        /// <summary>Una passata del modello: restituisce il criterio "raggiungibile" delle monete (null se la partenza non poggia;
+        /// l'errore va in list se non e' null).</summary>
+        Func<int, int, bool> EditorReach(List<Issue> list, bool keep = false)
+        {
+            if (!keep || _low == null) { _low = Enumerable.Repeat(255, W).ToArray(); _rch = Enumerable.Repeat(255, W).ToArray(); }
+            var low = _low;
+            var rch = _rch;
             Func<int, int, bool> stand = (c, r) =>
             {
                 if (r >= H - 1) return false;
@@ -236,7 +276,7 @@ namespace IlManiero.Creator.Model
             };
             int sx = SX, rr0 = SY;
             while (rr0 < H && !stand(sx, rr0)) rr0++;
-            if (rr0 >= H) { list.Add(E(Severity.Errore, "Partenza: sotto non c'e' nessun appoggio", SX, SY)); return; }
+            if (rr0 >= H) { if (list != null) list.Add(E(Severity.Errore, "Partenza: sotto non c'e' nessun appoggio", SX, SY)); return null; }
             upd(sx, rr0);
             Func<int, bool> col = c =>
             {
@@ -279,18 +319,7 @@ namespace IlManiero.Creator.Model
                 }
                 return false;
             };
-            int bad = 0;
-            for (int r = 0; r < H; r++)
-                for (int c = 0; c < W; c++)
-                    if (T.IsPickup(Tile(c, r)) && !coinOk(c, r))
-                    {
-                        bad++;
-                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: oggetto irraggiungibile", c, r));
-                    }
-            for (int r = 0; r < H; r++)
-                for (int c = 0; c < W; c++)
-                    if (Tile(c, r) == T.DoorB && !coinOk(c, r))
-                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: uscita irraggiungibile", c, r));
+            return coinOk;
         }
 
         // ------------------------------------------------------------------ pianificatore (make_levels.plan)
@@ -417,7 +446,21 @@ namespace IlManiero.Creator.Model
             for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.DoorB) { exit = y * W + x; break; }   // come swreach.asm
             bool hasKey = goals.Count > 0;
 
+            _gatesOpen = false;
             Reach = Flood(cur);
+            // leve e cancelli: se una leva e' alla portata (stessa tolleranza degli oggetti), il percorso passa prima dalla leva
+            // (a cancelli chiusi) e da li' in poi i cancelli sono aperti
+            int leverGoal = -1, leverCell = -1;
+            if (HasGates())
+            {
+                foreach (int lv in Levers())
+                {
+                    leverGoal = Near(lv % W, lv / W);
+                    if (leverGoal >= 0) { leverCell = lv; break; }
+                }
+                if (leverGoal >= 0) { var closed = Reach; _gatesOpen = true; Reach = Flood(cur); Reach.UnionWith(closed); }
+                else if (Levers().Any()) list.Add(E(Severity.Avviso, "Pianificatore: nessuna leva alla portata dell'eroe, i cancelli restano chiusi", Levers().First() % W, Levers().First() / W));
+            }
 
             // oggetti lontani da ogni punto raggiungibile (stessa tolleranza di make_levels.py: +-2 colonne, 0..3 righe sotto)
             for (int y = 0; y < H; y++)
@@ -434,25 +477,46 @@ namespace IlManiero.Creator.Model
                     if (!ok) list.Add(E(Severity.Avviso, "Pianificatore: oggetto fuori dalla portata dell'eroe", x, y));
                 }
 
-            if (exit < 0) return;
+            if (exit < 0) { _gatesOpen = false; return; }
             goals.Add(exit);
+            if (leverGoal >= 0) goals.Insert(0, leverGoal);
 
             var route = new List<Step>();
             for (int gi = 0; gi < goals.Count; gi++)
             {
+                bool toLever = leverGoal >= 0 && gi == 0;
+                _gatesOpen = leverGoal >= 0 && !toLever;           // la leva si raggiunge a cancelli chiusi, poi sono aperti
                 var steps = Leg(cur, goals[gi]);
                 if (steps == null)
                 {
-                    int g = goals[gi];
-                    list.Add(E(Severity.Errore, gi == goals.Count - 1 ? "Pianificatore: nessun percorso fino all'uscita" : "Pianificatore: nessun percorso fino alla chiave", g % W, g / W));
+                    int g = toLever ? leverCell : goals[gi];
+                    list.Add(E(Severity.Errore, gi == goals.Count - 1 ? "Pianificatore: nessun percorso fino all'uscita" :
+                                                toLever ? "Pianificatore: nessun percorso fino alla leva" : "Pianificatore: nessun percorso fino alla chiave", g % W, g / W));
                     Route = null;
+                    _gatesOpen = false;
                     return;
                 }
                 route.AddRange(steps);
                 if (steps.Count > 0) cur = steps[steps.Count - 1].Row * W + steps[steps.Count - 1].Col;
             }
             Route = route;
-            list.Add(E(Severity.Info, "Pianificatore: percorso partenza -> " + (hasKey ? "chiave -> " : "") + "uscita trovato (" + route.Count + " passi)"));
+            _gatesOpen = false;
+            list.Add(E(Severity.Info, "Pianificatore: percorso partenza -> " + (leverGoal >= 0 ? "leva -> " : "") + (hasKey ? "chiave -> " : "") + "uscita trovato (" + route.Count + " passi)"));
+        }
+
+        /// <summary>Punto d'appoggio raggiungibile (Reach) da cui si tocca la cella (c, r): la cella stessa, se no il piu' vicino entro
+        /// +-2 colonne e 0..3 righe sotto (la tolleranza degli oggetti). -1 se non c'e'.</summary>
+        int Near(int c, int r)
+        {
+            if (Reach.Contains(r * W + c)) return r * W + c;
+            for (int dy = 0; dy < 4; dy++)
+                for (int d = 0; d <= 2; d++)
+                    foreach (int dx in d == 0 ? new[] { 0 } : new[] { -d, d })
+                    {
+                        int cx = c + dx, cy = r + dy;
+                        if (cx >= 0 && cx < W && cy >= 0 && cy < H && Reach.Contains(cy * W + cx)) return cy * W + cx;
+                    }
+            return -1;
         }
     }
 }

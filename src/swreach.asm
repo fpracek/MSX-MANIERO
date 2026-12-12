@@ -13,6 +13,7 @@ rc_cnt  equ 0xCE02              ; 2 byte: monete irraggiungibili
 rc_exit equ 0xCE04              ; 1 = uscita irraggiungibile
 rc_fx   equ 0xCE05              ; colonna e riga della prima moneta irraggiungibile (diagnostica)
 rc_fy   equ 0xCE06
+rc_gate equ 0xCE07              ; tile che conta come vuoto: T_GATE nella seconda passata (leva raggiungibile), 0xFE (nessuno) nella prima
 
 ; A = 1: mostra anche il messaggio "tutto raggiungibile"
 rc_run_i:
@@ -65,7 +66,12 @@ rt_o:   ld a,0xFF
         ret
 
 ; A = tile, E = maschera di classi (bit n = classe n) -> CF = la classe del tile e' nella maschera
-rc_m:   cp T_COUNT
+; (il tile rc_gate, cioe' il cancello quando una leva e' raggiungibile, ha la classe del vuoto)
+rc_m:   ld hl,rc_gate
+        cp (hl)
+        jr nz,rm_c
+        xor a                   ; cancello aperto = tile 0
+rm_c:   cp T_COUNT
         jr nc,rm_n
         push de
         ld e,a
@@ -247,17 +253,22 @@ rl_t:   ld a,(rc_T)
         ret z                   ; nessuna salita
         jp rc_upd               ; appoggio in cima (B = colonna, C = riga)
 
-; riempie rc_cnt e rc_exit
+; riempie rc_cnt e rc_exit: due passate con i cancelli chiusi e aperti (rc_gs in bullets.asm, segmento 14: qui non c'e' piu' posto)
 rc_scan:
-        ld hl,0
-        ld (rc_cnt),hl
-        xor a
-        ld (rc_exit),a
+        ld hl,rc_gs
+        jp b14c
+; una passata del modello (rc_gate dice se i cancelli contano come vuoti)
+rc_pass:
         ld hl,RC_LOW
         ld de,RC_LOW+1
         ld bc,255
         ld (hl),0xFF
         ldir
+rc_pass2:                       ; seconda passata (cancelli aperti): si riparte dagli appoggi gia' raggiunti a cancelli chiusi
+        ld hl,0
+        ld (rc_cnt),hl
+        xor a
+        ld (rc_exit),a
         ld hl,MAP               ; punto di partenza: il portale (PORTB), senza portale il tile START (come play_init)
         ld bc,MAPW*MAPH
         ld a,T_PORTB

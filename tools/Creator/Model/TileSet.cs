@@ -38,7 +38,7 @@ namespace IlManiero.Creator.Model
         public Color Sky = Color.FromArgb(0, 0, 36);
 
         // tile con un ruolo nel motore
-        public int Start, Goblin, Bat, PortT, PortB, DoorT, DoorB, Key, Coin, Spring, Ladder, Chkpt;
+        public int Start, Goblin, Bat, PortT, PortB, DoorT, DoorB, Key, Coin, Spring, Ladder, Chkpt, Lever, Gate;
 
         public static TileSet Load(string root)
         {
@@ -100,6 +100,7 @@ namespace IlManiero.Creator.Model
             ts.Start = t("START"); ts.Goblin = t("GOBLIN"); ts.Bat = t("BAT");
             ts.PortT = t("PORTT"); ts.PortB = t("PORTB"); ts.DoorT = t("DOORT"); ts.DoorB = t("DOORB");
             ts.Key = t("KEY"); ts.Coin = t("COIN"); ts.Spring = t("SPRING"); ts.Ladder = t("LADDER"); ts.Chkpt = t("CHKPT");
+            ts.Lever = t("LEVER"); ts.Gate = t("GATE");
             ts.LoadPixels(root);
             return ts;
         }

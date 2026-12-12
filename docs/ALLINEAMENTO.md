@@ -73,7 +73,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 |---|---|---|
 | 7.1 Struttura oggetti/tile dinamiche | PARZ | Tile dinamiche (`settile`/`cell_changed`) ok; niente tabella oggetti generica |
 | 7.2 Checkpoint | OK | `T_CHKPT`: si riparte da li' |
-| 7.3 Leve e cancelli | PARZ | Tile `T_LEVER`/`T_LEVERON`/`T_GATE` (119-121, nella palette editor). Toccare la leva la sposta e apre TUTTI i cancelli del livello (un solo gruppo, niente indice). Nessun livello della campagna li usa ancora; il pianificatore di raggiungibilità non conosce i cancelli. Test: `t_lever.tcl` |
+| 7.3 Leve e cancelli | PARZ | Tile `T_LEVER`/`T_LEVERON`/`T_GATE` (119-121, nella palette editor). Toccare la leva la sposta e apre TUTTI i cancelli del livello (un solo gruppo, niente indice). Nessun livello della campagna li usa ancora. Il controllo C del gioco (`rc_scan` in `swreach.asm` + `rc_gs` in `bullets.asm`, segmento 14) e la verifica del Creator li conoscono: con una leva raggiungibile i cancelli contano come aperti (seconda passata). Test: `t_lever.tcl` |
 | 7.4 Piattaforme che crollano | OK | `T_CRUMB` con timer (`blocks.asm`) |
 | 7.5 Spuntoni | OK | `T_SPIKES` (e lava) = pericolo che uccide al contatto |
 | 7.6 Pagine del diario, finale completo | PARZ | Tile `T_PAGE` (118, al posto del decorativo M81 non usato dalla campagna; raccolta al tocco): +500, bit 4-7 di `rl_mask`, avviso "DIARY PAGE n/4", non ricompare nella stessa partita. Una per livello della campagna (4, non 5). Mancano: finale completo (non c'e' una schermata di vittoria), password, stato per giocatore. Test `t_page.tcl` |

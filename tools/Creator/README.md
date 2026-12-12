@@ -126,6 +126,11 @@ Elenco dei problemi del livello; doppio clic su una riga = va alla cella. "Riese
 - blob oltre i 4096 byte del server, titolo vuoto;
 - **controllo C del gioco** (`src/swreach.asm`): monete, gemme, chiavi, pozioni e uscita raggiungibili con il modello dell'editor (salto di 3 righe, 7 su una molla, scale). Per i livelli normali è un errore (il gioco rifiuta la pubblicazione), per quelli alti un avviso;
 - **pianificatore** (lo stesso di `tools/make_levels.py`: camminata, caduta, salti di buche e gradini, scale): esiste un percorso partenza -> chiave -> uscita, oggetti fuori portata.
+- **leve e cancelli** (tile 119 `LEVER`, 120 `GATE`): il cancello è solido finché non si tocca una leva, che li apre tutti. Se il livello ha
+  cancelli e una leva raggiungibile a cancelli chiusi, il controllo C fa una seconda passata con i cancelli aperti (resta raggiungibile anche
+  ciò che si raggiungeva prima) e il pianificatore cerca il percorso partenza -> leva -> chiave -> uscita. Avvisi: cancelli senza leva,
+  nessuna leva raggiungibile. Il controllo C, come quello del gioco, non vede i muri verticali: un cancello conta solo come pavimento o
+  come cella occupata; il percorso attraverso i cancelli lo controlla il pianificatore.
 Il porting dà gli stessi risultati degli script Python su tutti i livelli del repository.
 
 ### Prova livello / Prova da qui...
