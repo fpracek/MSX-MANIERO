@@ -143,6 +143,7 @@ namespace IlManiero.Creator.Model
         /// <summary>Salva il livello e la sua anteprima PNG (come tools/make_levels.py) e aggiorna la campagna se lo contiene.</summary>
         public void SaveLevel(Level l)
         {
+            l.SyncStart(Tiles);
             l.Save();
             try { SavePreview(l, Path.ChangeExtension(l.FilePath, ".png")); } catch { }
             if (Campaign != null) Campaign.LevelSaved(l);
@@ -171,7 +172,7 @@ namespace IlManiero.Creator.Model
                     {
                         int t = l[c, r];
                         var rc = new Rectangle(c * 16 * zoom, r * 16 * zoom, 16 * zoom, 16 * zoom);
-                        if (sprites && (Tiles.IsEnemy(t) || t == Tiles.Start))
+                        if (sprites && (Tiles.IsEnemy(t) || (t == Tiles.Start && l.EngineStart(Tiles) == new Point(c, r))))
                         {
                             var e = l.EnemyAt(c, r);
                             var img = t == Tiles.Start ? HeroSprite : SpriteFor(t, e != null ? e.Sprite : 0);

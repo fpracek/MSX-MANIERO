@@ -368,7 +368,7 @@ namespace IlManiero.Creator.UI
                 case TileClass.Scalabile: s = "Ci si arrampica con su/giu'."; break;
                 case TileClass.Colpibile: s = "Solido; colpito da sotto reagisce solo se e' BREAK (si rompe), RUNE (si consuma) o CRUMB (crolla)."; break;
                 case TileClass.Oggetto: s = "Si raccoglie e sparisce: KEY = chiave, GEM = 5 monete, gli altri 1 moneta."; break;
-                case TileClass.Marcatore: s = "Effetto solo per i tile del motore (portale e porta = uscita, molla, checkpoint, partenza, nemici); per gli altri si attraversa."; break;
+                case TileClass.Marcatore: s = "Effetto solo per i tile del motore (portale = partenza, porta = uscita, molla, checkpoint, nemici); per gli altri si attraversa."; break;
                 default: s = "Solo grafica: si attraversa."; break;
             }
             if (t.IsClassEdited(id)) s += "  (originale: " + t.OrigClass[id] + ")";

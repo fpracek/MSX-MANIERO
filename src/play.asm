@@ -129,12 +129,17 @@ pw_s:   ld (p_cmax),hl
         ld a,(p_sw)
         and b
         ld (sw_on),a
-        ld hl,MAP               ; cerca il tile di partenza
+        ld hl,MAP               ; partenza: il portale (PORTB, parte bassa); senza portale il vecchio tile START
+        ld bc,MAPW*MAPH
+        ld a,T_PORTB
+        cpir
+        jr z,pi_fnd
+        ld hl,MAP
         ld bc,MAPW*MAPH
         ld a,T_START
         cpir
         jr nz,pi_def
-        dec hl
+pi_fnd: dec hl
         ld de,MAP
         or a
         sbc hl,de
@@ -915,11 +920,7 @@ touch:  cp 3
         cp 8
         ret nz
         ld a,e
-        cp T_PORTT
-        jr z,t_win
-        cp T_PORTB
-        jr z,t_win
-        cp T_DOORT              ; porta (DOORT sopra DOORB): uscita come il portale
+        cp T_DOORT              ; uscita: la porta (DOORT sopra DOORB); il portale e' la partenza e si attraversa
         jr z,t_win
         cp T_DOORB
         jr z,t_win

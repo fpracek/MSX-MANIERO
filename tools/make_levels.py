@@ -31,7 +31,7 @@ LW = 32                                   # larghezza dei livelli originali (2 s
 # legenda: carattere -> tile (le travi '=' diventano L/M/R, i nemici sono gestiti a parte)
 LEGEND = {
     ".": 0, "#": T["BRICK"], "b": T["STONE"], "G": T["GRASS"], "D": T["DIRT"], "H": T["LADDER"],
-    "o": T["COIN"], "g": T["GEM"], "p": T["POTION"], "k": T["KEY"], "^": T["SPIKES"], "S": T["START"], "P": T["PORTT"], "Q": T["PORTB"],
+    "o": T["COIN"], "g": T["GEM"], "p": T["POTION"], "k": T["KEY"], "^": T["SPIKES"], "S": T["PORTB"], "P": T["DOORT"], "Q": T["DOORB"],
     "c": T["CHKPT"], "R": T["RUNE"], "B": T["BREAK"], "d": T["DOORT"], "e": T["DOORB"], "s": T["SPRING"],
     "w": T["CWALL"], "t": T["TORCH"], "n": T["BANNER"], "i": T["WINDOW"],
     "r": T["M51"], "C": T["CRATE"], "V": T["M53"], "K": T["M24"], "L": T["M25"], "F": T["CHREL"], "J": T["PAGE"], "@": T["BOSS"],
@@ -53,12 +53,15 @@ ENEMY = {
 
 
 def exits(g, W, H):
-    """celle basse dell'uscita: il portale (PORTB); senza portale la porta (DOORB), come swreach.asm"""
-    for k in ("PORTB", "DOORB"):
-        ex = [(x, y) for y in range(H) for x in range(W) if g[y][x] == T[k]]
-        if ex:
-            return ex
-    return []
+    """celle basse dell'uscita: la porta (DOORB, "Q" nei dati), come swreach.asm"""
+    return [(x, y) for y in range(H) for x in range(W) if g[y][x] == T["DOORB"]]
+
+
+def portal_top(g, start):
+    """la partenza ("S") e' il portale: PORTB nella cella, PORTT sopra (come la mette il Creator)"""
+    x, y = start
+    if y > 0:
+        g[y - 1][x] = T["PORTT"]
 
 def parse(rows):
     assert len(rows) == 12, len(rows)
@@ -93,6 +96,7 @@ def build(spec):
             else:
                 raise ValueError("carattere '%s' sconosciuto in %s riga %d" % (ch, title, y))
     assert start, title + ": manca la partenza"
+    portal_top(g, start)
     tiles = bytes(t for row in g for t in row)
     return tiles, ents, start, g
 
@@ -132,7 +136,7 @@ def check(title, g):
     sx = sy = None
     for y in range(H):
         for x in range(W):
-            if g[y][x] == T["START"]:
+            if g[y][x] == T["PORTB"] and sx is None:     # partenza = primo portale (play_init)
                 sx, sy = x, y
     r = sy
     while r < H and not stand(sx, r):

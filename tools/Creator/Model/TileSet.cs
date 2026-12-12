@@ -107,8 +107,9 @@ namespace IlManiero.Creator.Model
         public TileClass Cls(int t) { return t >= 0 && t < MaxIds ? Info[t].Class : TileClass.Vuoto; }
         public bool Exists(int t) { return t >= 0 && t < Count; }
         public bool IsEnemy(int t) { return t == Goblin || t == Bat; }
-        /// <summary>Parte bassa di un'uscita: portale (PORTB) o porta (DOORB), che il motore tratta allo stesso modo.</summary>
-        public bool IsExitBottom(int t) { return t == PortB || t == DoorB; }
+        /// <summary>Tile della partenza: il portale (PORTT sopra PORTB) o, nei livelli vecchi, il tile START. Non si copiano ne' si
+        /// sovrascrivono con gli strumenti di selezione (la partenza e' una sola).</summary>
+        public bool IsStartPart(int t) { return t == PortB || t == PortT || t == Start; }
         /// <summary>Oggetti da raccogliere controllati dal gioco (moneta, gemma, chiave, pozione: T_COIN..T_COIN+3).</summary>
         public bool IsPickup(int t) { return Coin >= 0 && t >= Coin && t <= Coin + 3; }
     }

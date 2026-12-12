@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -81,6 +82,26 @@ namespace IlManiero.Creator.Model
         }
 
         public bool Inside(int c, int r) { return c >= 0 && r >= 0 && c < W && r < H; }
+
+        /// <summary>Cella da cui il gioco fa partire l'eroe (play_init / tall_init / rc_scan): il primo portale (PORTB, parte bassa)
+        /// scorrendo la mappa riga per riga; senza portale il primo tile START. null se non c'e' nessuno dei due.</summary>
+        public Point? EngineStart(TileSet ts)
+        {
+            foreach (int t in new[] { ts.PortB, ts.Start })
+            {
+                if (t < 0) continue;
+                int i = Array.IndexOf(Tiles, (byte)t);
+                if (i >= 0) return new Point(i % W, i / W);
+            }
+            return null;
+        }
+
+        /// <summary>L'intestazione (StartX/StartY) prende la partenza vista dal gioco.</summary>
+        public void SyncStart(TileSet ts)
+        {
+            var s = EngineStart(ts);
+            if (s != null) { StartX = s.Value.X; StartY = s.Value.Y; }
+        }
 
         // ------------------------------------------------------------------ codec (tools/level.py)
         public static ushort Crc16(byte[] data, int len)

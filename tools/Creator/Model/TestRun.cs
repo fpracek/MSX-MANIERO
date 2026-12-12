@@ -32,10 +32,13 @@ namespace IlManiero.Creator.Model
             var l = level.Clone();
             if (startCol >= 0 && startRow >= 0)
             {
-                for (int i = 0; i < l.Tiles.Length; i++) if (l.Tiles[i] == p.Tiles.Start) l.Tiles[i] = 0;
+                // la partenza e' il portale: si toglie quello (o il tile START) di prima e si mette nella cella scelta
+                var ts = p.Tiles;
+                for (int i = 0; i < l.Tiles.Length; i++) if (ts.IsStartPart(l.Tiles[i])) l.Tiles[i] = 0;
                 l.StartX = startCol; l.StartY = startRow;
-                l[startCol, startRow] = p.Tiles.Start;
-                l.Ents.RemoveAll(e => e.Col == startCol && e.Row == startRow);
+                l[startCol, startRow] = ts.PortB;
+                if (startRow > 0) l[startCol, startRow - 1] = ts.PortT;
+                l.Ents.RemoveAll(e => e.Col == startCol && (e.Row == startRow || e.Row == startRow - 1));
             }
             var blob = l.Encode();
             // 16 voci con lo stesso blob (un solo blob nel segmento)

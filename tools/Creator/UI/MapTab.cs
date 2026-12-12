@@ -221,7 +221,7 @@ namespace IlManiero.Creator.UI
             Func<string, int> t = k => T.ContainsKey(k) ? T[k] : 0;
             var list = new List<KeyValuePair<string, int[,]>>
             {
-                new KeyValuePair<string, int[,]>("Portale (uscita)", new[,] { { t("PORTT") }, { t("PORTB") } }),
+                new KeyValuePair<string, int[,]>("Portale (partenza)", new[,] { { t("PORTT") }, { t("PORTB") } }),
                 new KeyValuePair<string, int[,]>("Porta (uscita)", new[,] { { t("DOORT") }, { t("DOORB") } }),
                 new KeyValuePair<string, int[,]>("Trave", new[,] { { t("M54"), t("M55"), t("M56") } }),
                 new KeyValuePair<string, int[,]>("Lava", new[,] { { t("LAVAT") }, { t("LAVA") } }),
@@ -331,7 +331,7 @@ namespace IlManiero.Creator.UI
             }
             else
                 _grid.SelectedObject = new LevelProps(l, () => _view.PushUndo(), () => { _view.Invalidate(); AfterEdit(); },
-                                                      (c, r) => { _view.SetCell(c, r, _p.Tiles.Start); });
+                                                      (c, r) => { _view.SetStart(c, r); });
         }
 
         void AfterEdit()

@@ -64,7 +64,7 @@ namespace IlManiero.Creator.UI
             DialogResult = DialogResult.OK;
         }
 
-        /// <summary>Livello nuovo; con cornice: muri ai lati, pavimento in fondo (e soffitto nei livelli alti), START e portale.</summary>
+        /// <summary>Livello nuovo; con cornice: muri ai lati, pavimento in fondo (e soffitto nei livelli alti), portale (partenza) e porta (uscita).</summary>
         public static Level Make(TileSet ts, bool tall, int width, bool frame, string title)
         {
             var l = new Level { W = tall ? Level.TallW : Level.NormalW, H = tall ? Level.TallH : Level.NormalH, Title = Level.SanitizeTitle(title) };
@@ -75,11 +75,12 @@ namespace IlManiero.Creator.UI
             {
                 for (int c = 0; c < width; c++) { l[c, floor] = brick; l[c, floor + 1] = brick; if (tall) l[c, 0] = brick; }
                 for (int r = 0; r < l.H; r++) { l[0, r] = brick; l[width - 1, r] = brick; }
-                l[width - 3, floor - 2] = ts.PortT;
-                l[width - 3, floor - 1] = ts.PortB;
+                l[width - 3, floor - 2] = ts.DoorT;
+                l[width - 3, floor - 1] = ts.DoorB;
             }
             l.StartX = 2; l.StartY = floor - 1;
-            l[l.StartX, l.StartY] = ts.Start;
+            l[l.StartX, l.StartY - 1] = ts.PortT;
+            l[l.StartX, l.StartY] = ts.PortB;
             l.Dirty = true;
             return l;
         }

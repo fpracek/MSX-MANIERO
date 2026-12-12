@@ -258,12 +258,17 @@ rc_scan:
         ld bc,255
         ld (hl),0xFF
         ldir
-        ld hl,MAP               ; punto di partenza
+        ld hl,MAP               ; punto di partenza: il portale (PORTB), senza portale il tile START (come play_init)
+        ld bc,MAPW*MAPH
+        ld a,T_PORTB
+        cpir
+        jr z,rcs_st
+        ld hl,MAP
         ld bc,MAPW*MAPH
         ld a,T_START
         cpir
         ret nz
-        dec hl
+rcs_st: dec hl
         ld de,MAP
         or a
         sbc hl,de
@@ -303,15 +308,10 @@ rcs_e:  ld a,(rc_chg)
         ; uscita: serve un appoggio raggiungibile in una colonna vicina
         ld hl,MAP
         ld bc,MAPW*MAPH
-        ld a,T_PORTB
-        cpir
-        jr z,rcs_x
-        ld hl,MAP               ; senza portale: la porta (DOORB) e' l'uscita
-        ld bc,MAPW*MAPH
-        ld a,T_DOORB
+        ld a,T_DOORB            ; l'uscita e' la porta (DOORB)
         cpir
         jr nz,rcs_k
-rcs_x:  dec hl
+        dec hl
         ld de,MAP
         or a
         sbc hl,de

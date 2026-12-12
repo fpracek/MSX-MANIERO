@@ -130,13 +130,18 @@ ti_nk:  ld a,(p_flat)
 ti_m:   call tall_markers
         ld hl,pl_init           ; marcatori delle piattaforme mobili: tolti da BIG, diventano voci di PLT (bullets.asm)
         call b14c       ; i nemici di BIG diventano una lista (ENL): la finestra non li contiene mai
-        ld hl,BIG               ; riga del tile di partenza
+        ld hl,BIG               ; riga della partenza: il portale (PORTB), senza portale il tile START (come play_init)
+        ld bc,BIGW*BIGH
+        ld a,T_PORTB
+        cpir
+        jr z,ti_fs
+        ld hl,BIG
         ld bc,BIGW*BIGH
         ld a,T_START
         cpir
         ld a,CRMAX
         jr nz,ti_cr
-        dec hl
+ti_fs:  dec hl
         ld de,BIG
         or a
         sbc hl,de               ; offset = riga*64 + colonna

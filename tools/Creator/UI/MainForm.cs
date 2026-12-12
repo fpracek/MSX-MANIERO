@@ -300,7 +300,8 @@ namespace IlManiero.Creator.UI
                 "   I nemici si copiano con le loro proprieta'; la partenza non si copia. Si puo' incollare in un altro livello.\n" +
                 " - Nemici: clic sul vuoto = aggiunge (tipo/sprite/IA da 'Nuovi nemici'), clic = seleziona,\n" +
                 "   trascina = sposta, destro o Canc = elimina. Proprieta' nel pannello a destra.\n" +
-                " - Partenza: clic sulla cella dove parte l'eroe (tile START).\n" +
+                " - Partenza: clic sulla cella dove parte l'eroe: ci va il portale (PORTB, con PORTT sopra).\n" +
+                "   Uscita: la porta (DOORT sopra DOORB, pulsante 'Porta (uscita)').\n" +
                 " - Ctrl sinistro tenuto premuto: su ogni blocco della mappa compare il numero del suo tile (rosso = inesistente).\n" +
                 " - Piattaforme mobili (PLATH / PLATV, solo livelli alti, max 2): la corsa arriva al primo tile non vuoto\n" +
                 "   (H a destra, max 12 caselle; V in basso, max 6 righe). 'Piattaforme' ne disegna il percorso.\n" +

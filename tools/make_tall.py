@@ -90,6 +90,7 @@ def tall_levels():
                     g[y][x] = ML.T[ML.ENEMY[ch][0]]
                 else:
                     g[y][x] = ML.LEGEND[ch]
+        ML.portal_top(g, start)
         tiles = bytes(t for r in g for t in r)
         maps = os.path.join(ROOT, "editor", "tests", "maps")
         os.makedirs(maps, exist_ok=True)

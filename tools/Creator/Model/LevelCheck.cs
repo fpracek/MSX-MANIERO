@@ -40,7 +40,9 @@ namespace IlManiero.Creator.Model
         public List<Step> Route;                 // percorso del bot (null = nessuno)
         public HashSet<int> Reach = new HashSet<int>();      // punti d'appoggio raggiungibili (porte aperte): r*W+c
 
-        LevelCheck(Level l, TileSet t) { L = l; T = t; W = l.W; H = l.H; }
+        LevelCheck(Level l, TileSet t) { L = l; T = t; W = l.W; H = l.H; SX = l.StartX; SY = l.StartY; }
+        /// <summary>Partenza usata dai controlli: quella del gioco (portale o START), altrimenti l'intestazione.</summary>
+        int SX, SY;
 
         int Tile(int c, int r) { return c >= 0 && c < W && r >= 0 && r < H ? L.Tiles[r * W + c] : 0xFF; }
         int Cls(int t) { return t == 0xFF ? -1 : (int)T.Cls(t); }
@@ -62,7 +64,7 @@ namespace IlManiero.Creator.Model
             return list;
         }
 
-        bool HasStart() { return L.Inside(L.StartX, L.StartY); }
+        bool HasStart() { return L.Inside(SX, SY); }
 
         /// <summary>
         /// Cella della moneta bonus (src/bullets.asm, bm_init). Se il livello ha il record EP_BONUS (posizione scelta a mano con lo
@@ -129,7 +131,8 @@ namespace IlManiero.Creator.Model
             if (used == 0) { list.Add(E(Severity.Errore, "Mappa vuota")); return; }
             if (used < 16) list.Add(E(Severity.Avviso, "Il livello e' largo solo " + used + " colonne (una schermata ne mostra 16)"));
 
-            var starts = new List<int>();
+            var starts = new List<int>();     // tile START (vecchia partenza)
+            var portals = new List<int>();    // portali (PORTB): la partenza
             int exits = 0, exitTops = 0, keys = 0, enemies = 0;
             for (int r = 0; r < H; r++)
                 for (int c = 0; c < W; c++)
@@ -137,32 +140,40 @@ namespace IlManiero.Creator.Model
                     int t = L[c, r];
                     if (t >= T.Count) list.Add(E(Severity.Errore, "Tile " + t + " inesistente (oltre T_COUNT = " + T.Count + "): il gioco lo rende vuoto", c, r));
                     if (t == T.Start) starts.Add(r * W + c);
-                    if (T.IsExitBottom(t))
+                    if (t == T.PortB)
+                    {
+                        portals.Add(r * W + c);
+                        if (r == 0 || L[c, r - 1] != T.PortT) list.Add(E(Severity.Avviso, "Portale (partenza) senza la parte alta (PORTT) sopra", c, r));
+                    }
+                    if (t == T.DoorB)
                     {
                         exits++;
-                        bool door = t == T.DoorB;
-                        if (r > 0 && L[c, r - 1] == (door ? T.DoorT : T.PortT)) exitTops++;
-                        else list.Add(E(Severity.Avviso, door ? "Porta senza la parte alta (DOORT) sopra" : "Portale senza la parte alta (PORTT) sopra", c, r));
+                        if (r > 0 && L[c, r - 1] == T.DoorT) exitTops++;
+                        else list.Add(E(Severity.Avviso, "Porta (uscita) senza la parte alta (DOORT) sopra", c, r));
                     }
                     if (t == T.Key) keys++;
                     if (T.IsEnemy(t)) enemies++;
                 }
 
-            // partenza: tile START e intestazione
-            if (!HasStart()) list.Add(E(Severity.Errore, "Partenza fuori dalla mappa"));
-            else
+            // partenza: il portale (PORTB) o, senza portale, il tile START; l'intestazione deve indicare la stessa cella
+            var es = L.EngineStart(T);
+            if (es == null) list.Add(E(Severity.Errore, "Partenza: manca il portale (PORTT sopra PORTB) che indica dove parte l'eroe"));
+            else if (es.Value.X != L.StartX || es.Value.Y != L.StartY)
+                list.Add(E(Severity.Avviso, "Il gioco fa partire l'eroe dal " + (portals.Count > 0 ? "portale" : "tile START") + " in (" + es.Value.X + "," + es.Value.Y +
+                           "), l'intestazione dice (" + L.StartX + "," + L.StartY + "): salvando si allinea", es.Value.X, es.Value.Y));
+            if (portals.Count > 1) list.Add(E(Severity.Avviso, portals.Count + " portali: il gioco parte dal primo (in alto a sinistra)", portals[1] % W, portals[1] / W));
+            if (portals.Count > 0 && starts.Count > 0) list.Add(E(Severity.Info, "C'e' anche il tile START: con il portale non serve (il gioco lo ignora)", starts[0] % W, starts[0] / W));
+            if (portals.Count == 0 && starts.Count > 1) list.Add(E(Severity.Avviso, starts.Count + " tile START: il gioco parte dal primo", starts[1] % W, starts[1] / W));
+            if (es != null)
             {
-                if (L[L.StartX, L.StartY] != T.Start)
-                    list.Add(E(Severity.Avviso, "Nella cella di partenza non c'e' il tile START", L.StartX, L.StartY));
-                int below = L[L.StartX, L.StartY + 1];
+                SX = es.Value.X; SY = es.Value.Y;                   // i controlli seguenti partono da dove parte il gioco
+                int below = L[SX, SY + 1];
                 var cb = Cls(below);
                 if (cb != 1 && cb != 2 && cb != 6)
-                    list.Add(E(Severity.Info, "La partenza non poggia direttamente su un pavimento: l'eroe cade", L.StartX, L.StartY));
+                    list.Add(E(Severity.Info, "La partenza non poggia direttamente su un pavimento: l'eroe cade", SX, SY));
             }
-            if (starts.Count == 0) list.Add(E(Severity.Errore, "Manca il tile START (partenza)"));
-            if (starts.Count > 1) list.Add(E(Severity.Avviso, starts.Count + " tile START: vale la partenza dell'intestazione (" + L.StartX + "," + L.StartY + ")", starts[1] % W, starts[1] / W));
 
-            if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (portale: PORTT sopra PORTB, o porta: DOORT sopra DOORB)"));
+            if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (porta: DOORT sopra DOORB)"));
             if (keys > 0) list.Add(E(Severity.Info, "C'e' una chiave: l'uscita si apre solo dopo averla presa"));
 
             // nemici
@@ -223,9 +234,9 @@ namespace IlManiero.Creator.Model
                 if (r < low[c]) { low[c] = r; ch = true; }
                 return ch;
             };
-            int sx = L.StartX, rr0 = L.StartY;
+            int sx = SX, rr0 = SY;
             while (rr0 < H && !stand(sx, rr0)) rr0++;
-            if (rr0 >= H) { list.Add(E(Severity.Errore, "Partenza: sotto non c'e' nessun appoggio", L.StartX, L.StartY)); return; }
+            if (rr0 >= H) { list.Add(E(Severity.Errore, "Partenza: sotto non c'e' nessun appoggio", SX, SY)); return; }
             upd(sx, rr0);
             Func<int, bool> col = c =>
             {
@@ -278,7 +289,7 @@ namespace IlManiero.Creator.Model
                     }
             for (int r = 0; r < H; r++)
                 for (int c = 0; c < W; c++)
-                    if (T.IsExitBottom(Tile(c, r)) && !coinOk(c, r))
+                    if (Tile(c, r) == T.DoorB && !coinOk(c, r))
                         list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: uscita irraggiungibile", c, r));
         }
 
@@ -395,7 +406,7 @@ namespace IlManiero.Creator.Model
 
         void Planner(List<Issue> list)
         {
-            int sx = L.StartX, r = L.StartY;
+            int sx = SX, r = SY;
             while (r < H - 1 && !Stand(sx, r)) r++;
             if (!Stand(sx, r)) return;          // gia' segnalato dal modello dell'editor
             int cur = r * W + sx;
@@ -403,7 +414,6 @@ namespace IlManiero.Creator.Model
             var goals = new List<int>();
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.Key) goals.Add(y * W + x);
             int exit = -1;
-            for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.PortB) { exit = y * W + x; break; }
             for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.DoorB) { exit = y * W + x; break; }   // come swreach.asm
             bool hasKey = goals.Count > 0;
 

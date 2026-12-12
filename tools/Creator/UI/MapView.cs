@@ -109,7 +109,20 @@ namespace IlManiero.Creator.UI
         void Raise(EventHandler h) { if (h != null) h(this, EventArgs.Empty); }
 
         // ------------------------------------------------------------------ modifica delle celle
-        /// <summary>Scrive un tile tenendo coerenti nemici (record) e partenza (tile START = intestazione).</summary>
+        /// <summary>Sposta la partenza: il portale (PORTB nella cella, PORTT sopra) e l'intestazione. Gli altri portali e i tile START
+        /// spariscono (la partenza e' una sola); i nemici nelle due celle si tolgono.</summary>
+        public void SetStart(int c, int r)
+        {
+            if (!_l.Inside(c, r)) return;
+            var ts = _p.Tiles;
+            for (int i = 0; i < _l.Tiles.Length; i++)
+                if (_l.Tiles[i] == ts.PortB || _l.Tiles[i] == ts.PortT || _l.Tiles[i] == ts.Start) _l.Tiles[i] = 0;
+            if (r > 0) { SetCell(c, r - 1, 0); SetCell(c, r - 1, ts.PortT); }
+            SetCell(c, r, 0);
+            SetCell(c, r, ts.PortB);
+        }
+
+        /// <summary>Scrive un tile tenendo coerenti nemici (record) e partenza (portale o tile START = intestazione).</summary>
         public void SetCell(int c, int r, int t)
         {
             if (!_l.Inside(c, r)) return;
@@ -122,11 +135,15 @@ namespace IlManiero.Creator.UI
                 if (e != null) { _l.Ents.Remove(e); if (Selected == e) Selected = null; }
             }
             if (t == ts.Start)
-            {
                 for (int i = 0; i < _l.Tiles.Length; i++) if (_l.Tiles[i] == ts.Start) _l.Tiles[i] = 0;
-                _l.StartX = c; _l.StartY = r;
+            if (t == ts.PortB)                  // un portale nuovo e' la partenza: spariscono gli altri (tranne il PORTT appena sopra) e i tile START
+            {
+                int above = r > 0 ? (r - 1) * _l.W + c : -1;
+                for (int i = 0; i < _l.Tiles.Length; i++)
+                    if (_l.Tiles[i] == ts.PortB || _l.Tiles[i] == ts.Start || (_l.Tiles[i] == ts.PortT && i != above)) _l.Tiles[i] = 0;
             }
             _l[c, r] = t;
+            if (ts.IsStartPart(t) || ts.IsStartPart(old)) _l.SyncStart(ts);   // l'intestazione segue il portale (o il tile START)
             if (ts.IsEnemy(t) && _l.EnemyAt(c, r) == null)
             {
                 if (_l.Ents.Count < Level.MaxEnemies)
@@ -193,7 +210,7 @@ namespace IlManiero.Creator.UI
                 for (int c = 0; c < Sel.Width; c++)
                 {
                     int t = _l[Sel.X + c, Sel.Y + r];
-                    clip.Tiles[r, c] = t == ts.Start ? -1 : t;
+                    clip.Tiles[r, c] = ts.IsStartPart(t) ? -1 : t;
                     if (!ts.IsEnemy(t)) continue;
                     var e = _l.EnemyAt(Sel.X + c, Sel.Y + r);
                     if (e == null) continue;
@@ -212,7 +229,7 @@ namespace IlManiero.Creator.UI
             PushUndo();
             for (int r = Sel.Top; r < Sel.Bottom; r++)
                 for (int c = Sel.Left; c < Sel.Right; c++)
-                    if (_l[c, r] != _p.Tiles.Start) SetCell(c, r, 0);
+                    if (!_p.Tiles.IsStartPart(_l[c, r])) SetCell(c, r, 0);
             Changed();
         }
 
@@ -239,7 +256,7 @@ namespace IlManiero.Creator.UI
                 for (int c = 0; c < Clip.W; c++)
                 {
                     int t = Clip.Tiles[r, c], x = cell.X + c, y = cell.Y + r;
-                    if (t < 0 || !_l.Inside(x, y) || _l[x, y] == ts.Start) continue;
+                    if (t < 0 || !_l.Inside(x, y) || ts.IsStartPart(_l[x, y])) continue;
                     if (!ts.IsEnemy(t)) { SetCell(x, y, t); continue; }
                     if (!ts.IsEnemy(_l[x, y]) && CountEnemies() >= Level.MaxEnemies) { skipped++; continue; }
                     SetCell(x, y, 0);                           // un nemico gia' presente lascia il posto (e il record) a quello copiato
@@ -325,8 +342,7 @@ namespace IlManiero.Creator.UI
                 case MapTool.Start:
                     if (e.Button != MouseButtons.Left) break;
                     PushUndo();
-                    if (_p.Tiles.IsEnemy(_l[cell.X, cell.Y])) SetCell(cell.X, cell.Y, 0);
-                    SetCell(cell.X, cell.Y, _p.Tiles.Start);
+                    SetStart(cell.X, cell.Y);
                     Changed();
                     break;
                 case MapTool.Enemies:
@@ -384,7 +400,7 @@ namespace IlManiero.Creator.UI
                     MessageBox.Show(this, "Al massimo " + Level.MaxEnemies + " nemici per livello.", "Nemici", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
-                if (t == ts.Start) return;
+                if (ts.IsStartPart(t)) return;
                 PushUndo();
                 SetCell(cell.X, cell.Y, NewEnemyIsBat ? ts.Bat : ts.Goblin);
                 Selected = _l.EnemyAt(cell.X, cell.Y);
@@ -617,7 +633,7 @@ namespace IlManiero.Creator.UI
                         int t = _l[c, r];
                         var rc = new Rectangle(c * cs, r * cs, cs, cs);
                         bool drawn = false;
-                        if (ShowSprites && (ts.IsEnemy(t) || t == ts.Start))
+                        if (ShowSprites && (ts.IsEnemy(t) || (t == ts.Start && c == _l.StartX && r == _l.StartY)))
                         {
                             var en = _l.EnemyAt(c, r);
                             var img = t == ts.Start ? _p.HeroSprite : _p.SpriteFor(t, en != null ? en.Sprite : 0);
@@ -729,10 +745,14 @@ namespace IlManiero.Creator.UI
                 }
             }
 
-            // partenza (intestazione)
+            // partenza (intestazione = portale): l'eroe disegnato davanti al portale e il riquadro verde
             if (_l.Inside(_l.StartX, _l.StartY))
+            {
+                var rs = new Rectangle(_l.StartX * cs, _l.StartY * cs, cs, cs);
+                if (ShowSprites && _p.HeroSprite != null && _l[_l.StartX, _l.StartY] != ts.Start) g.DrawImage(_p.HeroSprite, rs);
                 using (var pen = new Pen(Color.Lime, 2))
-                    g.DrawRectangle(pen, _l.StartX * cs + 1, _l.StartY * cs + 1, cs - 2, cs - 2);
+                    g.DrawRectangle(pen, rs.X + 1, rs.Y + 1, cs - 2, cs - 2);
+            }
 
             if (ShowRoute && Route != null && Route.Count > 0)
                 using (var pen = new Pen(Color.FromArgb(220, 255, 0, 255), 2) { DashStyle = DashStyle.Dash })

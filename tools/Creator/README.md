@@ -65,7 +65,7 @@ indica le ROM da ricompilare (`sh src/build.sh`). `tile_edits.json` conserva i t
 **Classe di collisione**: il menu "Classe di collisione" cambia come il motore tratta il tile (vuoto, solido, piattaforma,
 pericolo, liquido, scalabile, colpibile, oggetto, marcatore, decorazione); sotto c'e' l'effetto nel gioco. Alcuni effetti
 dipendono anche dal tile preciso: un *colpibile* reagisce ai colpi solo se e' BREAK, RUNE o CRUMB, un *marcatore* fa qualcosa
-solo se e' portale, porta d'uscita, molla, checkpoint, partenza o nemico (gli altri si attraversano). I tile con un ruolo nel motore
+solo se e' portale (partenza), porta (uscita), molla, checkpoint o nemico (gli altri si attraversano). I tile con un ruolo nel motore
 sono segnalati in rosso. Al salvataggio cambiano la tabella `tile_class` di `tileset.inc`, il campo `classe` di
 `catalog.json` e la stessa tabella dentro le ROM compilate (cercata con i valori di prima: deve comparire una sola volta);
 `tile_edits.json` registra `class` e `orig_class`, che `gen_tiles.py` riapplica. **Originale** ripristina pixel e classe.
@@ -84,23 +84,23 @@ usare nomi diversi; se si ritoccano quelli della campagna con il Creator, non ri
 | Dove si usa | editor del gioco, server dei livelli, campagna | campagna (scorrimento verticale, HUD, solo MSX2+ / V9958) |
 | Note | la camera si ferma all'ultima colonna non vuota; si gioca con il motore dei livelli alti (stesso HUD) | |
 
-In entrambi, se c'è una chiave l'uscita si apre solo dopo averla presa. L'uscita è il **portale** (PORTT sopra PORTB, tile 33/34) o la **porta** (DOORT sopra DOORB, tile 25/26): per il motore sono identici (`touch` in `src/play.asm`); se ci sono tutti e due, il controllo di raggiungibilità usa il portale. Il motore accetta solo queste due dimensioni (`blob_decode` in `src/netui.asm`, `tall_decode` e `flat_conv` in `src/tall.asm`).
+In entrambi, se c'è una chiave l'uscita si apre solo dopo averla presa. La **partenza** è il **portale** (PORTT sopra PORTB, tile 33/34): l'eroe parte dalla cella del PORTB (`play_init`, `tall_init`, `rc_scan`); il portale si attraversa e non fa finire il livello. Nei livelli senza portale vale ancora il vecchio tile START (35). L'**uscita** è la **porta** (DOORT sopra DOORB, tile 25/26). Il motore accetta solo queste due dimensioni (`blob_decode` in `src/netui.asm`, `tall_decode` e `flat_conv` in `src/tall.asm`).
 Tile 0..`T_COUNT`-1 (oggi 119; l'RLE è a 7 bit, quindi mai oltre 127). Al massimo **16 nemici**.
 
 ## Uso
 
 ### Scheda Livelli
 - **Livello**: l'elenco dei file di `assets/levels`; `[alto]` = livello alto, `[campagna N]` = è il livello N della campagna, `*` = modifiche non salvate.
-- **Nuovo...**: nome del file, titolo, formato (normale/alto), colonne usate e, con "Con cornice", pavimento, muri, partenza e portale già pronti (il livello supera subito la verifica).
+- **Nuovo...**: nome del file, titolo, formato (normale/alto), colonne usate e, con "Con cornice", pavimento, muri, portale (partenza) e porta (uscita) già pronti (il livello supera subito la verifica).
 - **Duplica...**, **Elimina...** (file e anteprima nel Cestino; rifiutato se il livello è nella campagna), **Importa .lvl...** (per esempio un livello scaricato dal server o una bozza).
 - **Salva livello** (o File > Salva tutto, Ctrl+S). Annulla / Ripeti senza limiti durante la sessione.
-- **Pennello**: clic su un tile del foglio a destra; trascinando si sceglie un blocco. I pulsanti **Blocchi** danno i pezzi che nel foglio non sono uno sopra l'altro: portale (uscita, PORTT sopra PORTB), porta (uscita, DOORT sopra DOORB: tile 25 e 26), trave, lava, acqua, albero. Passando sul foglio un suggerimento dice nome, costante `T_` e classe del tile.
+- **Pennello**: clic su un tile del foglio a destra; trascinando si sceglie un blocco. I pulsanti **Blocchi** danno i pezzi che nel foglio non sono uno sopra l'altro: portale (partenza, PORTT sopra PORTB: tile 33 e 34), porta (uscita, DOORT sopra DOORB: tile 25 e 26), trave, lava, acqua, albero. Passando sul foglio un suggerimento dice nome, costante `T_` e classe del tile.
 - **Strumenti**:
   - Matita (tasto destro = cancella), Rettangolo (destro = svuota il rettangolo), Riempi, Contagocce, Gomma;
   - **Selezione**: trascinando sulla mappa si sceglie un blocco di celle; con lo strumento attivo compaiono **Copia**, **Taglia** e **Incolla** (Ctrl+C / Ctrl+X / Ctrl+V; Canc svuota la selezione, Esc la toglie). Incolla: il blocco segue il mouse, clic = lo posa con l'angolo in alto a sinistra sulla cella, destro o Esc = annulla. I nemici si copiano con le loro proprietà (rispettando il massimo di 16 per livello), la partenza non si copia né si sovrascrive. Gli appunti valgono per tutti i livelli: si può copiare da un livello e incollare in un altro. Tutto si annulla con Annulla;
   - **Nemici**: clic sul vuoto aggiunge un nemico con i valori di "Nuovi nemici" (tipo goblin o pipistrello, sprite, comportamento, raggio 0-15); clic su un nemico lo seleziona (e "Nuovi nemici" ne copia i valori); trascinamento = sposta (solo su celle vuote); destro o Canc = elimina;
   - **Piattaforme mobili** (tile `PLATH` / `PLATV`, solo nei livelli alti, al massimo 2 per livello): il marcatore è l'estremo sinistro (H) o superiore (V) della tavola, larga 2 caselle; la corsa arriva fino al primo tile non vuoto (H: a destra, dalla colonna del marcatore + 2, massimo 12 caselle; V: in basso, entrambe le colonne libere, massimo 6 righe). Per accorciarla basta mettere un tile qualsiasi (anche una decorazione) dove deve fermarsi. **Mostra > Piattaforme** disegna la tavola alla partenza e all'arrivo (tratteggiata) con il numero di caselle; le piattaforme che il gioco ignora (livello normale, dalla terza in poi) hanno il marcatore barrato in rosso;
-  - **Partenza**: clic sulla cella dove parte l'eroe (tile START e intestazione del blob restano coerenti; nel livello c'è sempre un solo START).
+  - **Partenza**: clic sulla cella dove parte l'eroe: ci va il portale (PORTB nella cella, PORTT sopra) e l'intestazione del blob lo segue; gli altri portali e i tile START spariscono (la partenza è una sola). Anche mettere un portale col pennello sposta la partenza. L'eroe è disegnato davanti al portale.
 - **Pannello delle proprietà**: senza nemico selezionato mostra il livello (titolo di 16 caratteri ASCII, tema, partenza, formato, colonne usate); con un nemico mostra il suo record (`docs/LEVEL.md`): tipo, sprite, comportamento (pattuglia, dormiglione, inseguitore, pauroso), velocità, raggio di pattuglia (0-15 tile: il gioco lo usa x 16 px in un byte), vita, rilevamento.
 - **Mostra**:
   - Griglia;
@@ -120,7 +120,7 @@ Tile 0..`T_COUNT`-1 (oggi 119; l'RLE è a 7 bit, quindi mai oltre 127). Al massi
 Elenco dei problemi del livello; doppio clic su una riga = va alla cella. "Riesegui" ricontrolla. Controlla:
 - dimensione accettata dal motore, mappa vuota, livello più stretto di una schermata;
 - tile inesistenti (oltre `T_COUNT`: il gioco li rende vuoti);
-- partenza: tile START mancante o ripetuto, partenza senza appoggio;
+- partenza: portale mancante, senza la parte alta o ripetuto (vale il primo), intestazione diversa dal portale, partenza senza appoggio;
 - uscita (portale o porta) mancante o senza la parte alta;
 - più di 16 nemici, record senza marcatore, campi fuori intervallo, goblin senza pavimento;
 - blob oltre i 4096 byte del server, titolo vuoto;
