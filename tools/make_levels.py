@@ -51,6 +51,15 @@ ENEMY = {
 }
 
 
+
+def exits(g, W, H):
+    """celle basse dell'uscita: il portale (PORTB); senza portale la porta (DOORB), come swreach.asm"""
+    for k in ("PORTB", "DOORB"):
+        ex = [(x, y) for y in range(H) for x in range(W) if g[y][x] == T[k]]
+        if ex:
+            return ex
+    return []
+
 def parse(rows):
     assert len(rows) == 12, len(rows)
     for r in rows:
@@ -179,7 +188,7 @@ def check(title, g):
         for x in range(W):
             if T["COIN"] <= g[y][x] <= T["COIN"] + 3 and not coin_ok(x, y):
                 bad.append((x, y))
-    ex = [(x, y) for y in range(H) for x in range(W) if g[y][x] == T["PORTB"]]
+    ex = exits(g, W, H)
     exit_ok = all(coin_ok(x, H - 1) for x, _ in ex) if ex else False
     return bad, exit_ok
 
@@ -195,7 +204,7 @@ def plan(g, start_xy):
 
     def full(c, r):
         t = tile(c, r)
-        return t == 0xFF or cls(t) in (1, 6) or (not state["open"] and t in (T["DOORT"], T["DOORB"]))
+        return t == 0xFF or cls(t) in (1, 6)            # la porta (DOORT/DOORB) e' un'uscita come il portale: si attraversa
 
     def stand(c, r):
         return r < H - 1 and tile(c, r + 1) != 0xFF and cls(tile(c, r + 1)) in (1, 2, 6) and not full(c, r) and cls(tile(c, r)) != 3
@@ -302,7 +311,7 @@ def plan(g, start_xy):
         for x in range(W):
             if g[y][x] == T["KEY"]:
                 goals.append((x, y))
-    ex = [(x, y) for y in range(H) for x in range(W) if g[y][x] == T["PORTB"]]
+    ex = exits(g, W, H)
     goals.append(ex[0])
     state["open"] = False                             # insieme raggiungibile a portoni chiusi (il portone deve servire)
     seen0 = {cur: None}
@@ -408,9 +417,6 @@ def main():
                         miss.append((x, y))
             if miss:
                 print("   oggetti fuori dal percorso del bot:", miss)
-                ok = False
-            if plan.has_key and plan.exit in plan.closed and any(T["DOORT"] in row for row in g):
-                print("   il portone si puo' aggirare (uscita raggiungibile senza chiave)")
                 ok = False
         open(os.path.join(ROOT, "editor", "tests", "maps", "%02d.route" % (i + 1)), "w").write(
             chr(10).join("%s %d %d" % w for w in route) if route else "NONE")

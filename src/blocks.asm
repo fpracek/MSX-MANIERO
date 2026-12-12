@@ -71,45 +71,6 @@ hh_s:   ld (p_coins),a
         call sfx_a
         jp play_status
 
-; E = tile che blocca di lato. CF=1 se resta bloccato; con una chiave il portone si apre (CF=0)
-try_door:
-        ld a,e
-        cp T_DOORT
-        jr z,td_d
-        cp T_DOORB
-        jr z,td_d
-        scf
-        ret
-td_d:   ld a,(p_keys)
-        or a
-        scf
-        ret z
-        dec a
-        ld (p_keys),a
-        ld a,SFX_KEY
-        call sfx_a
-        ld a,e
-        ld (p_cnt),a
-        ld a,(p_tcol)
-        ld (bo_col),a
-        ld a,(p_trow)
-        ld (bo_row),a
-        xor a
-        call settile
-        ld a,(p_cnt)
-        cp T_DOORT
-        ld a,(p_trow)
-        jr nz,td_up
-        inc a
-        jr td_p
-td_up:  dec a
-td_p:   ld (bo_row),a
-        xor a
-        call settile
-        call play_status
-        or a
-        ret
-
 ; a fine fisica: se l'eroe sta su un blocco friabile parte il timer
 crumble_check:
         ld a,(p_ground)

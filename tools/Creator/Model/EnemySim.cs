@@ -5,7 +5,7 @@ namespace IlManiero.Creator.Model
     /// <summary>
     /// Escursione orizzontale reale di un nemico, simulata con le regole di src/enemy.asm (gb_step / gob_update / bat_update):
     ///  - goblin: passo di 1 px; si gira se davanti (x+13 a destra, x+2 a sinistra, y+8) c'e' un tile che blocca (blocks: solido,
-    ///    colpibile, portone) o se davanti ai piedi (y+16) non c'e' ne' un tile che blocca ne' una piattaforma; con raggio R &gt; 0
+    ///    colpibile) o se davanti ai piedi (y+16) non c'e' ne' un tile che blocca ne' una piattaforma; con raggio R &gt; 0
     ///    torna indietro quando |x - x0| &gt;= R*16 (byte: R*16 mod 256, come nel motore);
     ///  - pipistrello: parte verso destra, si gira contro i muri (y+8) o quando finisce la durata dell'andata (R*16 px, 96 se R = 0).
     /// Fuori dalla mappa a sinistra/destra = solido, sotto = precipizio. I tile marcatore (partenza, nemici) nel gioco sono vuoti.
@@ -62,7 +62,6 @@ namespace IlManiero.Creator.Model
             switch (ts.Cls(t))
             {
                 case TileClass.Solido: case TileClass.Colpibile: return 1;
-                case TileClass.Marcatore: return t == ts.DoorT || t == ts.DoorB ? 1 : 0;
                 case TileClass.Piattaforma: return 2;
                 default: return 0;
             }

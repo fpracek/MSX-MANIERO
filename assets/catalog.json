@@ -202,18 +202,18 @@
  {
   "id": 25,
   "key": "DOORT",
-  "nome": "Gate (top)",
+  "nome": "Exit door (top)",
   "categoria": "special",
   "classe": "marcatore",
-  "descrizione": "Opens with a key"
+  "descrizione": "Level exit, like the portal"
  },
  {
   "id": 26,
   "key": "DOORB",
-  "nome": "Gate (bottom)",
+  "nome": "Exit door (bottom)",
   "categoria": "special",
   "classe": "marcatore",
-  "descrizione": "Opens with a key"
+  "descrizione": "Level exit, like the portal"
  },
  {
   "id": 27,

@@ -107,6 +107,8 @@ namespace IlManiero.Creator.Model
         public TileClass Cls(int t) { return t >= 0 && t < MaxIds ? Info[t].Class : TileClass.Vuoto; }
         public bool Exists(int t) { return t >= 0 && t < Count; }
         public bool IsEnemy(int t) { return t == Goblin || t == Bat; }
+        /// <summary>Parte bassa di un'uscita: portale (PORTB) o porta (DOORB), che il motore tratta allo stesso modo.</summary>
+        public bool IsExitBottom(int t) { return t == PortB || t == DoorB; }
         /// <summary>Oggetti da raccogliere controllati dal gioco (moneta, gemma, chiave, pozione: T_COIN..T_COIN+3).</summary>
         public bool IsPickup(int t) { return Coin >= 0 && t >= Coin && t <= Coin + 3; }
     }

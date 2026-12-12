@@ -446,19 +446,12 @@ probe:  ld hl,(p_x)
         pop hl
         jp tclass
 
-; carry = la classe A (tile E) ferma il movimento
+; carry = la classe A (tile E) ferma il movimento (i marcatori, porta d'uscita DOORT/DOORB compresa, si attraversano)
 blocks: cp 1
         jr z,bl_y
         cp 6
         jr z,bl_y
-        cp 8
-        jr nz,bl_n
-        ld a,e
-        cp T_DOORT
-        jr z,bl_y
-        cp T_DOORB
-        jr z,bl_y
-bl_n:   or a
+        or a
         ret
 bl_y:   scf
         ret
@@ -645,8 +638,6 @@ pp_gdone:
         ld b,12                 ; verso destra: bordo x+12
         call col_x
         jr nc,pp_xdone
-        call try_door           ; con una chiave il portone si apre
-        jr nc,pp_xdone
         ld hl,(p_x)
         ld de,12
         add hl,de
@@ -664,8 +655,6 @@ pp_xst: ld hl,0                 ; contro un muro: vx = 0, frazione azzerata
 pp_left:
         ld b,3
         call col_x
-        jr nc,pp_xdone
-        call try_door           ; con una chiave il portone si apre
         jr nc,pp_xdone
         ld hl,(p_x)
         ld de,3
@@ -929,6 +918,10 @@ touch:  cp 3
         cp T_PORTT
         jr z,t_win
         cp T_PORTB
+        jr z,t_win
+        cp T_DOORT              ; porta (DOORT sopra DOORB): uscita come il portale
+        jr z,t_win
+        cp T_DOORB
         jr z,t_win
         cp T_SPRING
         jr z,t_spring

@@ -293,7 +293,7 @@ namespace IlManiero.Creator.UI
             MessageBox.Show(
                 "LIVELLI (assets/levels/*.lvl, formato v1 di docs/LEVEL.md)\n" +
                 " - Normali 128x12 (come l'editor del gioco e il server) o alti 64x32 (campagna, docs/TALL.md).\n" +
-                " - Pennello: clic sul foglio dei tile (trascina = blocco) o un pulsante 'Blocchi' (portale, portone...).\n" +
+                " - Pennello: clic sul foglio dei tile (trascina = blocco) o un pulsante 'Blocchi' (portale, porta...).\n" +
                 " - Matita (destro = cancella), Rettangolo, Riempi, Contagocce, Gomma.\n" +
                 " - Selezione: trascina = sceglie un blocco; compaiono Copia, Taglia, Incolla (Ctrl+C / X / V).\n" +
                 "   Incolla: il blocco segue il mouse, clic = posa, destro o Esc = annulla; Canc = svuota la selezione.\n" +

@@ -305,8 +305,13 @@ rcs_e:  ld a,(rc_chg)
         ld bc,MAPW*MAPH
         ld a,T_PORTB
         cpir
+        jr z,rcs_x
+        ld hl,MAP               ; senza portale: la porta (DOORB) e' l'uscita
+        ld bc,MAPW*MAPH
+        ld a,T_DOORB
+        cpir
         jr nz,rcs_k
-        dec hl
+rcs_x:  dec hl
         ld de,MAP
         or a
         sbc hl,de

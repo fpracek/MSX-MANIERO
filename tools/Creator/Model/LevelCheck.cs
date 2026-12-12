@@ -39,7 +39,6 @@ namespace IlManiero.Creator.Model
 
         public List<Step> Route;                 // percorso del bot (null = nessuno)
         public HashSet<int> Reach = new HashSet<int>();      // punti d'appoggio raggiungibili (porte aperte): r*W+c
-        HashSet<int> _closed = new HashSet<int>();
 
         LevelCheck(Level l, TileSet t) { L = l; T = t; W = l.W; H = l.H; }
 
@@ -131,21 +130,21 @@ namespace IlManiero.Creator.Model
             if (used < 16) list.Add(E(Severity.Avviso, "Il livello e' largo solo " + used + " colonne (una schermata ne mostra 16)"));
 
             var starts = new List<int>();
-            int exits = 0, exitTops = 0, keys = 0, doors = 0, enemies = 0;
+            int exits = 0, exitTops = 0, keys = 0, enemies = 0;
             for (int r = 0; r < H; r++)
                 for (int c = 0; c < W; c++)
                 {
                     int t = L[c, r];
                     if (t >= T.Count) list.Add(E(Severity.Errore, "Tile " + t + " inesistente (oltre T_COUNT = " + T.Count + "): il gioco lo rende vuoto", c, r));
                     if (t == T.Start) starts.Add(r * W + c);
-                    if (t == T.PortB)
+                    if (T.IsExitBottom(t))
                     {
                         exits++;
-                        if (L[c, r - 1] == T.PortT) exitTops++;
-                        else list.Add(E(Severity.Avviso, "Portale senza la parte alta (PORTT) sopra", c, r));
+                        bool door = t == T.DoorB;
+                        if (r > 0 && L[c, r - 1] == (door ? T.DoorT : T.PortT)) exitTops++;
+                        else list.Add(E(Severity.Avviso, door ? "Porta senza la parte alta (DOORT) sopra" : "Portale senza la parte alta (PORTT) sopra", c, r));
                     }
                     if (t == T.Key) keys++;
-                    if (t == T.DoorT || t == T.DoorB) doors++;
                     if (T.IsEnemy(t)) enemies++;
                 }
 
@@ -163,8 +162,7 @@ namespace IlManiero.Creator.Model
             if (starts.Count == 0) list.Add(E(Severity.Errore, "Manca il tile START (partenza)"));
             if (starts.Count > 1) list.Add(E(Severity.Avviso, starts.Count + " tile START: vale la partenza dell'intestazione (" + L.StartX + "," + L.StartY + ")", starts[1] % W, starts[1] / W));
 
-            if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (portale: PORTT sopra PORTB)"));
-            if (doors > 0 && keys == 0) list.Add(E(Severity.Avviso, "Ci sono portoni ma nessuna chiave"));
+            if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (portale: PORTT sopra PORTB, o porta: DOORT sopra DOORB)"));
             if (keys > 0) list.Add(E(Severity.Info, "C'e' una chiave: l'uscita si apre solo dopo averla presa"));
 
             // nemici
@@ -280,18 +278,17 @@ namespace IlManiero.Creator.Model
                     }
             for (int r = 0; r < H; r++)
                 for (int c = 0; c < W; c++)
-                    if (Tile(c, r) == T.PortB && !coinOk(c, r))
+                    if (T.IsExitBottom(Tile(c, r)) && !coinOk(c, r))
                         list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: uscita irraggiungibile", c, r));
         }
 
         // ------------------------------------------------------------------ pianificatore (make_levels.plan)
-        bool _open;
         bool Full(int c, int r)
         {
             int t = Tile(c, r);
             if (t == 0xFF) return true;
             int k = Cls(t);
-            return k == 1 || k == 6 || (!_open && (t == T.DoorT || t == T.DoorB));
+            return k == 1 || k == 6;
         }
         bool Stand(int c, int r)
         {
@@ -399,7 +396,6 @@ namespace IlManiero.Creator.Model
         void Planner(List<Issue> list)
         {
             int sx = L.StartX, r = L.StartY;
-            _open = false;
             while (r < H - 1 && !Stand(sx, r)) r++;
             if (!Stand(sx, r)) return;          // gia' segnalato dal modello dell'editor
             int cur = r * W + sx;
@@ -408,11 +404,9 @@ namespace IlManiero.Creator.Model
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.Key) goals.Add(y * W + x);
             int exit = -1;
             for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.PortB) { exit = y * W + x; break; }
+            for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.DoorB) { exit = y * W + x; break; }   // come swreach.asm
             bool hasKey = goals.Count > 0;
 
-            _open = false;
-            _closed = Flood(cur);
-            _open = true;
             Reach = Flood(cur);
 
             // oggetti lontani da ogni punto raggiungibile (stessa tolleranza di make_levels.py: +-2 colonne, 0..3 righe sotto)
@@ -432,13 +426,10 @@ namespace IlManiero.Creator.Model
 
             if (exit < 0) return;
             goals.Add(exit);
-            if (hasKey && _closed.Contains(exit) && Enumerable.Range(0, W * H).Any(i => L.Tiles[i] == T.DoorT))
-                list.Add(E(Severity.Avviso, "Il portone si puo' aggirare: l'uscita si raggiunge senza la chiave", exit % W, exit / W));
 
             var route = new List<Step>();
             for (int gi = 0; gi < goals.Count; gi++)
             {
-                _open = gi == goals.Count - 1 && goals.Count > 1;      // il portone si apre dopo aver preso la chiave
                 var steps = Leg(cur, goals[gi]);
                 if (steps == null)
                 {

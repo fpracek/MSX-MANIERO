@@ -222,7 +222,7 @@ namespace IlManiero.Creator.UI
             var list = new List<KeyValuePair<string, int[,]>>
             {
                 new KeyValuePair<string, int[,]>("Portale (uscita)", new[,] { { t("PORTT") }, { t("PORTB") } }),
-                new KeyValuePair<string, int[,]>("Portone", new[,] { { t("DOORT") }, { t("DOORB") } }),
+                new KeyValuePair<string, int[,]>("Porta (uscita)", new[,] { { t("DOORT") }, { t("DOORB") } }),
                 new KeyValuePair<string, int[,]>("Trave", new[,] { { t("M54"), t("M55"), t("M56") } }),
                 new KeyValuePair<string, int[,]>("Lava", new[,] { { t("LAVAT") }, { t("LAVA") } }),
                 new KeyValuePair<string, int[,]>("Acqua", new[,] { { t("WATERT") }, { t("WATER") } }),
