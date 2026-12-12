@@ -97,6 +97,9 @@ DEVBUILD equ 1                  ; 1 = tasto V valida senza giocare (SOLO SVILUPP
 
 start:  di
         ld sp,0xF380
+        xor a                   ; la RAM all'accensione non e' azzerata (FS-A1FX: 0xFF qui): con irq_on != 0 vei farebbe EI
+        ld (irq_on),a           ; dentro vdp_wait con R#15=2, la ISR del BIOS leggerebbe S#2 e il vblank non verrebbe mai
+        ld (vdp_r15),a          ; riconosciuto (raffica infinita di interrupt, schermo nero)
         call getslot
         ld h,0x80
         call ENASLT             ; pagina 2 = cartuccia (finestre banco 8000-BFFF)
