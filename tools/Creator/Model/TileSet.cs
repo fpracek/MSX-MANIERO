@@ -96,12 +96,12 @@ namespace IlManiero.Creator.Model
                     g.DrawImage(ts.Sheet, new Rectangle(0, 0, Size, Size), new Rectangle((i % PerRow) * Size, (i / PerRow) * Size, Size, Size), GraphicsUnit.Pixel);
             }
 
+            ts.LoadPixels(root);                // anche le chiavi originali dei tile rinominati (alias in T)
             Func<string, int> t = k => ts.T.ContainsKey(k) ? ts.T[k] : -1;
             ts.Start = t("START"); ts.Goblin = t("GOBLIN"); ts.Bat = t("BAT");
             ts.PortT = t("PORTT"); ts.PortB = t("PORTB"); ts.DoorT = t("DOORT"); ts.DoorB = t("DOORB");
             ts.Key = t("KEY"); ts.Coin = t("COIN"); ts.Spring = t("SPRING"); ts.Ladder = t("LADDER"); ts.Chkpt = t("CHKPT");
             ts.Lever = t("LEVER"); ts.Gate = t("GATE");
-            ts.LoadPixels(root);
             return ts;
         }
 

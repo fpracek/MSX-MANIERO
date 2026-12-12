@@ -28,6 +28,14 @@ namespace IlManiero.Creator.UI
         readonly Label _title = new Label { AutoSize = false, Height = 22, Dock = DockStyle.Top, Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold) };
         readonly ToolStripComboBox _cls = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 130, ToolTipText = "Classe di collisione: come il motore tratta il tile" };
         readonly Label _clsInfo = new Label { AutoSize = false, Height = 36, Padding = new Padding(4, 2, 4, 2) };
+        // testi e chiave del tile
+        readonly TextBox _key = new TextBox { ReadOnly = true, Dock = DockStyle.Fill };
+        readonly TextBox _name = new TextBox { MaxLength = TileSet.NameMax, Dock = DockStyle.Fill };
+        readonly ComboBox _cat = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill };
+        readonly TextBox _desc = new TextBox { Dock = DockStyle.Fill };
+        readonly Button _bRename = new Button { Text = "Rinomina chiave...", AutoSize = true };
+        readonly Button _bText = new Button { Text = "Applica testi", AutoSize = true };
+        readonly Label _metaInfo = new Label { AutoSize = false, Dock = DockStyle.Fill, ForeColor = Color.DimGray };
         bool _loading;
         readonly Label _hint = new Label { AutoSize = false, Height = 20, Dock = DockStyle.Bottom };
         readonly Dictionary<PixTool, ToolStripButton> _toolBtn = new Dictionary<PixTool, ToolStripButton>();
@@ -74,7 +82,7 @@ namespace IlManiero.Creator.UI
             Btn(ops, "↓", "Sposta di un pixel in basso", () => Transform((x, y) => new Point(x, (y + 15) & 15)));
             ops.Items.Add(new ToolStripSeparator());
             Btn(ops, "Svuota", "Riempie tutto il tile con il colore secondario", () => { Push(); for (int i = 0; i < _px.Length; i++) _px[i] = (byte)_pal.Secondary; Commit(); });
-            _bOrig = Btn(ops, "Originale", "Ripristina pixel e classe del tile generato da tools/gen_tiles.py", Original);
+            _bOrig = Btn(ops, "Originale", "Ripristina pixel, classe, testi e chiave del tile generato da tools/gen_tiles.py", Original);
             ops.Items.Add(new ToolStripSeparator());
             Btn(ops, "Copia", "Copia i pixel del tile (Ctrl+C); negli appunti c'e' anche l'immagine 16x16 per altri programmi", CopyTile);
             _bPaste = Btn(ops, "Incolla", "Incolla i pixel copiati, o un'immagine dagli appunti (Ctrl+V)", () => PasteTile(false));
@@ -110,11 +118,33 @@ namespace IlManiero.Creator.UI
             clsBar.Items.Add(_cls);
             _clsInfo.Dock = DockStyle.Top;
 
+            // testi e chiave
+            var meta = new TableLayoutPanel { Dock = DockStyle.Top, Height = 140, ColumnCount = 3, RowCount = 5, Padding = new Padding(4, 2, 4, 2) };
+            meta.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            meta.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            meta.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            Func<string, Label> lab = t => new Label { Text = t, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 4, 0) };
+            meta.Controls.Add(lab("Chiave T_"), 0, 0); meta.Controls.Add(_key, 1, 0); meta.Controls.Add(_bRename, 2, 0);
+            meta.Controls.Add(lab("Nome"), 0, 1); meta.Controls.Add(_name, 1, 1);
+            meta.Controls.Add(lab("Categoria"), 0, 2); meta.Controls.Add(_cat, 1, 2);
+            meta.Controls.Add(lab("Descrizione"), 0, 3); meta.Controls.Add(_desc, 1, 3); meta.Controls.Add(_bText, 2, 3);
+            meta.Controls.Add(_metaInfo, 0, 4); meta.SetColumnSpan(_metaInfo, 3);
+            var tip = new ToolTip();
+            tip.SetToolTip(_name, "Nome del tile (anche nell'editor del gioco): ASCII, al massimo " + TileSet.NameMax + " caratteri");
+            tip.SetToolTip(_cat, "Categoria: raggruppa i tile nella tavolozza del Creator");
+            tip.SetToolTip(_bText, "Applica nome, categoria e descrizione (Invio); si salvano con 'Salva tutto'");
+            tip.SetToolTip(_bRename, "Cambia la chiave T_ e il codice che la usa (src, tools)");
+            _bText.Click += (s, e) => ApplyText();
+            _bRename.Click += (s, e) => RenameKey(null);
+            foreach (Control c in new Control[] { _name, _cat, _desc })
+                c.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; ApplyText(); } };
+
             right.Controls.Add(work);
             right.Controls.Add(ops);
             right.Controls.Add(tools);
             right.Controls.Add(_clsInfo);
             right.Controls.Add(clsBar);
+            right.Controls.Add(meta);
             right.Controls.Add(_title);
             right.Controls.Add(_hint);
 
@@ -177,7 +207,9 @@ namespace IlManiero.Creator.UI
                 _list.Items.Add(new ListViewItem(new[] { t.Id.ToString(), t.Key, t.Name, t.Class.ToString(), t.Category, p.Tiles.IsEdited(i) ? "sì" : "", t.Description }, i));
             }
             _list.EndUpdate();
+            FillCategories();
             _id = -1; _px = null;
+            ShowMeta();
             _undo.Clear(); _redo.Clear();
             _canvas.Px = null; _prev.Px = null;
             _canvas.Enabled = p.Tiles.Editable;
@@ -207,8 +239,8 @@ namespace IlManiero.Creator.UI
             _px = (byte[])_p.Tiles.Pix[id].Clone();
             _undo.Clear(); _redo.Clear();
             _canvas.Px = _px; _prev.Px = _px;
-            var t = _p.Tiles.Info[id];
-            _title.Text = string.Format("Tile {0}  {1}{2}", id, t.Name, t.Key.Length > 0 ? "  (T_" + t.Key + ")" : "");
+            ShowTitle();
+            ShowMeta();
             ShowClass();
             _hint.Text = HintText();
             _canvas.Invalidate(); _prev.Invalidate();
@@ -376,8 +408,117 @@ namespace IlManiero.Creator.UI
             return s;
         }
 
+        void ShowTitle()
+        {
+            var t = _p.Tiles.Info[_id];
+            _title.Text = string.Format("Tile {0}  {1}{2}", _id, t.Name, t.Key.Length > 0 ? "  (T_" + t.Key + ")" : "");
+        }
+
+        void FillCategories()
+        {
+            string keep = _cat.Text;
+            _cat.Items.Clear();
+            foreach (var c in Enumerable.Range(0, _p.Tiles.Count).Select(i => _p.Tiles.Info[i].Category).Where(c => c.Length > 0).Distinct().OrderBy(c => c))
+                _cat.Items.Add(c);
+            _cat.Text = keep;
+        }
+
+        /// <summary>Campi chiave / nome / categoria / descrizione del tile scelto.</summary>
+        void ShowMeta()
+        {
+            bool on = _p != null && _id >= 0;
+            foreach (Control c in new Control[] { _name, _cat, _desc, _bText, _bRename }) c.Enabled = on;
+            if (!on) { _key.Text = _name.Text = _cat.Text = _desc.Text = _metaInfo.Text = ""; return; }
+            var t = _p.Tiles.Info[_id];
+            _key.Text = t.Key; _name.Text = t.Name; _cat.Text = t.Category; _desc.Text = t.Description;
+            TileMeta o;
+            if (_p.Tiles.IsMetaEdited(_id) && _p.Tiles.OrigMeta.TryGetValue(_id, out o))
+            {
+                var d = new List<string>();
+                if (o.Key != t.Key) d.Add("chiave T_" + o.Key);
+                if (o.Name != t.Name) d.Add("nome \"" + o.Name + "\"");
+                if (o.Category != t.Category) d.Add("categoria " + o.Category);
+                if (o.Description != t.Description) d.Add("descrizione \"" + o.Description + "\"");
+                _metaInfo.Text = "Originale (gen_tiles.py): " + string.Join(", ", d);
+            }
+            else _metaInfo.Text = "Testi e chiave come li genera tools/gen_tiles.py.";
+        }
+
+        /// <summary>Riga dell'elenco del tile (dopo una modifica).</summary>
+        void UpdateRow(int id)
+        {
+            var t = _p.Tiles.Info[id];
+            var it = _list.Items[id];
+            it.SubItems[1].Text = t.Key; it.SubItems[2].Text = t.Name; it.SubItems[3].Text = t.Class.ToString();
+            it.SubItems[4].Text = t.Category; it.SubItems[5].Text = _p.Tiles.IsEdited(id) ? "sì" : ""; it.SubItems[6].Text = t.Description;
+        }
+
+        void ApplyText()
+        {
+            if (_p == null || _id < 0) return;
+            string err = _p.Tiles.SetText(_id, _name.Text, _cat.Text, _desc.Text);
+            if (err != null) { MessageBox.Show(err, "Testi del tile", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            AfterMeta();
+            _hint.Text = "Testi applicati: si salvano con 'Salva tutto' (Ctrl+S).";
+        }
+
+        void AfterMeta()
+        {
+            UpdateRow(_id);
+            FillCategories();
+            ShowTitle();
+            ShowMeta();
+            UpdateButtons();
+            if (Changed != null) Changed(this, EventArgs.Empty);
+        }
+
+        /// <summary>Rinomina la chiave (finestra con i riferimenti nel codice), salva i tile e, se richiesto, compila la ROM.</summary>
+        void RenameKey(string suggest)
+        {
+            if (_p == null || _id < 0) return;
+            string old = _p.Tiles.Info[_id].Key, nk;
+            bool build;
+            using (var d = new KeyRenameDialog(_p.Tiles, _p.Root, _id, suggest))
+            {
+                if (d.ShowDialog(FindForm()) != DialogResult.OK) return;
+                nk = d.NewKey; build = d.BuildAfter;
+            }
+            string res;
+            System.Collections.Generic.List<string> files;
+            try
+            {
+                files = _p.Tiles.RenameKey(_p.Root, _id, nk);
+                res = _p.Tiles.Save(_p.Root);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Rinomina non riuscita:\n" + ex.Message, "Rinomina la chiave", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AfterMeta();
+                return;
+            }
+            RefreshMarks();
+            AfterMeta();
+            string msg = "T_" + old + " -> T_" + nk + ".\n\n" +
+                         (files.Count > 0 ? "File di codice cambiati (" + files.Count + "):\n  " + string.Join("\n  ", files) : "Nessun file di codice da cambiare.") +
+                         "\n\n" + res;
+            if (build)
+            {
+                bool ok;
+                using (var bd = new BuildDialog(_p.Root, false, null)) { bd.ShowDialog(FindForm()); ok = bd.Ok; }
+                msg += "\n\nCompilazione di verifica: " + (ok ? "riuscita." : "FALLITA: vedi l'uscita di sjasmplus.");
+            }
+            _hint.Text = "Chiave rinominata: T_" + old + " -> T_" + nk;
+            MessageBox.Show(msg, "Rinomina la chiave", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
         void Original()
         {
+            TileMeta om;
+            if (_p.Tiles.IsTextEdited(_id) && _p.Tiles.OrigMeta.TryGetValue(_id, out om))
+            {
+                _p.Tiles.SetText(_id, om.Name, om.Category, om.Description);
+                AfterMeta();
+            }
             if (_p.Tiles.IsClassEdited(_id))
             {
                 _p.Tiles.SetClass(_id, _p.Tiles.OrigClass[_id]);
@@ -391,6 +532,9 @@ namespace IlManiero.Creator.UI
                 Array.Copy(o, _px, _px.Length);
             }
             Commit();
+            if (_p.Tiles.IsKeyEdited(_id) && MessageBox.Show("Anche la chiave e' cambiata (originale T_" + _p.Tiles.OrigKey(_id) + "). Ripristinarla? " +
+                    "Si apre la finestra della rinomina.", "Originale", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                RenameKey(_p.Tiles.OrigKey(_id));
         }
 
         void UpdateButtons()
@@ -423,7 +567,7 @@ namespace IlManiero.Creator.UI
         public void RefreshMarks()
         {
             if (_p == null) return;
-            for (int i = 0; i < _list.Items.Count; i++) _list.Items[i].SubItems[5].Text = _p.Tiles.IsEdited(i) ? "sì" : "";
+            for (int i = 0; i < _list.Items.Count; i++) UpdateRow(i);
             UpdateButtons();
         }
     }

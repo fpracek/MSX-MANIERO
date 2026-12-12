@@ -42,6 +42,7 @@ Creator.exe --build <cartella>      compila la ROM come Gioco > Compila (uscita 
 | Numero di livelli della campagna | `src/campaign.asm` (`cp_n equ N`) | solo se il numero cambia |
 | Segmento 6 delle ROM compilate | `dist/manor.rom` (ed `src/*.rom` se ci sono) | solo se il numero di livelli è quello già compilato |
 | Tile: pixel (Tile Studio) | `assets/tiles.bin`, `assets/tiles.png`, `assets/tiles_seg*.bin`, `assets/tile_edits.json` | scritti al salvataggio; i segmenti 5/7/8 delle ROM compilate si aggiornano senza ricompilare |
+| Tile: chiave, nome, categoria, descrizione (Tile Studio) | righe `T_` di `assets/tileset.inc`, `assets/catalog.json`, `assets/tilenames.inc`, `assets/tile_edits.json`; con la rinomina della chiave anche il codice che la usa (`src`, `tools/*.py`) | i nomi si aggiornano nelle ROM compilate senza ricompilare; la chiave non cambia il binario |
 | Tile: classi di collisione (Tile Studio) | tabella `tile_class` di `assets/tileset.inc`, campo `classe` di `assets/catalog.json` | scritte al salvataggio; la tabella `tile_class` delle ROM compilate si aggiorna senza ricompilare |
 | Tile: nomi e palette (sola lettura) | `assets/tileset.inc` (T_*), `assets/catalog.json` (nomi), `assets/palette.bin` | generati da `tools/gen_tiles.py` |
 | Font (scheda Font) | `src/textfont.inc`, `src/arcfont.inc`, `src/hudfont.inc`, `assets/font_edits.json` | scritti al salvataggio; i byte del font dentro le ROM compilate si aggiornano senza ricompilare |
@@ -68,7 +69,20 @@ dipendono anche dal tile preciso: un *colpibile* reagisce ai colpi solo se e' BR
 solo se e' portale (partenza), porta (uscita), molla, checkpoint o nemico (gli altri si attraversano). I tile con un ruolo nel motore
 sono segnalati in rosso. Al salvataggio cambiano la tabella `tile_class` di `tileset.inc`, il campo `classe` di
 `catalog.json` e la stessa tabella dentro le ROM compilate (cercata con i valori di prima: deve comparire una sola volta);
-`tile_edits.json` registra `class` e `orig_class`, che `gen_tiles.py` riapplica. **Originale** ripristina pixel e classe.
+`tile_edits.json` registra `class` e `orig_class`, che `gen_tiles.py` riapplica. **Originale** ripristina pixel, classe, testi e chiave.
+
+**Testi e chiave.** Sopra la classe ci sono la chiave `T_`, il nome, la categoria e la descrizione del tile.
+- *Nome, categoria, descrizione*: **Applica testi** (o Invio), poi **Salva tutto**. Il nome lo mostra anche l'editor del gioco
+  (`assets/tilenames.inc`, 24 byte per nome): solo ASCII senza virgolette, al massimo 23 caratteri. Al salvataggio cambiano
+  `catalog.json`, `tilenames.inc` e la tabella dei nomi dentro le ROM compilate (cercata con i nomi di prima, come `tile_class`).
+- *Chiave `T_`*: **Rinomina chiave...** mostra le righe di codice che la usano (`T_xxx` in `src/**/*.asm`, `*.inc`, test Tcl,
+  `tools/*.py`, `docs/*.py`; `T["xxx"]` negli script Python) e le cambia tutte insieme. Controlla che la nuova chiave non sia
+  di un altro tile e che `T_nuova` non compaia gia' nel codice. Salva subito i tile (`tileset.inc`, `catalog.json`,
+  `tile_edits.json`) e, se richiesto, compila la ROM per verifica (il binario non cambia: cambia solo il nome del simbolo).
+  `gen_tiles.py` non si tocca: li' i tile hanno la chiave originale. Il codice del Creator continua a usare la chiave
+  originale, che resta valida come alias (per questo un altro tile non puo' prenderla).
+- In `tile_edits.json` i campi cambiati stanno in `meta` (valori nuovi) e `orig_meta` (quelli di `gen_tiles.py`);
+  `gen_tiles.py` li riapplica, e se la chiave originale non corrisponde piu' al tile avvisa e li ignora.
 
 Gli sprite si modificano nella scheda **Sprite** (sotto).
 

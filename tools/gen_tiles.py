@@ -11,6 +11,7 @@ Uscite (cartella assets/):
 import json
 import os
 import random
+import re
 
 from PIL import Image, ImageDraw
 
@@ -1083,10 +1084,15 @@ def add_extra(tiles):
     tiles.append(t2)
 
 
+META_IDX = {"key": 0, "name": 1, "category": 2, "description": 5}      # campi di "meta" -> posizione nella tupla di CATALOG
+
+
 def apply_edits(tiles):
     """Riapplica i tile modificati con il Creator (Tile Studio, tools/Creator). assets/tile_edits.json contiene, per ogni tile
-    modificato, "pixels" (16 righe di 16 cifre esadecimali: indici della palette, 0 = cielo) e/o "class" (classe di collisione
-    0..9, vedi CLASS_NAMES). Senza il file non cambia nulla."""
+    modificato, "pixels" (16 righe di 16 cifre esadecimali: indici della palette, 0 = cielo), "class" (classe di collisione
+    0..9, vedi CLASS_NAMES) e/o "meta" (chiave T_, nome, categoria, descrizione nuovi; "orig_meta" = i valori di qui).
+    Senza il file non cambia nulla. Le chiavi rinominate valgono per tileset.inc e catalog.json: dentro questo script i tile
+    si chiamano sempre con la chiave originale."""
     path = os.path.join(OUT, "tile_edits.json")
     if not os.path.exists(path):
         return
@@ -1108,7 +1114,26 @@ def apply_edits(tiles):
             c = int(e["class"])
             assert 0 <= c < len(CLASS_NAMES), "tile_edits.json: classe %d del tile %d non valida" % (c, i)
             CATALOG[i] = CATALOG[i][:3] + (c,) + CATALOG[i][4:]
+        if "meta" in e:
+            ok = e.get("orig_meta", {}).get("key", CATALOG[i][0]) == CATALOG[i][0]
+            if not ok:
+                print("tile_edits.json: tile %d: la chiave originale %s non e' piu' %s, testi e chiave ignorati"
+                      % (i, e["orig_meta"]["key"], CATALOG[i][0]))
+            for f, v in e["meta"].items() if ok else ():
+                if f not in META_IDX:
+                    continue
+                if f == "key":
+                    assert re.match(r"^[A-Z][A-Z0-9_]{0,15}$", v) and v != "COUNT", "tile_edits.json: chiave %r del tile %d non valida" % (v, i)
+                if f == "name":
+                    assert 0 < len(v) < 24 and all(32 <= ord(ch) < 127 and ch != '"' for ch in v), \
+                        "tile_edits.json: nome %r del tile %d non valido (ASCII, 1..23 caratteri, senza virgolette)" % (v, i)
+                c = list(CATALOG[i])
+                c[META_IDX[f]] = v
+                CATALOG[i] = tuple(c)
         n += 1
+    keys = [c[0] for c in CATALOG]
+    dup = sorted({k for k in keys if keys.count(k) > 1})
+    assert not dup, "tile_edits.json: chiavi ripetute %s" % dup
     print("%d tile modificati riapplicati da tile_edits.json" % n)
 
 
@@ -1117,6 +1142,7 @@ def main():
     tiles = [c[4]() for c in CATALOG]
     add_maniero(tiles)
     add_extra(tiles)
+    orig_keys = [c[0] for c in CATALOG]          # chiavi prima delle rinomine del Creator (la scena di prova le usa)
     apply_edits(tiles)
     n = len(CATALOG)
     assert n == len(tiles) and n <= 144
@@ -1195,7 +1221,7 @@ def main():
     # --- scena di prova 20x8 che usa i blocchi, per giudicare l'insieme ---
     W, H = 20, 9
     sc = [[0] * W for _ in range(H)]
-    T = {c[0]: i for i, c in enumerate(CATALOG)}
+    T = {k: i for i, k in enumerate(orig_keys)}
     for x in range(W):
         sc[7][x] = T["GRASS"]
         sc[8][x] = T["DIRT"]
