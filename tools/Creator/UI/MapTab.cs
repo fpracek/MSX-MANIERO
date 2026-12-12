@@ -29,6 +29,8 @@ namespace IlManiero.Creator.UI
         Project _p;
         readonly ToolStripComboBox _levels = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 340 };
         readonly MapView _view = new MapView();
+        /// <summary>Numeri dei tile sulla mappa (Ctrl sinistro tenuto premuto).</summary>
+        public bool ShowIds { set { _view.ShowIds = value; } }
         readonly MapScrollPanel _scroll = new MapScrollPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.FromArgb(40, 40, 40) };
         readonly TilePalette _palette = new TilePalette();
         readonly PropertyGrid _grid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false, HelpVisible = true, PropertySort = PropertySort.Categorized };
@@ -39,7 +41,8 @@ namespace IlManiero.Creator.UI
         readonly ComboBox _newSprite = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
         readonly ComboBox _newAi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
         readonly NumericUpDown _newRange = new NumericUpDown { Minimum = 0, Maximum = 15, Value = 0, Width = 45, Margin = new Padding(0, 4, 3, 0) };
-        ToolStripButton _undoB, _redoB, _route;
+        ToolStripButton _undoB, _redoB, _route, _copyB, _cutB, _pasteB;
+        ToolStripSeparator _clipSep;
         CheckDialog _check;
 
         public event EventHandler Changed;
@@ -67,7 +70,7 @@ namespace IlManiero.Creator.UI
             ts.Items.Add(Btn("PNG...", ExportPng));
             var ts2 = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
             ts2.Items.Add(new ToolStripLabel("Strumento:"));
-            foreach (var t in new[] { MapTool.Pencil, MapTool.Rect, MapTool.Fill, MapTool.Picker, MapTool.Eraser, MapTool.Enemies, MapTool.Start })
+            foreach (var t in new[] { MapTool.Pencil, MapTool.Rect, MapTool.Fill, MapTool.Picker, MapTool.Eraser, MapTool.Select, MapTool.Enemies, MapTool.Start, MapTool.Bonus })
             {
                 var tool = t;
                 var b = new ToolStripButton(ToolName(t)) { CheckOnClick = false };
@@ -75,6 +78,16 @@ namespace IlManiero.Creator.UI
                 _toolButtons[t] = b;
                 ts2.Items.Add(b);
             }
+            // con lo strumento Selezione compaiono Copia, Taglia e Incolla
+            _clipSep = new ToolStripSeparator { Visible = false };
+            _copyB = Btn("Copia", () => { _view.CopySelection(); UpdateClipButtons(); });
+            _cutB = Btn("Taglia", () => _view.CutSelection());
+            _pasteB = Btn("Incolla", Paste);
+            _copyB.ToolTipText = "Copia le celle selezionate, con i loro nemici (Ctrl+C)";
+            _cutB.ToolTipText = "Copia le celle selezionate e le svuota (Ctrl+X)";
+            _pasteB.ToolTipText = "Il blocco copiato segue il mouse: clic = lo posa, destro o Esc = annulla (Ctrl+V)";
+            ts2.Items.Add(_clipSep);
+            foreach (var b in new[] { _copyB, _cutB, _pasteB }) { b.Visible = false; ts2.Items.Add(b); }
             ts2.Items.Add(new ToolStripSeparator());
             ts2.Items.Add(Btn("Zoom -", () => _view.Zoom--));
             ts2.Items.Add(Btn("Zoom +", () => _view.Zoom++));
@@ -84,6 +97,15 @@ namespace IlManiero.Creator.UI
             ts2.Items.Add(Toggle("Classi", false, v => _view.ShowClasses = v));
             ts2.Items.Add(Toggle("Sprite", true, v => _view.ShowSprites = v));
             ts2.Items.Add(Toggle("Schermate", true, v => _view.ShowScreens = v));
+            var plat = Toggle("Piattaforme", true, v => { _view.ShowPlatforms = v; _view.Invalidate(); });
+            plat.ToolTipText = "Percorso delle piattaforme mobili, calcolato come nel gioco: fino al primo tile non vuoto (H: max 12 caselle, V: max 6 righe)";
+            ts2.Items.Add(plat);
+            var bonus = Toggle("Bonus", true, v => { _view.ShowBonus = v; _view.Invalidate(); });
+            _showBonus = bonus;
+            bonus.ToolTipText = "Dove compare la moneta bonus (+100) quando si raccolgono tutte le monete: nella cella della prima moneta (COIN) che il motore trova.\r\n" +
+                                "Livelli alti: la piu' in alto (a parita' di riga, la piu' a sinistra). Livelli normali: prima si guardano le colonne 0-62, poi le 63-126.\r\n" +
+                                "Per sceglierla a mano: strumento Posiziona bonus (clic = posiziona, destro = torna automatica).";
+            ts2.Items.Add(bonus);
             _route = Toggle("Percorso", false, v => { _view.ShowRoute = v; if (v) UpdateRoute(); });
             ts2.Items.Add(_route);
 
@@ -131,10 +153,13 @@ namespace IlManiero.Creator.UI
             _view.Edited += (s, e) => AfterEdit();
             _view.SelectionChanged += (s, e) => ShowProps();
             _view.CellPicked += (s, c) => Test(c.X, c.Y);
+            _view.ClipStateChanged += (s, e) => UpdateClipButtons();
+            _view.PasteRequested += (s, e) => Paste();
             SetTool(MapTool.Pencil);
         }
 
         readonly FlowLayoutPanel _blocks;
+        ToolStripButton _showBonus;
 
         static string ToolName(MapTool t)
         {
@@ -145,7 +170,9 @@ namespace IlManiero.Creator.UI
                 case MapTool.Fill: return "Riempi";
                 case MapTool.Picker: return "Contagocce";
                 case MapTool.Eraser: return "Gomma";
+                case MapTool.Select: return "Selezione";
                 case MapTool.Enemies: return "Nemici";
+                case MapTool.Bonus: return "Posiziona bonus";
                 default: return "Partenza";
             }
         }
@@ -194,8 +221,8 @@ namespace IlManiero.Creator.UI
             Func<string, int> t = k => T.ContainsKey(k) ? T[k] : 0;
             var list = new List<KeyValuePair<string, int[,]>>
             {
-                new KeyValuePair<string, int[,]>("Portale (uscita)", new[,] { { t("PORTT") }, { t("PORTB") } }),
-                new KeyValuePair<string, int[,]>("Portone", new[,] { { t("DOORT") }, { t("DOORB") } }),
+                new KeyValuePair<string, int[,]>("Portale (partenza)", new[,] { { t("PORTT") }, { t("PORTB") } }),
+                new KeyValuePair<string, int[,]>("Porta (uscita)", new[,] { { t("DOORT") }, { t("DOORB") } }),
                 new KeyValuePair<string, int[,]>("Trave", new[,] { { t("M54"), t("M55"), t("M56") } }),
                 new KeyValuePair<string, int[,]>("Lava", new[,] { { t("LAVAT") }, { t("LAVA") } }),
                 new KeyValuePair<string, int[,]>("Acqua", new[,] { { t("WATERT") }, { t("WATER") } }),
@@ -243,6 +270,29 @@ namespace IlManiero.Creator.UI
             _view.Tool = t;
             foreach (var kv in _toolButtons) kv.Value.Checked = kv.Key == t;
             if (t != MapTool.Enemies && _view.Selected != null) { _view.Selected = null; ShowProps(); _view.Invalidate(); }
+            if (t != MapTool.Select) _view.ClearSelection();
+            bool sel = t == MapTool.Select;
+            _clipSep.Visible = _copyB.Visible = _cutB.Visible = _pasteB.Visible = sel;
+            if (t == MapTool.Bonus && !_showBonus.Checked) _showBonus.Checked = true;   // lo strumento senza il segno non si vedrebbe
+            if (t == MapTool.Bonus) _status.Text = "Moneta bonus: clic = compare in questa cella quando si raccolgono tutte le monete; destro = automatica (la prima moneta)";
+            if (sel) _status.Text = "Selezione: trascina sulla mappa per scegliere un blocco, poi Copia / Taglia / Incolla (Ctrl+C / X / V, Canc = svuota)";
+            UpdateClipButtons();
+        }
+
+        void Paste()
+        {
+            if (MapView.Clip == null || _view.Level == null) return;
+            if (_view.Tool != MapTool.Select) SetTool(MapTool.Select);
+            _view.BeginPaste();
+            _status.Text = "Incolla: blocco di " + MapView.Clip.W + " x " + MapView.Clip.H + " - clic = posa (angolo in alto a sinistra), destro o Esc = annulla";
+        }
+
+        void UpdateClipButtons()
+        {
+            if (_copyB == null) return;
+            _copyB.Enabled = _cutB.Enabled = _view.HasSelection && !_view.Pasting;
+            _pasteB.Enabled = MapView.Clip != null && _view.Level != null;
+            _pasteB.Checked = _view.Pasting;
         }
 
         void ShowBrush()
@@ -260,7 +310,7 @@ namespace IlManiero.Creator.UI
             var i = _p.Tiles.Info[t < TileSet.MaxIds ? t : 0];
             var e = l.EnemyAt(c.X, c.Y);
             _status.Text = string.Format("colonna {0}, riga {1}   (px {2}, {3})   tile {4} {5} - {6}{7}", c.X, c.Y, c.X * 16, c.Y * 16, t, i.Name, i.Class,
-                e != null ? "   nemico: " + (Comportamento)Math.Min(3, e.Ai) + ", vita " + e.Hp : "");
+                e != null ? "   nemico: " + (Comportamento)Math.Min(7, e.Ai) + ", vita " + e.Hp : "");
         }
 
         void ShowProps()
@@ -273,7 +323,7 @@ namespace IlManiero.Creator.UI
                 // i nemici nuovi copiano l'ultimo selezionato
                 _view.NewEnemy = e.Clone();
                 _newSprite.SelectedIndex = Math.Min(3, e.Sprite);
-                _newAi.SelectedIndex = Math.Min(3, e.Ai);
+                _newAi.SelectedIndex = Math.Min(7, e.Ai);
                 _newRange.Value = Math.Max(0, Math.Min(15, e.Range));
                 _newType.SelectedIndex = l[e.Col, e.Row] == _p.Tiles.Bat ? 1 : 0;
                 _grid.SelectedObject = new EnemyProps(e, () => l[e.Col, e.Row] == _p.Tiles.Bat, bat => _view.SelectedTypeChanged(bat),
@@ -281,7 +331,7 @@ namespace IlManiero.Creator.UI
             }
             else
                 _grid.SelectedObject = new LevelProps(l, () => _view.PushUndo(), () => { _view.Invalidate(); AfterEdit(); },
-                                                      (c, r) => { _view.SetCell(c, r, _p.Tiles.Start); });
+                                                      (c, r) => { _view.SetStart(c, r); });
         }
 
         void AfterEdit()

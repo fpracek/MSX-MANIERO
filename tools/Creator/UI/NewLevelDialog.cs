@@ -12,7 +12,7 @@ namespace IlManiero.Creator.UI
         readonly TextBox _name = new TextBox { Width = 200 }, _title = new TextBox { Width = 200, MaxLength = 16 };
         readonly RadioButton _normal = new RadioButton { Text = "Normale 128 x 12 (editor del gioco, server)", AutoSize = true, Checked = true };
         readonly RadioButton _tall = new RadioButton { Text = "Alto 64 x 32 (campagna: scorrimento verticale, solo MSX2+)", AutoSize = true };
-        readonly NumericUpDown _width = new NumericUpDown { Minimum = 16, Maximum = 128, Value = 32, Width = 70 };
+        readonly NumericUpDown _width = new NumericUpDown { Minimum = 16, Maximum = 127, Value = 32, Width = 70 };
         readonly CheckBox _frame = new CheckBox { Text = "Con cornice (pavimento, muri, partenza e portale)", AutoSize = true, Checked = true };
         readonly Project _p;
 
@@ -41,7 +41,7 @@ namespace IlManiero.Creator.UI
             row("Formato", kind);
             row("Colonne usate", _width);
             row("", _frame);
-            _tall.CheckedChanged += (s, e) => { _width.Maximum = _tall.Checked ? Level.TallW : Level.NormalW; if (_tall.Checked && _width.Value > 32) _width.Value = 32; };
+            _tall.CheckedChanged += (s, e) => { _width.Maximum = _tall.Checked ? Level.TallW : Level.NormalW - 1; if (_tall.Checked && _width.Value > 32) _width.Value = 32; };
 
             var ok = new Button { Text = "Crea", DialogResult = DialogResult.None, AutoSize = true };
             var cancel = new Button { Text = "Annulla", DialogResult = DialogResult.Cancel, AutoSize = true };
@@ -64,7 +64,7 @@ namespace IlManiero.Creator.UI
             DialogResult = DialogResult.OK;
         }
 
-        /// <summary>Livello nuovo; con cornice: muri ai lati, pavimento in fondo (e soffitto nei livelli alti), START e portale.</summary>
+        /// <summary>Livello nuovo; con cornice: muri ai lati, pavimento in fondo (e soffitto nei livelli alti), portale (partenza) e porta (uscita).</summary>
         public static Level Make(TileSet ts, bool tall, int width, bool frame, string title)
         {
             var l = new Level { W = tall ? Level.TallW : Level.NormalW, H = tall ? Level.TallH : Level.NormalH, Title = Level.SanitizeTitle(title) };
@@ -75,11 +75,12 @@ namespace IlManiero.Creator.UI
             {
                 for (int c = 0; c < width; c++) { l[c, floor] = brick; l[c, floor + 1] = brick; if (tall) l[c, 0] = brick; }
                 for (int r = 0; r < l.H; r++) { l[0, r] = brick; l[width - 1, r] = brick; }
-                l[width - 3, floor - 2] = ts.PortT;
-                l[width - 3, floor - 1] = ts.PortB;
+                l[width - 3, floor - 2] = ts.DoorT;
+                l[width - 3, floor - 1] = ts.DoorB;
             }
             l.StartX = 2; l.StartY = floor - 1;
-            l[l.StartX, l.StartY] = ts.Start;
+            l[l.StartX, l.StartY - 1] = ts.PortT;
+            l[l.StartX, l.StartY] = ts.PortB;
             l.Dirty = true;
             return l;
         }

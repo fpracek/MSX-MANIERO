@@ -18,6 +18,8 @@ lb_act  equ 0xE386              ; 0 = risultato dopo la vittoria, 1 = solo class
 lb_stub equ 0xE388              ; 22 byte: carica il modulo (segmento 15) in REC
 lb_tk   equ 0xE3A0              ; 4 byte: ticket del server per questa partita (0 = nessuno: tempo non certificabile)
 lb_sid  equ 0xE3A4              ; 2 byte: id del livello del server in gioco (0 = campagna)
+bn_t    equ 0xE3A8              ; fotogrammi residui dell'avviso nella fascia bassa (0 = nessun avviso)
+dr_lat  equ 0xE3A9              ; 1 = l'avviso "porta chiusa" e' gia' stato dato per questa pressione del tasto azione
 
 ; ------------------------------------------------------------------------- geometria delle viste
 view_geo_i:
@@ -26,6 +28,12 @@ view_geo_i:
         xor a
         ld (r_it),a
         ld (r_dt),a
+        ld (bn_t),a
+        ld (dr_lat),a
+        ld (BUL),a              ; nessun proiettile in volo
+        ld (BUL+5),a
+        ld (bl_prev),a
+        ld (bl_prev+1),a
         ld a,(p_foreign)        ; livello della campagna o del server: ticket per certificare il tempo
         or a
         jr z,vg_nt
@@ -51,6 +59,8 @@ vg_t:   xor a                   ; anello verticale: le 192 righe della pagina so
         ld (p_vmax),a
         ld a,MAPH-1
         ld (p_vr1),a
+        ld hl,bm_init           ; moneta bonus: monete da raccogliere e posizione (bullets.asm)
+        call b14c
         ld a,(h_init)
         cp 0xA5
         jr z,vg_i
@@ -63,10 +73,15 @@ vg_t:   xor a                   ; anello verticale: le 192 righe della pagina so
         ld (h_sc2),a
         ld (h_sc2+1),a
         ld (h_sc2+2),a
+        ld (rl_mask),a
         ld (h_hi),a
         ld (h_hi+2),a
         ld a,5
         ld (h_hi+1),a           ; HI iniziale 000500
+        ld a,AMMO0
+        ld (bl_ammo),a
+        xor a
+        ld (bl_coin),a
 vg_i:   ld a,3
         ld (h_life),a
         ld a,3
@@ -98,7 +113,11 @@ hud_ic: ld a,(p_tall)
         inc a
         ld (h_life),a
         jr hd_b
-hit_c:   ld de,0x0010
+hit_c:   push bc                ; ogni 5 monete una munizione
+        ld hl,bg_x
+        call b14c
+        pop bc
+        ld de,0x0010
 hud_add:
         ld hl,h_sc1
         ld a,(p_two)
@@ -144,21 +163,126 @@ ha_p:   push hl
         dec hl
         ld a,(hl)
         ld (h_hi),a
-ha_d:   ld a,(h_dirty)
-        or 1
-        ld (h_dirty),a
+ha_d:   ld hl,h_dirty
+        set 0,(hl)
         ret
-hd_b:   ld a,(h_dirty)
-        or 2
-        ld (h_dirty),a
+hd_b:   ld hl,h_dirty
+        set 1,(hl)
         ret
+
+; porta d'uscita (da t_win in pagina 1): nei livelli alti si esce solo con il tasto azione (bit 2 di v_k8) e, se il livello ha
+; una chiave, a chiave raccolta; altrimenti compare "THE DOOR IS LOCKED!" per 100 fotogrammi, una volta per pressione.
+; Nei livelli piatti (senza HUD) l'uscita resta al contatto.
+door_try_i:
+        ld a,(p_tall)
+        or a
+        jr z,dt_go
+        ld a,(v_k8)
+        and 4
+        ret z
+        ld a,(p_needk)
+        or a
+        jr z,dt_go
+        ld a,(p_keys)
+        or a
+        jr nz,dt_go
+        ld a,(dr_lat)
+        or a
+        ret nz
+        inc a
+        ld (dr_lat),a
+        ld hl,s_lock
+        ld (bn_s),hl
+        ld a,100
+        ld (bn_t),a
+        ld hl,h_dirty
+        set 5,(hl)
+        ret
+dt_go:  call hud_win_i
+        ld a,1
+        ld (p_win),a
+        ld (p_exit),a
+        call snd_music_off
+        ld a,SFX_WIN
+        jp sfx_a
+
+; ogni fotogramma (da read_inputs, che ha gia' letto tutti i tasti: KMAP / KMAP2, keys.asm): avviso della porta e v_k8
+act_read_i:
+        ld a,(p_two)
+        or a
+        ld a,(p_in1)
+        jr z,ar_c
+        ld hl,p_in2
+        or (hl)
+ar_c:   and 4
+        jr nz,ar_v
+        ld (dr_lat),a           ; nessuno preme il tasto azione: la prossima pressione puo' dare di nuovo l'avviso
+ar_v:   ld a,(p_in1)
+        ld (v_k8),a
+        ret
+
+; ---- proiettili (bullets.asm, in coda al segmento 14: finestra 8000). Il codice di quel segmento non puo' chiamare routine che
+; cambiano BANKW (suoni, hud_str): tornano qui come bl_snd (numero di effetto + 1) e si suonano dopo.
+bul_fire_i:
+        ld hl,bf_x
+        jr b14c
+lever_i:
+        ld hl,lv_x
+        jr b14c
+plat_i:
+        ld hl,plat_x
+        jr b14c
+bul_tick_i:
+        ld hl,bt_w
+        call b14c
+        ld a,(bl_die)           ; esca: vita in meno (hud_die_i sta in questo segmento)
+        or a
+        ret z
+        xor a
+        ld (bl_die),a
+        jp hud_die_i
+mq_t3:  ld hl,mq_tick           ; riga di scorrimento del menu (marquee.asm, segmento 14)
+        jr b14c
+b14c:   ld a,14
+        ld (BANKW),a
+        call sw_jphl
+        ld a,SCCMAP
+        ld (BANKW),a
+        ld a,(bl_snd)
+        or a
+        ret z
+        dec a
+        ld hl,bl_snd
+        ld (hl),0
+        jp sfx_a
+
+; segmento 15 in 8000 per il colpo del boss e le torce (bshot.asm a 0x9000; HL = routine): come b14c, ma senza il giro dei suoni; BANKW torna a 14
+b15c:   ld a,15
+        ld (BANKW),a
+        call sw_jphl            ; HL = punto d'ingresso nel segmento 15 (bshot.asm)
+        ld a,14
+        ld (BANKW),a
+        ret
+
+; come b15c ma chiamata dal segmento 3 (tall.asm, enemy.asm): BANKW torna a SCCMAP
+b15s:   ld a,15
+        ld (BANKW),a
+        call sw_jphl
+        ld a,SCCMAP
+        ld (BANKW),a
+        ret
+
+tpk_kill_i:                             ; da enemy.asm (pagina 1) via tpk_kill_p / seg3_tr: nemico in (tpk_ep)
+        ld de,(tpk_ep)
+        ld hl,tpk_kill
+        jp b15s
 
 hud_kill_i:
         ld a,(p_tall)
         or a
         ret z
         ld de,0x0050
-        jr hud_add
+        jp hud_add
 
 hud_win_i:
         ld a,(p_tall)
@@ -168,7 +292,7 @@ hud_win_i:
         or a
         ret nz
         ld de,0x1000
-        jr hud_add
+        jp hud_add
 
 hud_die_i:
         ld hl,r_dt
@@ -187,7 +311,9 @@ hdi_c:  ld a,(p_tall)
         ld a,(h_life)
         or a
         ret nz
-hdi_o:  ld a,1                  ; game over: si torna al menu e i punteggi ripartono da zero
+hdi_o:  ld a,AMMO0              ; game over: si torna al menu e punteggi e munizioni ripartono da zero
+        ld (bl_ammo),a
+        ld a,1
         ld (p_exit),a
         xor a
         ld (h_sc1),a
@@ -196,6 +322,7 @@ hdi_o:  ld a,1                  ; game over: si torna al menu e i punteggi ripar
         ld (h_sc2),a
         ld (h_sc2+1),a
         ld (h_sc2+2),a
+        ld (rl_mask),a          ; anche i reliquiari e le pagine trovati
         ret
 
 ; ------------------------------------------------------------------------- disegno delle fasce (pagina 0, righe 196-211)
@@ -297,7 +424,14 @@ hud_draw_i:
         ld d,3
         call hud_str
         call hd_n3
-        ; ---- fascia bassa: LIFE cuori AMMO caselle KEY chiave nn
+        call hd_bot             ; fascia bassa: LIFE cuori AMMO caselle KEY chiave nn
+        call hd_filetti
+        xor a
+        ld (h_dirty),a
+        ret
+
+; fascia bassa completa (anche per ripristinarla dopo un avviso)
+hd_bot:
         ld hl,s_life
         ld bc,0x0101
         ld d,1
@@ -307,10 +441,7 @@ hud_draw_i:
         ld bc,0x0C01
         ld d,1
         call hud_str
-        ld hl,s_box
-        ld bc,0x1101
-        ld d,0
-        call hud_str
+        call hd_ammo
         ld hl,s_key
         ld bc,0x1701
         ld d,1
@@ -319,11 +450,9 @@ hud_draw_i:
         ld bc,0x1B01
         ld d,0
         call hud_str
-        call hd_keys
-        call hd_filetti
-        xor a
-        ld (h_dirty),a
-        ret
+        ld a,0xFF
+        ld (h_lr),a             ; ombra invalidata: le cifre della chiave si ridisegnano
+        jp hd_keys
 
 ; ---- pezzi della fascia (usati dal disegno completo e dall'aggiornamento parziale)
 hd_n1:
@@ -386,29 +515,37 @@ hnd_n:  inc hl
         jr nz,hnd_l
         ret
 hd_life:                        ; cuori nelle 5 caselle (vuote = spazi)
-        ld a,(h_dirty)
-        or 16
-        ld (h_dirty),a
-        ld hl,h_buf
         ld a,(h_life)
-        ld b,a
-        ld c,5
-hl_l:   ld a,b
-        or a
-        ld a,'`'
-        jr nz,hl_p
-        ld a,' '
-hl_p:   ld (hl),a
-        inc hl
-        ld a,b
-        or a
-        jr z,hl_k
-        dec b
-hl_k:   dec c
-        jr nz,hl_l
-        ld (hl),0
-        ld hl,h_buf
+        ld de,'`'*256+' '
         ld bc,0x0601
+        jr hd_cells
+hd_ammo:                        ; munizioni: caselle piene / vuote
+        ld a,(bl_ammo)
+        ld de,'c'*256+'b'
+        ld bc,0x1101
+; A = quante caselle piene (su 5), D = glifo pieno, E = vuoto, B/C = colonna/fascia
+hd_cells:
+        push bc
+        ld c,a
+        ld hl,h_dirty
+        set 4,(hl)
+        ld hl,h_buf
+        ld b,5
+hc_l:   ld a,c
+        or a
+        ld a,d
+        jr nz,hc_f
+        ld a,e
+hc_f:   ld (hl),a
+        inc hl
+        ld a,c
+        or a
+        jr z,hc_k
+        dec c
+hc_k:   djnz hc_l
+        ld (hl),0
+        pop bc
+        ld hl,h_buf
         ld d,0
         jp hud_str
 hd_keys:
@@ -438,9 +575,8 @@ hk_d:   ld a,(h_buf)
         ld (h_lr),a
         ld a,(h_buf+1)
         ld (h_lr+1),a
-        ld a,(h_dirty)
-        or 16                   ; fascia bassa cambiata
-        ld (h_dirty),a
+        ld hl,h_dirty
+        set 4,(hl)              ; fascia bassa cambiata
         xor a
         ld (h_buf+2),a
         ld hl,h_buf
@@ -463,6 +599,28 @@ hud_upd_i:
         out (0x99),a
         call vei
         ld a,(h_dirty)
+        bit 5,a                 ; avviso: la fascia bassa diventa il messaggio
+        jr z,hu_nb
+        ld hl,(bn_s)
+        ld bc,0x0001
+        ld d,1
+        call hud_str
+        ld hl,h_dirty
+        res 5,(hl)
+        set 4,(hl)
+hu_nb:  ld a,(h_dirty)
+        bit 6,a                 ; fine dell'avviso: si ripristina la fascia bassa
+        jr z,hu_nr
+        and 0xBF
+        ld (h_dirty),a
+        ld a,8                  ; fascia bassa pulita (sfondo nero) e ridisegnata
+        ld (h_nrow),a
+        ld c,0x11
+        ld a,196
+        call hud_fill
+        call vdp_wait
+        call hd_bot
+hu_nr:  ld a,(h_dirty)
         bit 0,a
         jr z,hu_l
         call hd_n1
@@ -477,17 +635,29 @@ hud_upd_i:
         ld a,(h_more)
         or a
         jr nz,hu_l
-        call hd_keys
-hu_l:   ld a,(h_dirty)
+        call hd_keys_g
+hu_l:   ld a,(bn_t)             ; con l'avviso a schermo la fascia bassa non si tocca
+        or a
+        jr nz,hu_f
+        ld a,(h_dirty)
         bit 1,a
         call nz,hd_life
-        call hd_filetti
+        ld a,(h_dirty)
+        bit 2,a
+        call nz,hd_ammo
+hu_f:   call hd_filetti
         ld a,(h_more)
         or a
         ret z
         ld a,1                  ; restano cifre: il prossimo fotogramma continua
         ld (h_dirty),a
         ret
+
+hd_keys_g:                      ; con l'avviso a schermo la fascia bassa non si tocca (si ridisegna alla fine)
+        ld a,(bn_t)
+        or a
+        ret nz
+        jp hd_keys
 
 hd_filetti:                     ; filetti blu solo sulle fasce ridisegnate (bit 3 = alta, bit 4 = bassa); la bassa va copiata nelle viste
         call vdp_wait
@@ -645,7 +815,6 @@ s_hi:   db "HI",0
 s_life: db "LIFE",0
 s_ammo: db "AMMO",0
 s_key:  db "KEY",0
-s_box:  db "bbbbb",0
 s_keyi: db "a",0
 
 
@@ -696,6 +865,10 @@ hs_pg:  ld (h_pg),a
 
 ; ogni fotogramma (da sw_update_i): ridisegna se serve e sincronizza le viste
 hud_frame_i:
+        IFDEF DBGIN
+        ld hl,dbg_in
+        call b14c
+        ENDIF
         ld a,(p_win)            ; il tempo corre fino alla vittoria
         or a
         jr nz,hf_n
@@ -708,7 +881,15 @@ hud_frame_i:
 hf_n:   ld a,(p_tall)
         or a
         ret z
-        ld a,(h_dirty)
+        ld a,(bn_t)
+        or a
+        jr z,hf_d
+        dec a
+        ld (bn_t),a
+        jr nz,hf_d
+        ld hl,h_dirty           ; scaduto: ripristino della fascia bassa
+        set 6,(hl)
+hf_d:   ld a,(h_dirty)
         or a
         ret z
         jp hud_upd_i
@@ -730,6 +911,8 @@ lb_i:   rlca                    ; bit 7 = solo classifica (altrimenti: risultato
         ld a,(p_win)
         or a
         ret z
+        ld hl,sum_main          ; riepilogo di fine livello (summary.asm)
+        call b14c
         xor a
 lb_go:  ld (lb_act),a           ; 0 risultato, 1 classifica, 2 ticket di avvio
         ld hl,(lb_sid)
@@ -780,5 +963,3 @@ err_msg_i:
         ret z
         ld hl,m_srverr
         ret
-
-

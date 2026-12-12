@@ -31,7 +31,14 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 |---|---|
 | `editor.asm` | entry point, boot, VDP primitives (`wrreg`, `vdp_wait`, `vdp_cmd`, `vram_w*`, `vei`), editor loop, segment layout |
 | `menu.asm`, `campaign.asm` | title menu, campaign list/progress |
-| `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor |
+| `o_type` (`editor.asm`) | typewriter text for the story cards (`swai.asm` `st_ls`): one character per frame, spaces do not wait, SPACE prints the rest at once (`ty_skip`, reset by `st_clr`, which also fades the empty page in first) |
+| `fade.asm` | screen-to-screen fades (segment 15). `scr_new` (page 1) fades the current screen out, clears the page and leaves a pending fade-in that `edge` performs while the new screen polls keyboard row 7; `fade_out` / `fade_in` do one direction. Brightness in `pal_lv` (also updated by the game's `pal_i`). Screens that use `scr_new` must poll row 7 with `edge` in their wait loop |
+| `keys.asm` | REDEFINE KEYS menu item (segment 2, window 8000, entered with `k2c`): columns 1UP / 2UP, `1` / `2` picks the player, then the 7 controls are asked in turn (a key already used by the other player or by an earlier control is ignored; ESC cancels, ESC again leaves). Keyboard controls live in `KMAP` / `KMAP2` (RAM 0xEDC4 / 0xEDD4: 8 pairs row / mask for bits 0-7 of `p_in1` / `p_in2`), read by `kb_map` from `read_inputs` (`coop.asm`) every frame; joysticks stay active. Saved in the flash settings record: `SETREC+0x54` (player 1), `SETREC+0x64` = `'L'`, `SETREC+0x65` (player 2); `kr_boot` (from `cp_load`) loads them or the defaults (P1 SPACE, N, M, arrows; P2 Z, X, C, A W S D). `SETREC+0x75` / `0x76` = MUSIC / SOUND FX (`o_mus` / `o_sfx`, copied into `s_on` / `x_on` by `snd_init` / `sfx_play`), marker `'M'`. `ns_save` keeps those bytes |
+| `menu.asm`, `menu2.asm` | title menu. `menu.asm` (page 1) only runs the per-frame loop (scrolling line `mq_t3`, then `mn_step` in segment 2 via `k2c`) and the actions returned in `mn_act` (campaign, editor, server levels, network settings, keys, save options). `menu2.asm` (segment 2): menu tables `mn_tab` (parent, item count, title x, title, items: type, argument, text), navigation (ENTER/SPACE, ESC or BACK to the parent menu, cursor restored), drawing. Menus: PLAY (1 / 2 players), ONLINE (PLAY ONLINE, SERVER LEVELS > 1 / 2 players, NETWORK SETTINGS), CREATE LEVELS, OPTIONS (REDEFINE KEYS, MUSIC, SOUND FX: saved to flash when leaving OPTIONS). Items that start a game set `p_two` / `o_net` |
+| `summary.asm` | end-of-level summary in arcade style (segment 15, entered from `sum_main` in `bullets.asm` via `b15c`): real scores (`h_sc1`/`h_hi`/`h_sc2`), tile icons copied with LMMM, coins taken/total (`bm_tot`, set by `bm_init`), PERFECT +1000, LIFE/AMMO/KEY bar |
+| `arcdraw.asm`, `arcfont.inc` | 80s arcade font of the title menu, the campaign list and the level summary (segment 15): `print_char` uses it while `pa_on` != 0 (colour ramp per glyph row, bit 7 = double size); the menu and `marquee.asm` set it and clear it after printing. The menu title is a pre-drawn outlined bitmap (`titlebmp.inc`, segment 2, copied to VRAM by `mn_draw`); `PUSH SPACE KEY` blinks from `marquee.asm` |
+| `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor (`swprops.asm` lives in segment 14) |
+| `ai.asm`, `swai.asm` | extended enemy AI (sentry, climber, leader, follower): `gob_update` -> `gb_ext` -> `ai_i` (seg 3) -> `ai_x` (seg 14); result in `ai_r` |
 | `play.asm`, `coop.asm` | test-play loop, physics, collisions, two-player state (`HS0/HS1`, `p_two`) |
 | `enemy.asm` | enemy AI (goblin, bat, soldier...), spawn, hit tests (`ENT`, `ENP`) |
 | `ring.asm`, `scroll.asm` | V9958 hardware scroll (R#26/R#27) with a 256 px **ring buffer**; V9938 fallback; tile blitting (`blit_cell`) |
@@ -71,7 +78,7 @@ Screen = 8 lines HUD (1UP/HI/2UP) + 176 game lines (11 tile rows) + 8 lines HUD 
 (only changed glyphs are redrawn); the interrupt shows them with R#23 = 196 / 20. Scores are 3-byte BCD (coin 10, gem 50, key 100, kill 50, win 1000), 3 lives per level.
 
 ### 5.5 Physics / level-design numbers
-Max jump 29 px; head-bump against ceilings; keys at platform y+1; ladders; one-way platforms. The level checker (`swreach.asm`, `tools/make_levels.py`) models these rules; the campaign levels are verified with it.
+Max jump ~33 px (`JUMPV` = -0x3A0, gravity 0x30: a held jump climbs a 2-tile step, not a 3-tile one; releasing early gives ~14-20 px); head-bump against ceilings; keys at platform y+1; ladders; one-way platforms. The level checker (`swreach.asm`, `tools/make_levels.py`) models these rules; the campaign levels are verified with it.
 
 ### 5.6 Line interrupt for a fixed HUD (`irq.asm`)
 R#26/R#27/R#23 scroll the whole screen, so the HUD used to be re-copied every frame. Now an **IM 2** ISR runs four times per frame (`isr_ev` table: line 8 = game scroll X/Y + page R#2; seam restart; line 184 = bottom HUD; line 191 = top HUD of the next frame). **The line compare of R#19 is against (display line + R#23)**, so every event programs R#19 = its line + the R#23 it just wrote. Only the line interrupt is enabled (IE0 off, vblank is still polled via S#0).
@@ -83,7 +90,7 @@ Rules that make it safe - **do not break them**:
 Only verified in openMSX so far; on real hardware the IM 2 vector comes from the data bus (the table is filled with the same byte for this reason).
 
 ## 6. Tools (`tools/`)
-`gen_tiles.py`, `gen_maniero.py` (tileset/palette from the Il Maniero art), `gen_sprites.py`, `gen_swsprites.py` (compiled frames), `gen_music.py` (SCC data), `gen_hudfont.py`, `import_rom_levels.py`, `make_tall.py`, `make_levels.py` (builds `assets/campaign.bin` after running the planner/validator), `level.py`, `showlevel.py`, `mk_settings.py`. Python 3 + Pillow. Generated files are committed.
+`gen_tiles.py`, `gen_maniero.py` (tileset/palette from the Il Maniero art), `gen_sprites.py`, `gen_swsprites.py` (compiled frames), `gen_music.py` (SCC data), `gen_hudfont.py`, `gen_arcfont.py` (menu font and title bitmap from `assets/maniero/src/arcade_font1.png`), `import_rom_levels.py`, `make_tall.py`, `make_levels.py` (builds `assets/campaign.bin` after running the planner/validator), `level.py`, `showlevel.py`, `mk_settings.py`. Python 3 + Pillow. Generated files are committed.
 `tools/Creator/` is a Windows level editor (C#, .NET 4.7.2): it edits `assets/levels/*.lvl` (flat 128x12 and tall 64x32), the campaign
 (`assets/campaign.bin` + `cp_n` in `src/campaign.asm`), checks levels with the same rules as `make_levels.py` and test-plays a level in openMSX by
 patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.md`. Note: `make_levels.py` overwrites the files it generates.
@@ -105,7 +112,7 @@ patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.m
 
 ## 9. Open items
 - Campaign levels 1-3 are not completed by the scripted bot (level 4 is); the planner says they are reachable, but narrow passages near ladders may need hand fixes (`PATCHES` in `tools/make_tall.py`).
-- Weapons/AMMO are not implemented (the HUD shows empty boxes); the original has them.
+- Shooting exists in the campaign only (software-sprite levels, `bullets.asm`); the ammo pool is shared by both players.
 - Vertical scroll is stepped; enemies that leave the window respawn at their start position.
 - UDP multiplayer is only designed; level sharing works.
 - Not tested on real hardware (Yamanooto flash timing, UNAPI cards, line-interrupt HUD).

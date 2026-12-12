@@ -28,10 +28,19 @@ namespace IlManiero.Creator.UI
         readonly Label _title = new Label { AutoSize = false, Height = 22, Dock = DockStyle.Top, Font = new Font(SystemFonts.DefaultFont, FontStyle.Bold) };
         readonly ToolStripComboBox _cls = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 130, ToolTipText = "Classe di collisione: come il motore tratta il tile" };
         readonly Label _clsInfo = new Label { AutoSize = false, Height = 36, Padding = new Padding(4, 2, 4, 2) };
+        // testi e chiave del tile
+        readonly TextBox _key = new TextBox { ReadOnly = true, Dock = DockStyle.Fill };
+        readonly TextBox _name = new TextBox { MaxLength = TileSet.NameMax, Dock = DockStyle.Fill };
+        readonly ComboBox _cat = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill };
+        readonly TextBox _desc = new TextBox { Dock = DockStyle.Fill };
+        readonly Button _bRename = new Button { Text = "Rinomina chiave...", AutoSize = true };
+        readonly Button _bText = new Button { Text = "Applica testi", AutoSize = true };
+        readonly Label _metaInfo = new Label { AutoSize = false, Dock = DockStyle.Fill, ForeColor = Color.DimGray };
         bool _loading;
         readonly Label _hint = new Label { AutoSize = false, Height = 20, Dock = DockStyle.Bottom };
         readonly Dictionary<PixTool, ToolStripButton> _toolBtn = new Dictionary<PixTool, ToolStripButton>();
-        ToolStripButton _bUndo, _bRedo, _bOrig;
+        ToolStripButton _bUndo, _bRedo, _bOrig, _bPaste, _bPasteOver;
+        public const string ClipFormat = "IlManiero.Creator.TilePixels";   // 256 byte, indici della palette del gioco
 
         /// <summary>Un tile e' cambiato (la mappa va ridisegnata, il titolo aggiornato).</summary>
         public event EventHandler Changed;
@@ -73,7 +82,11 @@ namespace IlManiero.Creator.UI
             Btn(ops, "↓", "Sposta di un pixel in basso", () => Transform((x, y) => new Point(x, (y + 15) & 15)));
             ops.Items.Add(new ToolStripSeparator());
             Btn(ops, "Svuota", "Riempie tutto il tile con il colore secondario", () => { Push(); for (int i = 0; i < _px.Length; i++) _px[i] = (byte)_pal.Secondary; Commit(); });
-            _bOrig = Btn(ops, "Originale", "Ripristina pixel e classe del tile generato da tools/gen_tiles.py", Original);
+            _bOrig = Btn(ops, "Originale", "Ripristina pixel, classe, testi e chiave del tile generato da tools/gen_tiles.py", Original);
+            ops.Items.Add(new ToolStripSeparator());
+            Btn(ops, "Copia", "Copia i pixel del tile (Ctrl+C); negli appunti c'e' anche l'immagine 16x16 per altri programmi", CopyTile);
+            _bPaste = Btn(ops, "Incolla", "Incolla i pixel copiati, o un'immagine dagli appunti (Ctrl+V)", () => PasteTile(false));
+            _bPasteOver = Btn(ops, "Incolla sopra", "Incolla senza i pixel di colore 0 (cielo): il tile sotto resta visibile (Ctrl+Maiusc+V)", () => PasteTile(true));
 
             _canvas.Location = new Point(8, 8);
             _canvas.Stroke += (s, e) => Push();
@@ -90,8 +103,8 @@ namespace IlManiero.Creator.UI
             work.Controls.Add(_prev);
             work.Controls.Add(new Label
             {
-                Location = new Point(_canvas.Right + 16, _prev.Bottom + 10), Size = new Size(230, 230),
-                Text = "Sinistro = colore primario, destro = secondario.\r\nCtrl+clic = contagocce.\r\nTavolozza: sinistro/destro sceglie il colore.\r\n" +
+                Location = new Point(_canvas.Right + 16, _prev.Bottom + 10), Size = new Size(230, 270),
+                Text = "Sinistro = colore primario, destro = secondario.\r\nCtrl+clic = contagocce.\r\nCtrl+C / Ctrl+V: copia e incolla il tile (Ctrl+Maiusc+V senza il colore 0).\r\nTavolozza: sinistro/destro sceglie il colore.\r\n" +
                        "Il colore 0 e' il cielo (sfondo del livello).\r\n\r\nLe modifiche si vedono subito nella mappa. 'Salva tutto' (Ctrl+S) scrive " +
                        "assets/tiles.*, tiles_seg*.bin, tileset.inc e catalog.json (classi), tile_edits.json e aggiorna le ROM compilate."
             });
@@ -105,11 +118,33 @@ namespace IlManiero.Creator.UI
             clsBar.Items.Add(_cls);
             _clsInfo.Dock = DockStyle.Top;
 
+            // testi e chiave
+            var meta = new TableLayoutPanel { Dock = DockStyle.Top, Height = 140, ColumnCount = 3, RowCount = 5, Padding = new Padding(4, 2, 4, 2) };
+            meta.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            meta.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            meta.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            Func<string, Label> lab = t => new Label { Text = t, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 4, 0) };
+            meta.Controls.Add(lab("Chiave T_"), 0, 0); meta.Controls.Add(_key, 1, 0); meta.Controls.Add(_bRename, 2, 0);
+            meta.Controls.Add(lab("Nome"), 0, 1); meta.Controls.Add(_name, 1, 1);
+            meta.Controls.Add(lab("Categoria"), 0, 2); meta.Controls.Add(_cat, 1, 2);
+            meta.Controls.Add(lab("Descrizione"), 0, 3); meta.Controls.Add(_desc, 1, 3); meta.Controls.Add(_bText, 2, 3);
+            meta.Controls.Add(_metaInfo, 0, 4); meta.SetColumnSpan(_metaInfo, 3);
+            var tip = new ToolTip();
+            tip.SetToolTip(_name, "Nome del tile (anche nell'editor del gioco): ASCII, al massimo " + TileSet.NameMax + " caratteri");
+            tip.SetToolTip(_cat, "Categoria: raggruppa i tile nella tavolozza del Creator");
+            tip.SetToolTip(_bText, "Applica nome, categoria e descrizione (Invio); si salvano con 'Salva tutto'");
+            tip.SetToolTip(_bRename, "Cambia la chiave T_ e il codice che la usa (src, tools)");
+            _bText.Click += (s, e) => ApplyText();
+            _bRename.Click += (s, e) => RenameKey(null);
+            foreach (Control c in new Control[] { _name, _cat, _desc })
+                c.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; ApplyText(); } };
+
             right.Controls.Add(work);
             right.Controls.Add(ops);
             right.Controls.Add(tools);
             right.Controls.Add(_clsInfo);
             right.Controls.Add(clsBar);
+            right.Controls.Add(meta);
             right.Controls.Add(_title);
             right.Controls.Add(_hint);
 
@@ -172,7 +207,9 @@ namespace IlManiero.Creator.UI
                 _list.Items.Add(new ListViewItem(new[] { t.Id.ToString(), t.Key, t.Name, t.Class.ToString(), t.Category, p.Tiles.IsEdited(i) ? "sì" : "", t.Description }, i));
             }
             _list.EndUpdate();
+            FillCategories();
             _id = -1; _px = null;
+            ShowMeta();
             _undo.Clear(); _redo.Clear();
             _canvas.Px = null; _prev.Px = null;
             _canvas.Enabled = p.Tiles.Editable;
@@ -202,8 +239,8 @@ namespace IlManiero.Creator.UI
             _px = (byte[])_p.Tiles.Pix[id].Clone();
             _undo.Clear(); _redo.Clear();
             _canvas.Px = _px; _prev.Px = _px;
-            var t = _p.Tiles.Info[id];
-            _title.Text = string.Format("Tile {0}  {1}{2}", id, t.Name, t.Key.Length > 0 ? "  (T_" + t.Key + ")" : "");
+            ShowTitle();
+            ShowMeta();
             ShowClass();
             _hint.Text = HintText();
             _canvas.Invalidate(); _prev.Invalidate();
@@ -239,6 +276,84 @@ namespace IlManiero.Creator.UI
             for (int y = 0; y < 16; y++)
                 for (int x = 0; x < 16; x++) { var q = f(x, y); _px[y * 16 + x] = src[q.Y * 16 + q.X]; }
             Commit();
+        }
+
+        /// <summary>Appunti di Windows: i 256 indici di colore (formato privato, per incollare identico in un altro tile)
+        /// e l'immagine 16x16 (per incollare in un programma di disegno).</summary>
+        void CopyTile()
+        {
+            var data = new DataObject();
+            data.SetData(ClipFormat, false, Convert.ToBase64String(_px));
+            var bmp = new Bitmap(16, 16, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            for (int y = 0; y < 16; y++)
+                for (int x = 0; x < 16; x++) bmp.SetPixel(x, y, _p.Tiles.Pal[_px[y * 16 + x] & 15]);
+            data.SetImage(bmp);
+            try { Clipboard.SetDataObject(data, true); }
+            catch (Exception ex) { MessageBox.Show(this, "Appunti non disponibili: " + ex.Message, "Copia", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            _hint.Text = "Tile " + _id + " copiato negli appunti.";
+            UpdateButtons();
+        }
+
+        /// <summary>Pixel dagli appunti: quelli copiati dal Creator, altrimenti un'immagine (ridotta a 16x16, colori portati
+        /// al piu' vicino della palette, trasparente = colore 0).</summary>
+        byte[] ClipPixels(out string from) { return ClipPixels(_p.Tiles.Pal, out from); }
+
+        /// <summary>Pixel dagli appunti (anche per la scheda Sprite): trasparente o magenta = colore 0.</summary>
+        public static byte[] ClipPixels(Color[] pal, out string from)
+        {
+            from = null;
+            IDataObject data;
+            try { data = Clipboard.GetDataObject(); } catch { return null; }
+            if (data == null) return null;
+            if (data.GetDataPresent(ClipFormat))
+            {
+                try
+                {
+                    var b = Convert.FromBase64String((string)data.GetData(ClipFormat));
+                    if (b.Length == 256) { from = "tile copiato"; return b; }
+                }
+                catch { }
+            }
+            if (!data.GetDataPresent(DataFormats.Bitmap)) return null;
+            var img = data.GetData(DataFormats.Bitmap) as Image;
+            if (img == null) return null;
+            using (var src = new Bitmap(16, 16, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (var g = Graphics.FromImage(src))
+                {
+                    g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                    g.PixelOffsetMode = PixelOffsetMode.Half;
+                    g.DrawImage(img, new Rectangle(0, 0, 16, 16));
+                }
+                var px = new byte[256];
+                for (int y = 0; y < 16; y++)
+                    for (int x = 0; x < 16; x++)
+                    {
+                        var c = src.GetPixel(x, y);
+                        if (c.A < 128 || (c.R == 255 && c.G == 0 && c.B == 255)) continue;
+                        int best = 0, bd = int.MaxValue;
+                        for (int i = 0; i < 16; i++)
+                        {
+                            int dr = c.R - pal[i].R, dg = c.G - pal[i].G, db = c.B - pal[i].B, d = dr * dr + dg * dg + db * db;
+                            if (d < bd) { bd = d; best = i; }
+                        }
+                        px[y * 16 + x] = (byte)best;
+                    }
+                from = string.Format("immagine {0}x{1} dagli appunti", img.Width, img.Height);
+                return px;
+            }
+        }
+
+        void PasteTile(bool over)
+        {
+            string from;
+            var src = ClipPixels(out from);
+            if (src == null) { _hint.Text = "Negli appunti non c'e' un tile ne' un'immagine."; return; }
+            Push();
+            for (int i = 0; i < 256; i++)
+                if (!over || src[i] != 0) _px[i] = src[i];
+            Commit();
+            _hint.Text = "Incollato nel tile " + _id + ": " + from + (over ? " (senza il colore 0)" : "") + ". Ctrl+Z annulla.";
         }
 
         void ShowClass()
@@ -285,7 +400,7 @@ namespace IlManiero.Creator.UI
                 case TileClass.Scalabile: s = "Ci si arrampica con su/giu'."; break;
                 case TileClass.Colpibile: s = "Solido; colpito da sotto reagisce solo se e' BREAK (si rompe), RUNE (si consuma) o CRUMB (crolla)."; break;
                 case TileClass.Oggetto: s = "Si raccoglie e sparisce: KEY = chiave, GEM = 5 monete, gli altri 1 moneta."; break;
-                case TileClass.Marcatore: s = "Effetto solo per i tile del motore (portale, portone, molla, checkpoint, partenza, nemici); per gli altri si attraversa."; break;
+                case TileClass.Marcatore: s = "Effetto solo per i tile del motore (portale = partenza, porta = uscita, molla, checkpoint, nemici); per gli altri si attraversa."; break;
                 default: s = "Solo grafica: si attraversa."; break;
             }
             if (t.IsClassEdited(id)) s += "  (originale: " + t.OrigClass[id] + ")";
@@ -293,8 +408,117 @@ namespace IlManiero.Creator.UI
             return s;
         }
 
+        void ShowTitle()
+        {
+            var t = _p.Tiles.Info[_id];
+            _title.Text = string.Format("Tile {0}  {1}{2}", _id, t.Name, t.Key.Length > 0 ? "  (T_" + t.Key + ")" : "");
+        }
+
+        void FillCategories()
+        {
+            string keep = _cat.Text;
+            _cat.Items.Clear();
+            foreach (var c in Enumerable.Range(0, _p.Tiles.Count).Select(i => _p.Tiles.Info[i].Category).Where(c => c.Length > 0).Distinct().OrderBy(c => c))
+                _cat.Items.Add(c);
+            _cat.Text = keep;
+        }
+
+        /// <summary>Campi chiave / nome / categoria / descrizione del tile scelto.</summary>
+        void ShowMeta()
+        {
+            bool on = _p != null && _id >= 0;
+            foreach (Control c in new Control[] { _name, _cat, _desc, _bText, _bRename }) c.Enabled = on;
+            if (!on) { _key.Text = _name.Text = _cat.Text = _desc.Text = _metaInfo.Text = ""; return; }
+            var t = _p.Tiles.Info[_id];
+            _key.Text = t.Key; _name.Text = t.Name; _cat.Text = t.Category; _desc.Text = t.Description;
+            TileMeta o;
+            if (_p.Tiles.IsMetaEdited(_id) && _p.Tiles.OrigMeta.TryGetValue(_id, out o))
+            {
+                var d = new List<string>();
+                if (o.Key != t.Key) d.Add("chiave T_" + o.Key);
+                if (o.Name != t.Name) d.Add("nome \"" + o.Name + "\"");
+                if (o.Category != t.Category) d.Add("categoria " + o.Category);
+                if (o.Description != t.Description) d.Add("descrizione \"" + o.Description + "\"");
+                _metaInfo.Text = "Originale (gen_tiles.py): " + string.Join(", ", d);
+            }
+            else _metaInfo.Text = "Testi e chiave come li genera tools/gen_tiles.py.";
+        }
+
+        /// <summary>Riga dell'elenco del tile (dopo una modifica).</summary>
+        void UpdateRow(int id)
+        {
+            var t = _p.Tiles.Info[id];
+            var it = _list.Items[id];
+            it.SubItems[1].Text = t.Key; it.SubItems[2].Text = t.Name; it.SubItems[3].Text = t.Class.ToString();
+            it.SubItems[4].Text = t.Category; it.SubItems[5].Text = _p.Tiles.IsEdited(id) ? "sì" : ""; it.SubItems[6].Text = t.Description;
+        }
+
+        void ApplyText()
+        {
+            if (_p == null || _id < 0) return;
+            string err = _p.Tiles.SetText(_id, _name.Text, _cat.Text, _desc.Text);
+            if (err != null) { MessageBox.Show(err, "Testi del tile", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            AfterMeta();
+            _hint.Text = "Testi applicati: si salvano con 'Salva tutto' (Ctrl+S).";
+        }
+
+        void AfterMeta()
+        {
+            UpdateRow(_id);
+            FillCategories();
+            ShowTitle();
+            ShowMeta();
+            UpdateButtons();
+            if (Changed != null) Changed(this, EventArgs.Empty);
+        }
+
+        /// <summary>Rinomina la chiave (finestra con i riferimenti nel codice), salva i tile e, se richiesto, compila la ROM.</summary>
+        void RenameKey(string suggest)
+        {
+            if (_p == null || _id < 0) return;
+            string old = _p.Tiles.Info[_id].Key, nk;
+            bool build;
+            using (var d = new KeyRenameDialog(_p.Tiles, _p.Root, _id, suggest))
+            {
+                if (d.ShowDialog(FindForm()) != DialogResult.OK) return;
+                nk = d.NewKey; build = d.BuildAfter;
+            }
+            string res;
+            System.Collections.Generic.List<string> files;
+            try
+            {
+                files = _p.Tiles.RenameKey(_p.Root, _id, nk);
+                res = _p.Tiles.Save(_p.Root);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Rinomina non riuscita:\n" + ex.Message, "Rinomina la chiave", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AfterMeta();
+                return;
+            }
+            RefreshMarks();
+            AfterMeta();
+            string msg = "T_" + old + " -> T_" + nk + ".\n\n" +
+                         (files.Count > 0 ? "File di codice cambiati (" + files.Count + "):\n  " + string.Join("\n  ", files) : "Nessun file di codice da cambiare.") +
+                         "\n\n" + res;
+            if (build)
+            {
+                bool ok;
+                using (var bd = new BuildDialog(_p.Root, false, null)) { bd.ShowDialog(FindForm()); ok = bd.Ok; }
+                msg += "\n\nCompilazione di verifica: " + (ok ? "riuscita." : "FALLITA: vedi l'uscita di sjasmplus.");
+            }
+            _hint.Text = "Chiave rinominata: T_" + old + " -> T_" + nk;
+            MessageBox.Show(msg, "Rinomina la chiave", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
         void Original()
         {
+            TileMeta om;
+            if (_p.Tiles.IsTextEdited(_id) && _p.Tiles.OrigMeta.TryGetValue(_id, out om))
+            {
+                _p.Tiles.SetText(_id, om.Name, om.Category, om.Description);
+                AfterMeta();
+            }
             if (_p.Tiles.IsClassEdited(_id))
             {
                 _p.Tiles.SetClass(_id, _p.Tiles.OrigClass[_id]);
@@ -308,6 +532,9 @@ namespace IlManiero.Creator.UI
                 Array.Copy(o, _px, _px.Length);
             }
             Commit();
+            if (_p.Tiles.IsKeyEdited(_id) && MessageBox.Show("Anche la chiave e' cambiata (originale T_" + _p.Tiles.OrigKey(_id) + "). Ripristinarla? " +
+                    "Si apre la finestra della rinomina.", "Originale", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                RenameKey(_p.Tiles.OrigKey(_id));
         }
 
         void UpdateButtons()
@@ -316,6 +543,7 @@ namespace IlManiero.Creator.UI
             _bUndo.Enabled = on && _undo.Count > 0;
             _bRedo.Enabled = on && _redo.Count > 0;
             _bOrig.Enabled = on && _p != null && _p.Tiles.IsEdited(_id);
+            _bPaste.Enabled = _bPasteOver.Enabled = on;
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -325,6 +553,13 @@ namespace IlManiero.Creator.UI
                 if (keyData == (Keys.Control | Keys.Z)) { Undo(); return true; }
                 if (keyData == (Keys.Control | Keys.Y) || keyData == (Keys.Control | Keys.Shift | Keys.Z)) { Redo(); return true; }
             }
+            // copia/incolla anche con l'elenco attivo: si copia il tile scelto e si incolla in quello scelto
+            if (_px != null)
+            {
+                if (keyData == (Keys.Control | Keys.C)) { CopyTile(); return true; }
+                if (keyData == (Keys.Control | Keys.V)) { PasteTile(false); return true; }
+                if (keyData == (Keys.Control | Keys.Shift | Keys.V)) { PasteTile(true); return true; }
+            }
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
@@ -332,7 +567,7 @@ namespace IlManiero.Creator.UI
         public void RefreshMarks()
         {
             if (_p == null) return;
-            for (int i = 0; i < _list.Items.Count; i++) _list.Items[i].SubItems[5].Text = _p.Tiles.IsEdited(i) ? "sì" : "";
+            for (int i = 0; i < _list.Items.Count; i++) UpdateRow(i);
             UpdateButtons();
         }
     }
@@ -345,6 +580,10 @@ namespace IlManiero.Creator.UI
         public Color[] Pal;
         public PixTool Tool;
         public Func<bool, int> ColorFor;                // true = tasto sinistro
+        /// <summary>Colore 0 = trasparente (sprite): si disegna a scacchi.</summary>
+        public bool Transparent0;
+        /// <summary>Pixel da segnare con un punto (sprite: trasparenti che il gioco dipinge di nero).</summary>
+        public Func<int, int, bool> Marked;
         public event EventHandler Stroke;               // inizio di un tratto (per l'annulla)
         public event EventHandler Edited;
         public event EventHandler<KeyValuePair<int, bool>> Picked;
@@ -447,6 +686,8 @@ namespace IlManiero.Creator.UI
             Invalidate();
         }
 
+        static void Checker(Graphics g, Rectangle r) { PixDraw.Checker(g, r); }
+
         void Fill(Point s, byte col)
         {
             byte from = Px[s.Y * 16 + s.X];
@@ -471,7 +712,16 @@ namespace IlManiero.Creator.UI
             if (Px == null || Pal == null) return;
             for (int y = 0; y < 16; y++)
                 for (int x = 0; x < 16; x++)
+                {
+                    if (Transparent0 && Px[y * 16 + x] == 0)
+                    {
+                        Checker(g, new Rectangle(x * Z, y * Z, Z, Z));
+                        if (Marked != null && Marked(x, y))
+                            using (var b = new SolidBrush(Color.FromArgb(200, 0, 0, 0))) g.FillEllipse(b, x * Z + Z / 3, y * Z + Z / 3, Z / 3, Z / 3);
+                        continue;
+                    }
                     using (var b = new SolidBrush(Pal[Px[y * 16 + x] & 15])) g.FillRectangle(b, x * Z, y * Z, Z, Z);
+                }
             using (var thin = new Pen(Color.FromArgb(60, 255, 255, 255)))
             using (var half = new Pen(Color.FromArgb(140, 255, 255, 255)))
                 for (int i = 0; i <= 16; i++)
@@ -485,12 +735,26 @@ namespace IlManiero.Creator.UI
         }
     }
 
+    public static class PixDraw
+    {
+        /// <summary>Scacchiera grigia (pixel trasparente).</summary>
+        public static void Checker(Graphics g, Rectangle r)
+        {
+            int h = Math.Max(1, r.Width / 2);
+            g.FillRectangle(Brushes.Gainsboro, r);
+            g.FillRectangle(Brushes.DarkGray, r.X, r.Y, h, h);
+            g.FillRectangle(Brushes.DarkGray, r.X + h, r.Y + h, r.Width - h, r.Height - h);
+        }
+    }
+
     /// <summary>I 16 colori della palette del gioco: sinistro = primario (P), destro = secondario (S).</summary>
     public class PaletteStrip : Control
     {
         const int W = 24, H = 32;
         Color[] _pal = new Color[16];
         int _p = 1, _s = 0;
+        /// <summary>Colore 0 = trasparente (sprite): a scacchi, con la scritta T.</summary>
+        public bool Transparent0;
 
         public PaletteStrip()
         {
@@ -518,12 +782,13 @@ namespace IlManiero.Creator.UI
             for (int i = 0; i < 16; i++)
             {
                 var c = _pal[i];
-                using (var b = new SolidBrush(c)) g.FillRectangle(b, i * W, 0, W, H);
+                if (i == 0 && Transparent0) PixDraw.Checker(g, new Rectangle(0, 0, W, H));
+                else using (var b = new SolidBrush(c)) g.FillRectangle(b, i * W, 0, W, H);
                 g.DrawRectangle(Pens.Gray, i * W, 0, W, H);
-                var txt = c.GetBrightness() > 0.5f ? Brushes.Black : Brushes.White;
+                var txt = i == 0 && Transparent0 ? Brushes.Black : c.GetBrightness() > 0.5f ? Brushes.Black : Brushes.White;
                 string mark = i == _p && i == _s ? "PS" : i == _p ? "P" : i == _s ? "S" : "";
                 if (mark.Length > 0) g.DrawString(mark, Font, txt, i * W + 3, 2);
-                g.DrawString(i.ToString(), Font, Brushes.Black, i * W + 4, H + 2);
+                g.DrawString(i == 0 && Transparent0 ? "T" : i.ToString(), Font, Brushes.Black, i * W + 4, H + 2);
             }
             using (var pen = new Pen(Color.Yellow, 2)) g.DrawRectangle(pen, _p * W + 1, 1, W - 2, H - 2);
             using (var pen = new Pen(Color.Cyan, 1) { DashStyle = DashStyle.Dash }) g.DrawRectangle(pen, _s * W + 3, 3, W - 6, H - 6);

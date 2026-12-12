@@ -81,16 +81,11 @@ ring_setregs:
         and 7
         ld e,27
         call wrreg
-        ld h,0                  ; HL = cam & 255
-        ld de,7
-        add hl,de
-        srl h
-        rr l
-        srl h
-        rr l
-        srl h
-        rr l
-        ld a,l
+        ld a,l                  ; (cam%256 + 7) / 8 con il riporto a 9 bit
+        add a,7
+        rra
+        srl a
+        srl a
         ld e,26
         jp wrreg
 
@@ -164,33 +159,28 @@ rm_end: ld hl,(r_nlo)
 
 ; segue l'eroe: obiettivo = x - 112, entro il livello; passo 1..6 px
 ring_frame:
-        ld hl,(p_x)
-        ld de,112
-        or a
-        sbc hl,de
-        bit 7,h
-        jr z,rf_p
-        ld hl,0
-rf_p:   push hl
-        ld de,(p_cmax)
-        or a
-        sbc hl,de
-        pop hl
-        jr c,rf_c
-        ld hl,(p_cmax)
-rf_c:   ld de,(p_cam)
+        call rf_tgt             ; HL = bersaglio, B = 1 se e' un limite (0/p_cmax): li' la zona morta non vale
+        ld de,(p_cam)
         or a
         sbc hl,de               ; differenza obiettivo - camera
+        ld c,0                  ; C = 1: la camera va a sinistra
         bit 7,h
-        jr nz,rf_neg
-        ld a,h
+        jr z,rf_a
+        call neg_hl
+        inc c
+rf_a:   ld a,h
         or a
-        ld b,6
-        jr nz,rf_up
+        jr nz,rf_big
         ld a,l
+        or a
+        ret z                   ; arrivata
         cp 13
-        ret c                   ; entro la zona morta: la camera sta ferma
-        sub 12
+        jr nc,rf_mid
+        bit 0,b
+        ret z                   ; entro la zona morta: la camera sta ferma
+        ld b,1                  ; ... salvo ai limiti del livello: passo da 1 px fino in fondo
+        jr rf_up
+rf_mid: sub 12
         srl a
         srl a
         inc a
@@ -198,51 +188,48 @@ rf_c:   ld de,(p_cam)
         jr c,rf_s
         ld a,6
 rf_s:   ld b,a
+        jr rf_up
+rf_big: ld b,6
 rf_up:  ld hl,(p_cam)
         ld e,b
         ld d,0
+        bit 0,c
+        jr nz,rf_dn
         add hl,de
         jp ring_move
-rf_neg: call neg_hl
-        ld a,h
-        or a
-        ld b,6
-        jr nz,rf_dn
-        ld a,l
-        cp 13
-        ret c
-        sub 12
-        srl a
-        srl a
-        inc a
-        cp 7
-        jr c,rf_s2
-        ld a,6
-rf_s2:  ld b,a
-rf_dn:  ld hl,(p_cam)
-        ld e,b
-        ld d,0
-        or a
+rf_dn:  or a
         sbc hl,de
         jp ring_move
 
 ; riposizionamento (riavvio/checkpoint): camera sull'eroe, anello riempito da zero
-ring_respawn_cam:
+; bersaglio della camera (eroe - 112, entro 0..p_cmax) -> HL
+rf_tgt: ld b,0
         ld hl,(p_x)
         ld de,112
         or a
         sbc hl,de
-        bit 7,h
-        jr z,rr_p
-        ld hl,0
-rr_p:   push hl
+        jr c,rf_lo
+        ld a,h
+        or a
+        jr nz,rf_p
+        ld a,l
+        cp 8
+        jr nc,rf_p
+rf_lo:  inc b
+        ld hl,8                 ; camera minima 8: la colonna vuota davanti al livello (16 px) resta sotto la maschera
+rf_p:   push hl
         ld de,(p_cmax)
         or a
         sbc hl,de
         pop hl
-        jr c,rr_c
+        ret c
+        inc b
         ld hl,(p_cmax)
-rr_c:   call ring_fill
+        ret
+
+ring_respawn_cam:
+        call rf_tgt
+        call ring_fill
         xor a
         ld (p_page),a
         ld (p_job),a

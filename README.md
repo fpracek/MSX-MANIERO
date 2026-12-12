@@ -61,8 +61,10 @@ openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) 
 
 | | |
 |---|---|
-| Player 1 | cursor keys + SPACE (jump), or joystick 1 |
-| Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) |
+| Player 1 | cursor keys + SPACE (jump), `N` (action), `M` (shoot), or joystick 1 (button A jump, button B action + shoot) |
+| Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) + `X` (action) + `C` (shoot) |
+
+In the campaign the exit door opens only with the action key (and the key, if the level has one); without it the game shows THE DOOR IS LOCKED!
 | ESC | leave a test / go back |
 
 Title menu: **Play the campaign - Create levels - Server levels - Network settings - Players (1 / 2 / ONLINE)**. Use UP/DOWN and ENTER.
@@ -112,7 +114,7 @@ python adduser.py maria SECRET-1       # user name: max 11 characters, key: max 
 Users are stored in `store/users.json`. Limits: levels up to 4096 bytes, 50 levels per user, no moderation.
 
 ### Configure the game
-Title menu -> **NETWORK SETTINGS** (or **N** in the editor): server `127.0.0.1` (or the address/DNS name of the server), port `9100`, user and key. ENTER saves (to flash).
+Title menu -> **ONLINE** -> **NETWORK SETTINGS** (or **N** in the editor): server `127.0.0.1` (or the address/DNS name of the server), port `9100`, user and key. ENTER saves (to flash).
 
 ### Publish and download
 1. **CREATE LEVELS**: draw a level (start point and portal are required), **S** to save.

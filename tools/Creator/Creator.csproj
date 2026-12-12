@@ -42,9 +42,16 @@
     <Compile Include="Model\Level.cs" />
     <Compile Include="Model\TileSet.cs" />
     <Compile Include="Model\TileEdit.cs" />
+    <Compile Include="Model\TileMeta.cs" />
+    <Compile Include="Model\GameFont.cs" />
+    <Compile Include="Model\SwSprites.cs" />
     <Compile Include="Model\GameBuild.cs" />
     <Compile Include="Model\EnemySim.cs" />
+    <Compile Include="Model\PlatformSim.cs" />
     <Compile Include="UI\BuildDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\KeyRenameDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Model\Project.cs" />
@@ -65,6 +72,12 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\TilesTab.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\FontsTab.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\SpritesTab.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\MainForm.cs">

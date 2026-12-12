@@ -317,8 +317,7 @@ ns_desc:
 
 ; disegna tutta la schermata
 ns_draw_all:
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new            ; dissolvenza tra le schermate (fade.asm)
         ld a,15
         ld (FORCLR),a
         ld a,1
@@ -578,9 +577,9 @@ s2u_e:  ex de,hl
 
 ; ---- salvataggio ----
 ns_save:
-        ld hl,SETREC            ; record da zero
+        ld hl,SETREC            ; record da zero, tranne i tasti (SETREC+0x54-0x64: keys.asm, sempre quelli in uso)
         ld de,SETREC+1
-        ld bc,127
+        ld bc,0x53
         ld (hl),0
         ldir
         ld a,(cp_done)          ; il salvataggio delle impostazioni conserva i progressi

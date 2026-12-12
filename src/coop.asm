@@ -101,24 +101,23 @@ jr_u:   bit 0,e
 jr_d:   bit 1,e
         jr z,jr_b
         or 0x40
-jr_b:   bit 4,e
-        jr nz,jr_j
-        bit 5,e
+jr_b:   bit 4,e                 ; pulsante A = salto, pulsante B = azione (porta)
+        jr z,jr_j
+        or 1
+jr_j:   bit 5,e
         ret z
-jr_j:   or 1
+        or 12                   ; B = azione (bit 2) e sparo (bit 3)
         ret
 
-; calcola p_in1 / p_in2 (la riga 8 della tastiera resta in v_k8 per il resto del gioco)
+; calcola p_in1 / p_in2 (act_read copia p_in1 in v_k8 per il resto del gioco)
+; ogni giocatore: i suoi tasti (ridefinibili, keys.asm: KMAP giocatore 1, KMAP2 giocatore 2) piu' il suo joystick
 read_inputs:
-        ld a,8
-        call readrow
-        cpl
-        ld (v_k8),a
-        ld (p_in1),a
+        ld hl,KMAP
+        call kb_map
         xor a
-        call joy_read           ; joystick 1: affianca la tastiera
+        call joy_read           ; joystick 1: affianca la tastiera (non tocca C)
+        or c
         ld hl,p_in1
-        or (hl)
         ld (hl),a
         IFDEF TESTBUILD
         ld a,(p_tin1)
@@ -128,44 +127,35 @@ read_inputs:
         ld a,(p_two)
         or a
         jr nz,ri_2
-        ld a,(p_in1)
-        ld (v_k8),a
-        ret
-ri_2:   ld a,0x40
-        call joy_read           ; giocatore 2: joystick 2 + tastiera A S D W, Z salta
-        ld (p_in2),a
-        ld a,2
-        call readrow
-        bit 6,a                 ; A = sinistra
-        jr nz,ri_d
+        jp act_read             ; (imposta anche v_k8)             ; + tasto azione (hud.asm)
+ri_2:   ld hl,KMAP2
+        call kb_map
+        ld a,0x40
+        call joy_read           ; giocatore 2: joystick 2 + i suoi tasti
+        or c
         ld hl,p_in2
-        set 4,(hl)
-ri_d:   ld a,3
-        call readrow
-        bit 1,a                 ; D = destra
-        jr nz,ri_w
-        ld hl,p_in2
-        set 7,(hl)
-ri_w:   ld a,5
-        call readrow
-        ld c,a
-        ld hl,p_in2
-        bit 4,c                 ; W = su (scala)
-        jr nz,ri_s
-        set 5,(hl)
-ri_s:   bit 0,c                 ; S = giu'
-        jr nz,ri_z
-        set 6,(hl)
-ri_z:   bit 7,c                 ; Z = salto
-        jr nz,ri_t
-        set 0,(hl)
-ri_t:   IFDEF TESTBUILD
+        ld (hl),a
+        IFDEF TESTBUILD
         ld a,(p_tin2)
         or (hl)
         ld (hl),a
         ENDIF
-        ld a,(p_in1)
-        ld (v_k8),a
+        jp act_read             ; (imposta anche v_k8)
+
+; HL = 8 coppie riga della matrice / maschera (KMAP) -> C = tasti premuti nel formato di p_in1 (bit i = coppia i)
+kb_map: ld b,8                  ; (C: 8 rotazioni, il valore iniziale non conta)
+kbm_l:  in a,(0xAA)
+        and 0xF0
+        or (hl)
+        out (0xAA),a
+        inc hl
+        in a,(0xA9)
+        cpl
+        and (hl)
+        inc hl
+        add a,0xFF              ; CF = tasto premuto
+        rr c
+        djnz kbm_l
         ret
 
 ; ------------------------------------------------------------------------- un fotogramma a due giocatori

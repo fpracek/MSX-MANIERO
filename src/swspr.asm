@@ -11,11 +11,48 @@
 p_sw    equ PXV+6               ; 1 = abilita gli sprite software (V9958, un giocatore)
 sw_on   equ PXV+0x10            ; attivo nella prova corrente
 sw_S    equ PXV+0x11            ; pagina mostrata (0..2)
-SWN     equ 10                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1
+SWN     equ 18                  ; oggetti: 0-7 nemici, 8 giocatore 2, 9 giocatore 1, 10-11 proiettili, 12 moneta bonus, 13-16 piattaforme mobili (2 x due meta') / quadranti del boss, 17 colpo del boss
 SWO     equ 0xCD00              ; SWN x 4 byte: frame (0xFF = assente), x del mondo (2), y  (RAM di reach.asm: libera in gioco)
-SWOK    equ 0xCD40              ; 3 pagine x SWN: l'oggetto e' stato disegnato in quella vista
-SWX     equ 0xCD60              ; 3 x SWN: x nell'anello (pari)
-SWY     equ 0xCD80              ; 3 x SWN: y
+SWOK    equ 0xCD50              ; 3 pagine x SWN: l'oggetto e' stato disegnato in quella vista
+SWX     equ 0xCD88              ; 3 x SWN: x nell'anello (pari)
+SWY     equ 0xCDC0              ; 3 x SWN: y
+; piattaforme mobili (bullets.asm): 2 x 8 byte (tipo 0/1 H/2 V, R passi, x0 (2), y0 mondo (2), fase, periodo), eroi sopra, tempo, scratch
+PLT     equ 0xE3DC
+pl_on   equ 0xE3EC               ; 2 byte: su quale piattaforma sta ciascun eroe (0 = nessuna, 1-2)
+pl_t    equ 0xE3EE               ; fotogrammi (il tipo H avanza un passo ogni due)
+pz_x0   equ 0xE3EF               ; scratch: 2 byte ciascuno
+pz_y0   equ 0xE3F1
+pz_x1   equ 0xE3F3
+pz_y1   equ 0xE3F5
+pz_ref  equ 0xE3F7
+pz_dp   equ 0xE3F9
+ch_lat  equ 0xE3C2               ; 2 byte: tasto azione premuto nel fotogramma precedente, per eroe (forzieri)
+ch_x    equ 0xE3C4               ; scratch dei forzieri: x, y dell'eroe
+ch_y    equ 0xE3C6
+bl_die  equ 0xE3C8               ; 1 = l'esca chiede una vita in meno (la toglie hud.asm dopo bt_x)
+ch_k    equ 0xE3C9               ; 3 byte: tipo di forziere aperto, eroe che l'ha aperto, forma (coppia / una casella)
+ch_n    equ 0xE3CD               ; forzieri aperti in questo livello (riepilogo)
+ai_r    equ 0xE3CF               ; esito dell'IA estesa (enemy.asm gb_ext): 0 cammina, 1 solo gravita', 2 niente
+lv_f    equ 0xE3CE               ; bit 0 pagina, bit 1 reliquiario trovati in questo livello (riepilogo)
+rl_mask equ 0xE3CC               ; bit 0-3: reliquiari trovati, bit 4-7: pagine del diario (per livello della campagna 0-3); si azzera con i punteggi
+RB      equ 0xCE10               ; 33 byte: avviso con numero (reliquiario)
+PLW     equ 20                  ; passi di sosta agli estremi
+; proiettili (bullets.asm): zona libera 0xE3B0-0xE3CF
+AMMO0   equ 3                    ; munizioni a inizio partita (si azzerano al game over); max 5, +1 ogni 5 monete
+BLIFE   equ 24                   ; fotogrammi di volo (4 px l'uno = 96 px di gittata)
+bl_ammo equ 0xE3B0               ; riserva comune dei giocatori
+bl_coin equ 0xE3B1               ; monete raccolte dall'ultima munizione
+bl_snd  equ 0xE3B2               ; effetto da suonare (numero + 1)
+bl_prev equ 0xE3B3               ; 2 byte: tasto di sparo premuto nel fotogramma precedente, per giocatore
+p_vlim  equ 0xE3DA               ; 2 byte: velocita' massima orizzontale (acqua / terreno lento), calcolata da lim_x
+bn_s    equ 0xE3AA               ; 2 byte: testo dell'avviso (in coda al segmento 14)
+bm_st   equ 0xE3D0               ; moneta bonus: 0 non ancora, 1 visibile, 2 presa
+bm_left equ 0xE3D1               ; monete-tile ancora da raccogliere (0 = livello senza monete o gia' tutte prese)
+bm_col  equ 0xE3D2               ; posizione della moneta bonus in BIG: la cella della prima moneta-tile del livello
+bm_row  equ 0xE3D3
+bm_x    equ 0xE3D4               ; 2 byte: x in pixel
+bm_py    equ 0xE3D6
+BUL     equ 0xE3B8               ; 2 x 5 byte: vita (0 = libero), x (2), y, direzione (0 destra, 1 sinistra)
 sw_cam  equ PXV+0x1C            ; 3 x 2 byte: camera di ogni pagina
 sw_lo   equ PXV+0x22            ; 4 x 2 byte: lo (primo px valido dell'anello) per le pagine 0..2 e il master (3)
 sw_idle equ PXV+0x2A            ; 2 byte: giri di attesa del vblank nell'ultimo fotogramma (misura del carico)
@@ -115,6 +152,8 @@ SWSCR_Y equ 736                 ; area di lavoro: pagina 2, riga 224 (0x17000)
 pl_sw:  call sw_vwait
         call sw_show
         call snd_tick
+        ld bc,pal_st_i          ; dissolvenza in entrata (se in corso)
+        call seg3_tr
         call read_inputs
         ld a,7
         call readrow
@@ -203,12 +242,16 @@ tall_init: ld bc,tall_init_i
            jr sw_tr
 tall_decode: ld bc,tall_decode_i
            jr sw_tr
-ask_title: ld bc,ask_title_i            ; nome del livello prima di pubblicare (titolo.asm)
-           jp seg3_tr
+ask_title: ld a,14                      ; nome del livello (titolo.asm, in coda al segmento 14); i flag tornano come li lascia la routine
+           ld (0xB000),a
+           call ask_title_i
+           ld a,HEROSEG
+           ld (0xB000),a
+           jp fade_in                   ; si torna all'editor: palette normale (fade_in conserva AF: i flag restano)
 lb_call:   ld bc,lb_i                   ; classifica: A = livello della campagna (bit 7 = solo classifica)
-           jp seg3_tr
+           jr s3t
 hud_item:  ld bc,hud_item_i             ; A = tile raccolto
-           jp seg3_tr
+           jr s3t
 tall_spawn: ld bc,tall_spawn_all
            jr sw_tr
 tall_wt:   ld bc,tall_wt_i
@@ -217,12 +260,22 @@ irq_start: ld bc,irq_start_i
            jr sw_tr
 irq_stop:  ld bc,irq_stop_i
            jr sw_tr
+tpk_kill_p: ld bc,tpk_kill_i             ; nemico abbattuto di balzo (tpark.asm): DE = nemico
+           jr s3t
 hud_kill:  ld bc,hud_kill_i
-           jp seg3_tr
+           jr s3t
+story:     ld bc,story_i               ; cartello del capitolo / finale (swai.asm)
+           jr s3t
 hud_win:   ld bc,hud_win_i
-           jp seg3_tr
+           jr s3t
+act_read:  ld bc,act_read_i
+           jr s3t
+bul_fire:  ld bc,bul_fire_i             ; sparo (bullets.asm): da play_physics
+           jr s3t
+plat_hero: ld bc,plat_i                ; piattaforme mobili: trasporto e atterraggio (bullets.asm), da play_physics
+           jr s3t
 hud_die:   ld bc,hud_die_i
-           jp seg3_tr
+s3t:       jp seg3_tr
 view_geo:  ld bc,view_geo_i
 sw_tr:     ld a,3
            ld (0xB000),a

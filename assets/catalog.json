@@ -52,7 +52,7 @@
   "key": "CRATE",
   "nome": "Wooden crate",
   "categoria": "terrain",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Solid, decorative"
  },
  {
@@ -202,18 +202,18 @@
  {
   "id": 25,
   "key": "DOORT",
-  "nome": "Gate (top)",
+  "nome": "Exit door (top)",
   "categoria": "special",
   "classe": "marcatore",
-  "descrizione": "Opens with a key"
+  "descrizione": "Level exit, like the portal"
  },
  {
   "id": 26,
   "key": "DOORB",
-  "nome": "Gate (bottom)",
+  "nome": "Exit door (bottom)",
   "categoria": "special",
   "classe": "marcatore",
-  "descrizione": "Opens with a key"
+  "descrizione": "Level exit, like the portal"
  },
  {
   "id": 27,
@@ -572,7 +572,7 @@
   "key": "M24",
   "nome": "Chest left",
   "categoria": "castle",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -580,7 +580,7 @@
   "key": "M25",
   "nome": "Chest right",
   "categoria": "castle",
-  "classe": "solido",
+  "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -828,7 +828,7 @@
   "key": "M59",
   "nome": "Rocks A",
   "categoria": "castle",
-  "classe": "decorazione",
+  "classe": "solido",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -937,18 +937,130 @@
  },
  {
   "id": 117,
-  "key": "M80",
-  "nome": "Void",
+  "key": "BOSS",
+  "nome": "Boss start",
   "categoria": "castle",
   "classe": "decorazione",
-  "descrizione": "Il Maniero (N. Brogelli)"
+  "descrizione": "The colonel patrols 12 tiles to the right (32x32, 2 rows tall, flat floor)"
  },
  {
   "id": 118,
-  "key": "M81",
-  "nome": "Dark ladder (decor)",
+  "key": "PAGE",
+  "nome": "Diary page",
+  "categoria": "items",
+  "classe": "oggetto",
+  "descrizione": "Touch: +500 and a diary page (found once)"
+ },
+ {
+  "id": 119,
+  "key": "LEVER",
+  "nome": "Lever",
+  "categoria": "castle",
+  "classe": "marcatore",
+  "descrizione": "Touch to open the gates"
+ },
+ {
+  "id": 120,
+  "key": "GATE",
+  "nome": "Gate",
+  "categoria": "castle",
+  "classe": "solido",
+  "descrizione": "Solid until a lever is pulled"
+ },
+ {
+  "id": 121,
+  "key": "PLATH",
+  "nome": "Platform (horiz.)",
   "categoria": "castle",
   "classe": "decorazione",
-  "descrizione": "Il Maniero (N. Brogelli)"
+  "descrizione": "Start (left end): slides right until a tile blocks it"
+ },
+ {
+  "id": 122,
+  "key": "PLATV",
+  "nome": "Platform (vert.)",
+  "categoria": "castle",
+  "classe": "decorazione",
+  "descrizione": "Start (top): slides down until a tile blocks it"
+ },
+ {
+  "id": 123,
+  "key": "CHAMMO",
+  "nome": "Chest: ammo",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Action key: refills the ammo"
+ },
+ {
+  "id": 124,
+  "key": "CHLIFE",
+  "nome": "Chest: life",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Action key: +1 life (or treasure)"
+ },
+ {
+  "id": 125,
+  "key": "CHGOLD",
+  "nome": "Chest: treasure",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Action key: +500 points"
+ },
+ {
+  "id": 126,
+  "key": "CHTRAP",
+  "nome": "Chest: trap",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Action key: costs a life"
+ },
+ {
+  "id": 127,
+  "key": "CHREL",
+  "nome": "Relic casket",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Action key: relic, +1000 (found once)"
+ },
+ {
+  "id": 128,
+  "key": "LEVERON",
+  "nome": "Lever (pulled)",
+  "categoria": "castle",
+  "classe": "decorazione",
+  "descrizione": "Pulled lever"
+ },
+ {
+  "id": 129,
+  "key": "CHOPS",
+  "nome": "Chest (open)",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Opened chest"
+ },
+ {
+  "id": 130,
+  "key": "CHOPL",
+  "nome": "Chest (open, left)",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Opened big chest, left half"
+ },
+ {
+  "id": 131,
+  "key": "CHOPR",
+  "nome": "Chest (open, right)",
+  "categoria": "items",
+  "classe": "decorazione",
+  "descrizione": "Opened big chest, right half"
+ },
+ {
+  "id": 132,
+  "key": "TORCH2",
+  "nome": "Torch (frame B)",
+  "categoria": "decorations",
+  "classe": "decorazione",
+  "descrizione": "Animation frame of the torch: runtime only"
  }
 ]

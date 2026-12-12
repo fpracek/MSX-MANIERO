@@ -11,6 +11,7 @@ Uscite (cartella assets/):
 import json
 import os
 import random
+import re
 
 from PIL import Image, ImageDraw
 
@@ -812,8 +813,8 @@ CATALOG = [
     ("WATER", "Acqua", "liquidi", LIQUID, water, "Riempimento"),
     ("LADDER", "Scala di legno", "scalabili", CLIMB, ladder, "Su e giu'"),
     ("VINE", "Rampicante", "scalabili", CLIMB, vine, "Su e giu'"),
-    ("DOORT", "Portone (alto)", "speciali", TRIGGER, lambda: door(True), "Si apre con la chiave"),
-    ("DOORB", "Portone (basso)", "speciali", TRIGGER, lambda: door(False), "Si apre con la chiave"),
+    ("DOORT", "Porta d'uscita (alto)", "speciali", TRIGGER, lambda: door(True), "Uscita come il portale"),
+    ("DOORB", "Porta d'uscita (basso)", "speciali", TRIGGER, lambda: door(False), "Uscita come il portale"),
     ("COIN", "Moneta d'oro", "oggetti", PICKUP, coin, "Punti"),
     ("GEM", "Gemma", "oggetti", PICKUP, gem, "Molti punti"),
     ("KEY", "Chiave", "oggetti", PICKUP, key, "Apre i portoni"),
@@ -869,8 +870,8 @@ EN = {
     "WATER": ("Water", "liquids", "Fill"),
     "LADDER": ("Wooden ladder", "climbables", "Up and down"),
     "VINE": ("Vine", "climbables", "Up and down"),
-    "DOORT": ("Gate (top)", "special", "Opens with a key"),
-    "DOORB": ("Gate (bottom)", "special", "Opens with a key"),
+    "DOORT": ("Exit door (top)", "special", "Level exit, like the portal"),
+    "DOORB": ("Exit door (bottom)", "special", "Level exit, like the portal"),
     "COIN": ("Gold coin", "items", "Points"),
     "GEM": ("Gem", "items", "Worth 5 coins"),
     "KEY": ("Key", "items", "Opens gates"),
@@ -934,10 +935,164 @@ def add_maniero(tiles):
             tiles.append(t)
 
 
+def add_extra(tiles):
+    """Tile in coda (id dopo quelli del Maniero, cosi' i livelli esistenti non cambiano): leva (spenta / tirata) e cancello.
+    La leva e' un marcatore: al tocco diventa LEVERON e tutti i cancelli del livello (GATE, solidi) diventano vuoti."""
+    EX = [("LEVER", "Lever", "castle", TRIGGER, "Touch to open the gates"),
+          ("LEVERON", "Lever (pulled)", "castle", DECOR, "Pulled lever"),
+          ("GATE", "Gate", "castle", SOLID, "Solid until a lever is pulled"),
+          ("PLATH", "Platform (horiz.)", "castle", DECOR, "Start (left end): slides right until a tile blocks it"),
+          ("PLATV", "Platform (vert.)", "castle", DECOR, "Start (top): slides down until a tile blocks it"),
+          ("CHAMMO", "Chest: ammo", "items", SOLID, "Action key: refills the ammo"),
+          ("CHLIFE", "Chest: life", "items", SOLID, "Action key: +1 life (or treasure)"),
+          ("CHGOLD", "Chest: treasure", "items", SOLID, "Action key: +500 points"),
+          ("CHTRAP", "Chest: trap", "items", SOLID, "Action key: costs a life"),
+          ("CHOPS", "Chest (open)", "items", SOLID, "Opened chest"),
+          ("CHOPL", "Chest (open, left)", "items", SOLID, "Opened big chest, left half"),
+          ("CHOPR", "Chest (open, right)", "items", SOLID, "Opened big chest, right half"),
+          ("CHREL", "Relic casket", "items", SOLID, "Action key: relic, +1000 (found once)")]
+    cat0, til0 = len(CATALOG), len(tiles)
+    for key, name, cat, cl, desc in EX:
+        CATALOG.append((key, name, cat, cl, None, desc))
+    for on in (0, 1):                                        # indici della palette del Maniero: 1 nero, 6 marrone, 10 grigio, 9 rosso, 11 giallo
+        t = Tile(0)
+        t.rect(3, 13, 12, 14, 10)                            # base
+        t.rect(3, 15, 12, 15, 1)
+        if on:
+            t.line(8, 12, 12, 4, 6)
+            t.line(9, 12, 13, 4, 6)
+            t.disc(12.5, 3.5, 2, 11)
+        else:
+            t.line(8, 12, 3, 4, 6)
+            t.line(7, 12, 2, 4, 6)
+            t.disc(2.5, 3.5, 2, 9)
+        tiles.append(t)
+    g = Tile(1)                                              # cancello: sbarre di ferro su fondo nero
+    for x in (1, 5, 9, 13):
+        g.rect(x, 0, x + 1, 15, 10)
+        g.rect(x, 0, x, 15, 15)
+    g.rect(0, 2, 15, 3, 10)
+    g.rect(0, 12, 15, 13, 10)
+    tiles.append(g)
+    for vert in (0, 1):                                      # marcatori delle piattaforme mobili: tavola (marrone) + freccia gialla
+        t = Tile(0)
+        t.rect(0, 8, 15, 8, 1)
+        t.rect(0, 9, 15, 9, 7)
+        t.rect(0, 10, 15, 12, 6)
+        t.rect(0, 13, 15, 14, 5)
+        t.rect(0, 15, 15, 15, 1)
+        if vert:
+            t.line(8, 1, 8, 6, 11)
+            t.line(5, 4, 8, 7, 11)
+            t.line(11, 4, 8, 7, 11)
+        else:
+            t.line(11, 3, 15, 3, 11)
+            t.line(13, 1, 15, 3, 11)
+            t.line(13, 5, 15, 3, 11)
+        tiles.append(t)
+
+    def cbody(lock, band, body=6):                           # forziere chiuso: indici della palette del Maniero
+        t = Tile(0)
+        t.rect(1, 6, 14, 15, 1)
+        t.rect(2, 7, 13, 14, body)
+        t.rect(2, 3, 13, 7, 1)
+        t.rect(3, 4, 12, 6, 7)
+        t.rect(2, 10, 13, 10, 1)
+        t.rect(2, 7, 3, 14, band)
+        t.rect(12, 7, 13, 14, band)
+        t.rect(7, 8, 8, 12, lock)
+        t.rect(7, 8, 8, 8, 15)
+        return t
+    tiles.append(cbody(14, 10))                              # ammo: lucchetto azzurro
+    tiles.append(cbody(9, 10))                               # vita: lucchetto rosso
+    g = cbody(11, 11)                                        # tesoro: fasce dorate
+    g.rect(3, 4, 12, 4, 11)
+    tiles.append(g)
+    tr = cbody(9, 10, 5)                                     # esca: legno scuro, fasce di ferro, sigillo rosso
+    tr.rect(6, 7, 9, 12, 9)
+    tr.rect(6, 7, 9, 7, 15)
+    tiles.append(tr)
+    o = Tile(0)                                              # aperto (1 casella): coperchio alzato, oro dentro
+    o.rect(1, 0, 14, 5, 1)
+    o.rect(2, 1, 13, 4, 5)
+    o.rect(1, 6, 14, 15, 1)
+    o.rect(2, 7, 13, 14, 6)
+    o.rect(3, 6, 12, 8, 11)
+    o.px(5, 6, 15)
+    o.px(9, 7, 15)
+    o.rect(2, 10, 13, 10, 1)
+    tiles.append(o)
+    for left in (1, 0):                                      # aperto a 2 caselle (coppia M24/M25)
+        h = Tile(0)
+        x0, x1 = (1, 15) if left else (0, 14)
+        h.rect(x0, 0, x1, 5, 1)
+        h.rect(x0 + 1 if left else 0, 1, x1 if left else x1 - 1, 4, 5)
+        h.rect(x0, 6, x1, 15, 1)
+        h.rect(x0 + 1 if left else 0, 7, x1 if left else x1 - 1, 14, 6)
+        h.rect(x0 + 1 if left else 0, 6, x1 if left else x1 - 1, 8, 11)
+        h.px(5 if left else 10, 6, 15)
+        h.rect(x0 + 1 if left else 0, 10, x1 if left else x1 - 1, 10, 1)
+        tiles.append(h)
+    r = Tile(0)                                              # reliquiario: cofanetto dorato con gemma rossa
+    r.rect(1, 4, 14, 15, 1)
+    r.rect(2, 5, 13, 14, 11)
+    r.rect(2, 5, 13, 6, 15)
+    r.rect(2, 9, 13, 9, 1)
+    r.rect(2, 10, 13, 14, 7)
+    r.rect(6, 7, 9, 11, 1)
+    r.rect(7, 8, 8, 10, 9)
+    r.px(7, 8, 15)
+    r.rect(3, 2, 12, 3, 1)
+    r.rect(4, 3, 11, 3, 11)
+    tiles.append(r)
+    pg = Tile(0)                                             # pagina del diario: pergamena con righe di testo (sostituisce M81, non usato dalla campagna)
+    pg.rect(3, 1, 12, 14, 1)
+    pg.rect(4, 2, 11, 13, 11)
+    for y in (4, 6, 8, 10):
+        pg.rect(5, y, 10, y, 6)
+    pg.rect(10, 2, 11, 3, 1)
+    pg.px(10, 3, 15)
+    pg.rect(4, 12, 11, 13, 7)
+    i81 = [c[0] for c in CATALOG].index("M81")
+    CATALOG[i81] = ("PAGE", "Diary page", "items", PICKUP, None, "Touch: +500 and a diary page (found once)")
+    tiles[i81] = pg
+    bo = Tile(0)                                             # marcatore del boss (sostituisce M80, non usato): bandiera rossa col teschio
+    bo.rect(7, 1, 8, 14, 10)
+    bo.rect(8, 2, 14, 8, 1)
+    bo.rect(9, 3, 13, 7, 12)
+    bo.rect(10, 4, 12, 5, 15)
+    bo.px(11, 6, 1)
+    i80 = [c[0] for c in CATALOG].index("M80")
+    CATALOG[i80] = ("BOSS", "Boss start", "castle", DECOR, None, "The colonel patrols 12 tiles to the right (32x32, 2 rows tall, flat floor)")
+    tiles[i80] = bo
+    # i tile che si possono mettere nei livelli devono avere id < 128 (nella mappa RLE il bit 7 segna una ripetizione): quelli che
+    # nascono solo in gioco (leva tirata, forzieri aperti) vanno in fondo
+    perm = [0, 2, 3, 4, 5, 6, 7, 8, 12, 1, 9, 10, 11]
+    CATALOG[cat0:] = [CATALOG[cat0 + k] for k in perm]
+    tiles[til0:] = [tiles[til0 + k] for k in perm]
+    # fotogramma B della torcia (solo in gioco: bshot.asm trc_run alterna TORCH e TORCH2 con settile; non va messo nei livelli)
+    t2 = Tile(SKY)
+    t2.rect(7, 8, 8, 15, BRN)
+    t2.rect(7, 8, 7, 15, SND)
+    t2.rect(6, 7, 9, 8, STN)
+    t2.rect(6, 5, 9, 6, RED)
+    t2.rect(7, 3, 9, 5, GLD)
+    t2.px(9, 2, GLD)
+    t2.px(8, 4, WHT)
+    t2.px(10, 5, RED)
+    CATALOG.append(("TORCH2", "Torch (frame B)", "decorations", DECOR, None, "Animation frame of the torch: runtime only"))
+    tiles.append(t2)
+
+
+META_IDX = {"key": 0, "name": 1, "category": 2, "description": 5}      # campi di "meta" -> posizione nella tupla di CATALOG
+
+
 def apply_edits(tiles):
     """Riapplica i tile modificati con il Creator (Tile Studio, tools/Creator). assets/tile_edits.json contiene, per ogni tile
-    modificato, "pixels" (16 righe di 16 cifre esadecimali: indici della palette, 0 = cielo) e/o "class" (classe di collisione
-    0..9, vedi CLASS_NAMES). Senza il file non cambia nulla."""
+    modificato, "pixels" (16 righe di 16 cifre esadecimali: indici della palette, 0 = cielo), "class" (classe di collisione
+    0..9, vedi CLASS_NAMES) e/o "meta" (chiave T_, nome, categoria, descrizione nuovi; "orig_meta" = i valori di qui).
+    Senza il file non cambia nulla. Le chiavi rinominate valgono per tileset.inc e catalog.json: dentro questo script i tile
+    si chiamano sempre con la chiave originale."""
     path = os.path.join(OUT, "tile_edits.json")
     if not os.path.exists(path):
         return
@@ -959,7 +1114,26 @@ def apply_edits(tiles):
             c = int(e["class"])
             assert 0 <= c < len(CLASS_NAMES), "tile_edits.json: classe %d del tile %d non valida" % (c, i)
             CATALOG[i] = CATALOG[i][:3] + (c,) + CATALOG[i][4:]
+        if "meta" in e:
+            ok = e.get("orig_meta", {}).get("key", CATALOG[i][0]) == CATALOG[i][0]
+            if not ok:
+                print("tile_edits.json: tile %d: la chiave originale %s non e' piu' %s, testi e chiave ignorati"
+                      % (i, e["orig_meta"]["key"], CATALOG[i][0]))
+            for f, v in e["meta"].items() if ok else ():
+                if f not in META_IDX:
+                    continue
+                if f == "key":
+                    assert re.match(r"^[A-Z][A-Z0-9_]{0,15}$", v) and v != "COUNT", "tile_edits.json: chiave %r del tile %d non valida" % (v, i)
+                if f == "name":
+                    assert 0 < len(v) < 24 and all(32 <= ord(ch) < 127 and ch != '"' for ch in v), \
+                        "tile_edits.json: nome %r del tile %d non valido (ASCII, 1..23 caratteri, senza virgolette)" % (v, i)
+                c = list(CATALOG[i])
+                c[META_IDX[f]] = v
+                CATALOG[i] = tuple(c)
         n += 1
+    keys = [c[0] for c in CATALOG]
+    dup = sorted({k for k in keys if keys.count(k) > 1})
+    assert not dup, "tile_edits.json: chiavi ripetute %s" % dup
     print("%d tile modificati riapplicati da tile_edits.json" % n)
 
 
@@ -967,6 +1141,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     tiles = [c[4]() for c in CATALOG]
     add_maniero(tiles)
+    add_extra(tiles)
+    orig_keys = [c[0] for c in CATALOG]          # chiavi prima delle rinomine del Creator (la scena di prova le usa)
     apply_edits(tiles)
     n = len(CATALOG)
     assert n == len(tiles) and n <= 144
@@ -1045,7 +1221,7 @@ def main():
     # --- scena di prova 20x8 che usa i blocchi, per giudicare l'insieme ---
     W, H = 20, 9
     sc = [[0] * W for _ in range(H)]
-    T = {c[0]: i for i, c in enumerate(CATALOG)}
+    T = {k: i for i, k in enumerate(orig_keys)}
     for x in range(W):
         sc[7][x] = T["GRASS"]
         sc[8][x] = T["DIRT"]

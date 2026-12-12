@@ -4,7 +4,7 @@
 ; Camera a scatti di 8 colonne (scorrimento fluido = motore soccerlg, da integrare).
 GRAV    equ 0x0030
 MAXFALL equ 0x0400
-JUMPV   equ 0xFB80              ; -0x0480
+JUMPV   equ 0xFC60              ; -0x03A0: salto pieno ~33 px (poco piu' di 2 blocchi: si sale su un gradino di 2, non di 3)
 SPRINGV equ 0xF900              ; -0x0700
 ACC     equ 0x0030
 VMAX    equ 0x0180
@@ -38,7 +38,10 @@ p_cnt   equ V+0xBF
 
 ; ------------------------------------------------------------------------- avvio / fine
 do_play:
+        call fade_out           ; schermo nero (con dissolvenza) mentre il livello si disegna: poi la dissolvenza in entrata
         call play_init
+        ld a,1
+        ld (p_fd),a             ; dissolvenza in entrata: la fa il ciclo di gioco, dopo qualche fotogramma (pal_st_i, swai.asm)
 pl_loop:
         ld a,(sw_on)
         or a
@@ -52,6 +55,8 @@ pl_loop:
 pl_v38: call scroll_flip
 pl_vc:
         call snd_tick
+        ld bc,pal_st_i
+        call seg3_tr
         call read_inputs        ; tastiera + joystick; v_k8 = tasti del giocatore 1
         ld a,7
         call readrow
@@ -124,12 +129,17 @@ pw_s:   ld (p_cmax),hl
         ld a,(p_sw)
         and b
         ld (sw_on),a
-        ld hl,MAP               ; cerca il tile di partenza
+        ld hl,MAP               ; partenza: il portale (PORTB, parte bassa); senza portale il vecchio tile START
+        ld bc,MAPW*MAPH
+        ld a,T_PORTB
+        cpir
+        jr z,pi_fnd
+        ld hl,MAP
         ld bc,MAPW*MAPH
         ld a,T_START
         cpir
         jr nz,pi_def
-        dec hl
+pi_fnd: dec hl
         ld de,MAP
         or a
         sbc hl,de
@@ -299,21 +309,12 @@ play_end:
         ld a,(p_ring)
         or a
         call nz,ring_off
-        ld a,(p_win)            ; vittoria: si lascia suonare il jingle
-        or a
-        jr z,pe_nj
-        ld b,50
-pe_j:   push bc
-        call vwait
-        call snd_tick
-        pop bc
-        djnz pe_j
+        ld bc,fade_out_i        ; vittoria: si lascia suonare il jingle, con dissolvenza in uscita (swai.asm)
+        call seg3_tr
 pe_nj:  call snd_off
         call map_load
-        call vdp_wait
-        ld e,2
-        ld a,0x1F
-        call wrreg
+        ld bc,fade_end_i        ; pagina 0 visibile; se vittoria: pagina pulita e palette normale (swai.asm)
+        call seg3_tr
         ld a,(p_win)
         or a
         jr z,pe_quit
@@ -450,19 +451,12 @@ probe:  ld hl,(p_x)
         pop hl
         jp tclass
 
-; carry = la classe A (tile E) ferma il movimento
+; carry = la classe A (tile E) ferma il movimento (i marcatori, porta d'uscita DOORT/DOORB compresa, si attraversano)
 blocks: cp 1
         jr z,bl_y
         cp 6
         jr z,bl_y
-        cp 8
-        jr nz,bl_n
-        ld a,e
-        cp T_DOORT
-        jr z,bl_y
-        cp T_DOORB
-        jr z,bl_y
-bl_n:   or a
+        or a
         ret
 bl_y:   scf
         ret
@@ -480,32 +474,30 @@ pp_alive:
         ; --- ambiente: acqua / scala (punto centrale) ---
         ld bc,0x0808
         call probe
-        ld b,0
+        ld c,a                  ; classe del punto centrale (acqua e scala)
         cp 4
+        ld a,0
         jr nz,pp_nw
-        ld b,1
-pp_nw:  ld a,b
-        ld (p_water),a
-        ld bc,0x0808
-        call probe
-        ld b,0
+        inc a
+pp_nw:  ld (p_water),a
+        ld a,c
         cp 5
+        ld a,0
         jr nz,pp_nc
-        ld b,1
-pp_nc:  ld a,b
-        ld (p_cavail),a
+        inc a
+pp_nc:  ld (p_cavail),a
         or a
         jr nz,pp_cl
         xor a
         ld (p_climb),a
-pp_cl:  ; --- movimento orizzontale ---
+pp_cl:  call bul_fire           ; limite di velocita' sul terreno (p_vlim) e sparo (bullets.asm)
+        ; --- movimento orizzontale ---
         ld hl,(p_vx)
         ld a,(v_k8)
         bit 7,a
         jr z,pp_nr
         ld de,ACC
         add hl,de
-        ld a,(p_face)
         xor a
         ld (p_face),a
         jr pp_clamp
@@ -534,11 +526,7 @@ pp_fn:  ld de,ACC
         ld hl,0
         jr pp_vdone
 pp_clamp:
-        ld a,(p_water)
-        or a
-        ld de,VMAX
-        jr z,pp_mx
-        ld de,0x00C0
+        ld de,(p_vlim)
 pp_mx:  bit 7,h
         jr nz,pp_neg
         push hl
@@ -655,8 +643,6 @@ pp_gdone:
         ld b,12                 ; verso destra: bordo x+12
         call col_x
         jr nc,pp_xdone
-        call try_door           ; con una chiave il portone si apre
-        jr nc,pp_xdone
         ld hl,(p_x)
         ld de,12
         add hl,de
@@ -666,7 +652,7 @@ pp_gdone:
         ld de,-13
         add hl,de
         ld (p_x),hl
-        ld hl,0
+pp_xst: ld hl,0                 ; contro un muro: vx = 0, frazione azzerata
         ld (p_vx),hl
         xor a
         ld (p_xf),a
@@ -674,8 +660,6 @@ pp_gdone:
 pp_left:
         ld b,3
         call col_x
-        jr nc,pp_xdone
-        call try_door           ; con una chiave il portone si apre
         jr nc,pp_xdone
         ld hl,(p_x)
         ld de,3
@@ -686,10 +670,7 @@ pp_left:
         ld de,16-3
         add hl,de
         ld (p_x),hl
-        ld hl,0
-        ld (p_vx),hl
-        xor a
-        ld (p_xf),a
+        jr pp_xst
 pp_xdone:
         ; --- spostamento Y ---
         ld hl,(p_y)
@@ -766,6 +747,7 @@ pp_gset:
         ld a,1
         ld (p_ground),a
 pp_ydone:
+        call plat_hero          ; piattaforme mobili
         call touch_all
         call crumble_check
         jp crumble_update
@@ -824,6 +806,8 @@ land_at:
         push bc
         call probe
         pop bc
+        cp 5
+        call z,lad_ok
         push af
         call blocks
         jr c,la_y
@@ -850,10 +834,22 @@ la_y:   pop af
 la_n:   or a
         ret
 
+; scala (classe 5) sotto i piedi: e' un appoggio (come una piattaforma) se non ci si sta arrampicando e non si preme GIU' -> A = 2, altrimenti A = 5
+lad_ok: ld a,(v_k8)
+        and 0x40
+        ld hl,p_climb
+        or (hl)
+        ld a,5
+        ret nz
+        ld a,2
+        ret
+
 ; pavimento subito sotto i piedi (y+16) a x+B
 floor_at:
         ld c,16
         call probe
+        cp 5
+        call z,lad_ok
         push af
         call blocks
         jr c,fa_y
@@ -924,12 +920,14 @@ touch:  cp 3
         cp 8
         ret nz
         ld a,e
-        cp T_PORTT
+        cp T_DOORT              ; uscita: la porta (DOORT sopra DOORB); il portale e' la partenza e si attraversa
         jr z,t_win
-        cp T_PORTB
+        cp T_DOORB
         jr z,t_win
         cp T_SPRING
         jr z,t_spring
+        cp T_LEVER
+        jr z,t_lever
         cp T_CHKPT
         ret nz
         ld a,(p_tcol)           ; checkpoint: da qui si riparte
@@ -949,19 +947,10 @@ touch:  cp 3
         add hl,hl
         ld (p_sy),hl
         ret
-t_win:  ld a,(p_needk)          ; con una chiave nel livello l'uscita funziona solo a chiave raccolta
-        or a
-        jr z,tw_ok
-        ld a,(p_keys)
-        or a
-        ret z
-tw_ok:  call hud_win
-        ld a,1
-        ld (p_win),a
-        ld (p_exit),a
-        call snd_music_off
-        ld a,SFX_WIN
-        jp sfx_a
+t_lever: ld bc,lever_i         ; leva: apre i cancelli (bullets.asm)
+        jr t_sw3
+t_win:  ld bc,door_try_i        ; uscita: tasto azione e chiave (hud.asm, segmento 3)
+t_sw3:   jp seg3_tr
 t_spring:
         ld hl,(p_vy)
         bit 7,h

@@ -1,0 +1,2 @@
+peer: slot 0
+peer: rimandati 300

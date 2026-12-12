@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 
 namespace IlManiero.Creator.Model
@@ -38,12 +39,18 @@ namespace IlManiero.Creator.Model
 
         public List<Step> Route;                 // percorso del bot (null = nessuno)
         public HashSet<int> Reach = new HashSet<int>();      // punti d'appoggio raggiungibili (porte aperte): r*W+c
-        HashSet<int> _closed = new HashSet<int>();
 
-        LevelCheck(Level l, TileSet t) { L = l; T = t; W = l.W; H = l.H; }
+        LevelCheck(Level l, TileSet t) { L = l; T = t; W = l.W; H = l.H; SX = l.StartX; SY = l.StartY; }
+        /// <summary>Partenza usata dai controlli: quella del gioco (portale o START), altrimenti l'intestazione.</summary>
+        int SX, SY;
 
         int Tile(int c, int r) { return c >= 0 && c < W && r >= 0 && r < H ? L.Tiles[r * W + c] : 0xFF; }
-        int Cls(int t) { return t == 0xFF ? -1 : (int)T.Cls(t); }
+        int Cls(int t) { return t == 0xFF ? -1 : _gatesOpen && t == T.Gate ? 0 : (int)T.Cls(t); }
+        /// <summary>I cancelli (T_GATE) contano come vuoti: una leva e' raggiungibile (toccarla li apre tutti, src/bullets.asm lv_x).</summary>
+        bool _gatesOpen;
+        int[] _low, _rch;                        // RC_LOW / RC_RCH del modello dell'editor (la seconda passata riparte da qui)
+        bool HasGates() { return T.Gate >= 0 && Array.IndexOf(L.Tiles, (byte)T.Gate) >= 0; }
+        IEnumerable<int> Levers() { return Enumerable.Range(0, W * H).Where(i => T.Lever >= 0 && L.Tiles[i] == T.Lever); }
 
         public static List<Issue> Run(Level l, TileSet ts) { List<Step> r; return Run(l, ts, out r); }
 
@@ -62,23 +69,76 @@ namespace IlManiero.Creator.Model
             return list;
         }
 
-        bool HasStart() { return L.Inside(L.StartX, L.StartY); }
+        bool HasStart() { return L.Inside(SX, SY); }
+
+        /// <summary>
+        /// Cella della moneta bonus (src/bullets.asm, bm_init). Se il livello ha il record EP_BONUS (posizione scelta a mano con lo
+        /// strumento Posiziona bonus) e' quella; altrimenti la prima moneta-tile (T_COIN) che il motore trova scorrendo la mappa
+        /// grande BIG riga per riga. Livelli alti: dall'alto in basso, ogni riga da sinistra. Livelli normali: flat_conv (tall.asm)
+        /// mette le colonne 0-62 nelle righe 0-11 di BIG e le colonne 63-126 nelle righe 16-27, quindi prima la meta' sinistra
+        /// (riga per riga), poi quella destra. Null = nessuna moneta: la moneta bonus non compare.
+        /// </summary>
+        public static Point? BonusCoin(Level l, TileSet ts)
+        {
+            var auto = FirstCoin(l, ts);
+            if (auto == null) return null;          // senza monete la moneta bonus non compare, anche se posizionata
+            var b = l.BonusRec;
+            return b != null && l.Inside(b.Col, b.Row) ? new Point(b.Col, b.Row) : auto;
+        }
+
+        /// <summary>La prima moneta nell'ordine di scansione del motore (posizione automatica della moneta bonus).</summary>
+        public static Point? FirstCoin(Level l, TileSet ts)
+        {
+            if (ts.Coin < 0) return null;
+            var halves = l.Tall ? new[] { new[] { 0, Math.Min(l.W, 63) } } : new[] { new[] { 0, Math.Min(l.W, 63) }, new[] { 63, Math.Min(l.W, 127) } };
+            foreach (var h in halves)
+                for (int r = 0; r < l.H; r++)
+                    for (int c = h[0]; c < h[1]; c++)
+                        if (l[c, r] == ts.Coin) return new Point(c, r);
+            return null;
+        }
 
         static Issue E(Severity s, string t, int c = -1, int r = -1) { return new Issue { Level = s, Text = t, Col = c, Row = r }; }
 
         // ------------------------------------------------------------------ struttura e limiti del motore
         void Structure(List<Issue> list)
         {
+            var bonus = BonusCoin(L, T);
+            if (bonus == null)
+                list.Add(E(Severity.Avviso, "Nessuna moneta (COIN): la moneta bonus non compare (niente +100 ne' PERFECT)"));
+            else
+                list.Add(E(Severity.Info, string.Format(L.BonusRec != null
+                               ? "Moneta bonus: colonna {0}, riga {1} (posizionata a mano; strumento Posiziona bonus, destro = automatica)"
+                               : "Moneta bonus: colonna {0}, riga {1} (la prima moneta che il motore trova; strumento Posiziona bonus per sceglierla)",
+                               bonus.Value.X, bonus.Value.Y), bonus.Value.X, bonus.Value.Y));
+            var br = L.BonusRec;
+            if (br != null)
+            {
+                if (L.Ents.Count(e => e.IsBonus) > 1) list.Add(E(Severity.Avviso, "Piu' record della moneta bonus: il motore usa il primo"));
+                if (!L.Inside(br.Col, br.Row)) list.Add(E(Severity.Errore, "Moneta bonus fuori dalla mappa"));
+                else
+                {
+                    int ct = L[br.Col, br.Row], cc = Cls(ct);
+                    if (!L.Tall && br.Col > 126) list.Add(E(Severity.Errore, "Moneta bonus nella colonna 127: il motore non la legge (max 126)", br.Col, br.Row));
+                    if (T.IsEnemy(ct)) list.Add(E(Severity.Errore, "Moneta bonus sulla cella di un nemico: il nemico prenderebbe il record come proprieta'", br.Col, br.Row));
+                    else if (cc == 1 || cc == 3 || cc == 4 || cc == 6)
+                        list.Add(E(Severity.Avviso, "Moneta bonus in una cella " + T.Cls(ct) + ": l'eroe non puo' raggiungerla", br.Col, br.Row));
+                }
+            }
             bool sizeOk = (W == Level.NormalW && H == Level.NormalH) || (W == Level.TallW && H == Level.TallH);
             if (!sizeOk)
                 list.Add(E(Severity.Errore, string.Format("Dimensione {0}x{1}: il motore legge solo livelli 128x12 (normali) o 64x32 (alti)", W, H)));
 
+            if (W == Level.NormalW && H == Level.NormalH)
+                for (int r = 0; r < H; r++)
+                    if (L[W - 1, r] != 0) { list.Add(E(Severity.Errore, "I livelli normali hanno al massimo 127 colonne: l'ultima (127) non viene giocata (il motore aggiunge una colonna vuota davanti)", W - 1, r)); break; }
             int used = L.UsedWidth();
             if (used == 0) { list.Add(E(Severity.Errore, "Mappa vuota")); return; }
             if (used < 16) list.Add(E(Severity.Avviso, "Il livello e' largo solo " + used + " colonne (una schermata ne mostra 16)"));
 
-            var starts = new List<int>();
-            int exits = 0, exitTops = 0, keys = 0, doors = 0, enemies = 0;
+            var starts = new List<int>();     // tile START (vecchia partenza)
+            var portals = new List<int>();    // portali (PORTB): la partenza
+            int exits = 0, exitTops = 0, keys = 0, enemies = 0;
             for (int r = 0; r < H; r++)
                 for (int c = 0; c < W; c++)
                 {
@@ -87,49 +147,57 @@ namespace IlManiero.Creator.Model
                     if (t == T.Start) starts.Add(r * W + c);
                     if (t == T.PortB)
                     {
+                        portals.Add(r * W + c);
+                        if (r == 0 || L[c, r - 1] != T.PortT) list.Add(E(Severity.Avviso, "Portale (partenza) senza la parte alta (PORTT) sopra", c, r));
+                    }
+                    if (t == T.DoorB)
+                    {
                         exits++;
-                        if (L[c, r - 1] == T.PortT) exitTops++;
-                        else list.Add(E(Severity.Avviso, "Portale senza la parte alta (PORTT) sopra", c, r));
+                        if (r > 0 && L[c, r - 1] == T.DoorT) exitTops++;
+                        else list.Add(E(Severity.Avviso, "Porta (uscita) senza la parte alta (DOORT) sopra", c, r));
                     }
                     if (t == T.Key) keys++;
-                    if (t == T.DoorT || t == T.DoorB) doors++;
                     if (T.IsEnemy(t)) enemies++;
                 }
 
-            // partenza: tile START e intestazione
-            if (!HasStart()) list.Add(E(Severity.Errore, "Partenza fuori dalla mappa"));
-            else
+            // partenza: il portale (PORTB) o, senza portale, il tile START; l'intestazione deve indicare la stessa cella
+            var es = L.EngineStart(T);
+            if (es == null) list.Add(E(Severity.Errore, "Partenza: manca il portale (PORTT sopra PORTB) che indica dove parte l'eroe"));
+            else if (es.Value.X != L.StartX || es.Value.Y != L.StartY)
+                list.Add(E(Severity.Avviso, "Il gioco fa partire l'eroe dal " + (portals.Count > 0 ? "portale" : "tile START") + " in (" + es.Value.X + "," + es.Value.Y +
+                           "), l'intestazione dice (" + L.StartX + "," + L.StartY + "): salvando si allinea", es.Value.X, es.Value.Y));
+            if (portals.Count > 1) list.Add(E(Severity.Avviso, portals.Count + " portali: il gioco parte dal primo (in alto a sinistra)", portals[1] % W, portals[1] / W));
+            if (portals.Count > 0 && starts.Count > 0) list.Add(E(Severity.Info, "C'e' anche il tile START: con il portale non serve (il gioco lo ignora)", starts[0] % W, starts[0] / W));
+            if (portals.Count == 0 && starts.Count > 1) list.Add(E(Severity.Avviso, starts.Count + " tile START: il gioco parte dal primo", starts[1] % W, starts[1] / W));
+            if (es != null)
             {
-                if (L[L.StartX, L.StartY] != T.Start)
-                    list.Add(E(Severity.Avviso, "Nella cella di partenza non c'e' il tile START", L.StartX, L.StartY));
-                int below = L[L.StartX, L.StartY + 1];
+                SX = es.Value.X; SY = es.Value.Y;                   // i controlli seguenti partono da dove parte il gioco
+                int below = L[SX, SY + 1];
                 var cb = Cls(below);
                 if (cb != 1 && cb != 2 && cb != 6)
-                    list.Add(E(Severity.Info, "La partenza non poggia direttamente su un pavimento: l'eroe cade", L.StartX, L.StartY));
+                    list.Add(E(Severity.Info, "La partenza non poggia direttamente su un pavimento: l'eroe cade", SX, SY));
             }
-            if (starts.Count == 0) list.Add(E(Severity.Errore, "Manca il tile START (partenza)"));
-            if (starts.Count > 1) list.Add(E(Severity.Avviso, starts.Count + " tile START: vale la partenza dell'intestazione (" + L.StartX + "," + L.StartY + ")", starts[1] % W, starts[1] / W));
 
-            if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (portale: PORTT sopra PORTB)"));
-            if (doors > 0 && keys == 0) list.Add(E(Severity.Avviso, "Ci sono portoni ma nessuna chiave"));
+            if (exits == 0) list.Add(E(Severity.Errore, "Manca l'uscita (porta: DOORT sopra DOORB)"));
             if (keys > 0) list.Add(E(Severity.Info, "C'e' una chiave: l'uscita si apre solo dopo averla presa"));
 
             // nemici
             if (enemies > Level.MaxEnemies)
                 list.Add(E(Severity.Errore, enemies + " nemici: il motore ne gestisce al massimo " + Level.MaxEnemies + " (gli altri spariscono)"));
             if (L.Ents.Count > Level.MaxEnemies)
-                list.Add(E(Severity.Errore, L.Ents.Count + " record di nemici: al massimo " + Level.MaxEnemies));
+                list.Add(E(Severity.Errore, L.Ents.Count + " record (nemici + moneta bonus): al massimo " + Level.MaxEnemies));
             var seen = new HashSet<int>();
             foreach (var e in L.Ents)
             {
+                if (e.IsBonus) continue;    // record della moneta bonus: controllato sopra
                 if (!L.Inside(e.Col, e.Row)) { list.Add(E(Severity.Errore, "Record di nemico fuori dalla mappa")); continue; }
                 if (!T.IsEnemy(L[e.Col, e.Row])) list.Add(E(Severity.Avviso, "Record di nemico senza goblin/pipistrello nella cella: non viene usato", e.Col, e.Row));
                 if (!seen.Add(e.Row * W + e.Col)) list.Add(E(Severity.Avviso, "Due record per la stessa cella", e.Col, e.Row));
-                if (e.Ai > 3) list.Add(E(Severity.Errore, "Comportamento " + e.Ai + " sconosciuto (0-3)", e.Col, e.Row));
+                if (e.Ai > 7) list.Add(E(Severity.Errore, "Comportamento " + e.Ai + " sconosciuto (0-7)", e.Col, e.Row));
                 if (e.Speed < 1 || e.Speed > 3) list.Add(E(Severity.Errore, "Velocita' " + e.Speed + " fuori da 1-3", e.Col, e.Row));
                 if (e.Hp < 1 || e.Hp > 3) list.Add(E(Severity.Errore, "Vita " + e.Hp + " fuori da 1-3", e.Col, e.Row));
                 if (e.Detect < 1 || e.Detect > 15) list.Add(E(Severity.Errore, "Rilevamento " + e.Detect + " fuori da 1-15", e.Col, e.Row));
-                if (e.Sprite > 3) list.Add(E(Severity.Errore, "Sprite " + e.Sprite + " sconosciuto (0-3)", e.Col, e.Row));
+                if (e.Sprite > 3) list.Add(E(Severity.Errore, "Sprite " + e.Sprite + " sconosciuto (0-7)", e.Col, e.Row));
                 if (L[e.Col, e.Row] == T.Goblin)
                 {
                     int cb = Cls(L[e.Col, e.Row + 1]);
@@ -147,10 +215,45 @@ namespace IlManiero.Creator.Model
         }
 
         // ------------------------------------------------------------------ modello dell'editor (swreach.asm / make_levels.check)
+        /// <summary>Come rc_scan + rc_gs (swreach.asm, bullets.asm): prima a cancelli chiusi; se ci sono cancelli e una leva e'
+        /// raggiungibile (criterio delle monete), di nuovo con i cancelli aperti.</summary>
         void EditorModel(List<Issue> list)
         {
-            var low = Enumerable.Repeat(255, W).ToArray();
-            var rch = Enumerable.Repeat(255, W).ToArray();
+            _gatesOpen = false;
+            var coinOk = EditorReach(list);
+            if (coinOk == null) return;
+            if (HasGates())
+            {
+                var lever = Levers().Where(i => coinOk(i % W, i / W)).Select(i => (int?)i).FirstOrDefault();
+                if (lever != null)
+                {
+                    _gatesOpen = true;
+                    coinOk = EditorReach(null, true);         // come rc_pass2: si riparte da cio' che si raggiungeva a cancelli chiusi
+                    list.Add(E(Severity.Info, "Controllo C del gioco: la leva si raggiunge, i cancelli si considerano aperti", lever.Value % W, lever.Value / W));
+                }
+                else if (Levers().Any())
+                    list.Add(E(Severity.Avviso, "Controllo C del gioco: nessuna leva raggiungibile, i cancelli restano chiusi", Levers().First() % W, Levers().First() / W));
+                else
+                    list.Add(E(Severity.Avviso, "Ci sono cancelli (GATE) ma nessuna leva: restano chiusi per sempre"));
+            }
+            for (int r = 0; r < H; r++)
+                for (int c = 0; c < W; c++)
+                    if (T.IsPickup(Tile(c, r)) && !coinOk(c, r))
+                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: oggetto irraggiungibile", c, r));
+            for (int r = 0; r < H; r++)
+                for (int c = 0; c < W; c++)
+                    if (Tile(c, r) == T.DoorB && !coinOk(c, r))
+                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: uscita irraggiungibile", c, r));
+            _gatesOpen = false;
+        }
+
+        /// <summary>Una passata del modello: restituisce il criterio "raggiungibile" delle monete (null se la partenza non poggia;
+        /// l'errore va in list se non e' null).</summary>
+        Func<int, int, bool> EditorReach(List<Issue> list, bool keep = false)
+        {
+            if (!keep || _low == null) { _low = Enumerable.Repeat(255, W).ToArray(); _rch = Enumerable.Repeat(255, W).ToArray(); }
+            var low = _low;
+            var rch = _rch;
             Func<int, int, bool> stand = (c, r) =>
             {
                 if (r >= H - 1) return false;
@@ -171,9 +274,9 @@ namespace IlManiero.Creator.Model
                 if (r < low[c]) { low[c] = r; ch = true; }
                 return ch;
             };
-            int sx = L.StartX, rr0 = L.StartY;
+            int sx = SX, rr0 = SY;
             while (rr0 < H && !stand(sx, rr0)) rr0++;
-            if (rr0 >= H) { list.Add(E(Severity.Errore, "Partenza: sotto non c'e' nessun appoggio", L.StartX, L.StartY)); return; }
+            if (rr0 >= H) { if (list != null) list.Add(E(Severity.Errore, "Partenza: sotto non c'e' nessun appoggio", SX, SY)); return null; }
             upd(sx, rr0);
             Func<int, bool> col = c =>
             {
@@ -216,28 +319,16 @@ namespace IlManiero.Creator.Model
                 }
                 return false;
             };
-            int bad = 0;
-            for (int r = 0; r < H; r++)
-                for (int c = 0; c < W; c++)
-                    if (T.IsPickup(Tile(c, r)) && !coinOk(c, r))
-                    {
-                        bad++;
-                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: oggetto irraggiungibile", c, r));
-                    }
-            for (int r = 0; r < H; r++)
-                for (int c = 0; c < W; c++)
-                    if (Tile(c, r) == T.PortB && !coinOk(c, r))
-                        list.Add(E(L.Tall ? Severity.Avviso : Severity.Errore, "Controllo C del gioco: uscita irraggiungibile", c, r));
+            return coinOk;
         }
 
         // ------------------------------------------------------------------ pianificatore (make_levels.plan)
-        bool _open;
         bool Full(int c, int r)
         {
             int t = Tile(c, r);
             if (t == 0xFF) return true;
             int k = Cls(t);
-            return k == 1 || k == 6 || (!_open && (t == T.DoorT || t == T.DoorB));
+            return k == 1 || k == 6;
         }
         bool Stand(int c, int r)
         {
@@ -344,8 +435,7 @@ namespace IlManiero.Creator.Model
 
         void Planner(List<Issue> list)
         {
-            int sx = L.StartX, r = L.StartY;
-            _open = false;
+            int sx = SX, r = SY;
             while (r < H - 1 && !Stand(sx, r)) r++;
             if (!Stand(sx, r)) return;          // gia' segnalato dal modello dell'editor
             int cur = r * W + sx;
@@ -353,13 +443,24 @@ namespace IlManiero.Creator.Model
             var goals = new List<int>();
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.Key) goals.Add(y * W + x);
             int exit = -1;
-            for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.PortB) { exit = y * W + x; break; }
+            for (int y = 0; y < H && exit < 0; y++) for (int x = 0; x < W; x++) if (Tile(x, y) == T.DoorB) { exit = y * W + x; break; }   // come swreach.asm
             bool hasKey = goals.Count > 0;
 
-            _open = false;
-            _closed = Flood(cur);
-            _open = true;
+            _gatesOpen = false;
             Reach = Flood(cur);
+            // leve e cancelli: se una leva e' alla portata (stessa tolleranza degli oggetti), il percorso passa prima dalla leva
+            // (a cancelli chiusi) e da li' in poi i cancelli sono aperti
+            int leverGoal = -1, leverCell = -1;
+            if (HasGates())
+            {
+                foreach (int lv in Levers())
+                {
+                    leverGoal = Near(lv % W, lv / W);
+                    if (leverGoal >= 0) { leverCell = lv; break; }
+                }
+                if (leverGoal >= 0) { var closed = Reach; _gatesOpen = true; Reach = Flood(cur); Reach.UnionWith(closed); }
+                else if (Levers().Any()) list.Add(E(Severity.Avviso, "Pianificatore: nessuna leva alla portata dell'eroe, i cancelli restano chiusi", Levers().First() % W, Levers().First() / W));
+            }
 
             // oggetti lontani da ogni punto raggiungibile (stessa tolleranza di make_levels.py: +-2 colonne, 0..3 righe sotto)
             for (int y = 0; y < H; y++)
@@ -376,28 +477,46 @@ namespace IlManiero.Creator.Model
                     if (!ok) list.Add(E(Severity.Avviso, "Pianificatore: oggetto fuori dalla portata dell'eroe", x, y));
                 }
 
-            if (exit < 0) return;
+            if (exit < 0) { _gatesOpen = false; return; }
             goals.Add(exit);
-            if (hasKey && _closed.Contains(exit) && Enumerable.Range(0, W * H).Any(i => L.Tiles[i] == T.DoorT))
-                list.Add(E(Severity.Avviso, "Il portone si puo' aggirare: l'uscita si raggiunge senza la chiave", exit % W, exit / W));
+            if (leverGoal >= 0) goals.Insert(0, leverGoal);
 
             var route = new List<Step>();
             for (int gi = 0; gi < goals.Count; gi++)
             {
-                _open = gi == goals.Count - 1 && goals.Count > 1;      // il portone si apre dopo aver preso la chiave
+                bool toLever = leverGoal >= 0 && gi == 0;
+                _gatesOpen = leverGoal >= 0 && !toLever;           // la leva si raggiunge a cancelli chiusi, poi sono aperti
                 var steps = Leg(cur, goals[gi]);
                 if (steps == null)
                 {
-                    int g = goals[gi];
-                    list.Add(E(Severity.Errore, gi == goals.Count - 1 ? "Pianificatore: nessun percorso fino all'uscita" : "Pianificatore: nessun percorso fino alla chiave", g % W, g / W));
+                    int g = toLever ? leverCell : goals[gi];
+                    list.Add(E(Severity.Errore, gi == goals.Count - 1 ? "Pianificatore: nessun percorso fino all'uscita" :
+                                                toLever ? "Pianificatore: nessun percorso fino alla leva" : "Pianificatore: nessun percorso fino alla chiave", g % W, g / W));
                     Route = null;
+                    _gatesOpen = false;
                     return;
                 }
                 route.AddRange(steps);
                 if (steps.Count > 0) cur = steps[steps.Count - 1].Row * W + steps[steps.Count - 1].Col;
             }
             Route = route;
-            list.Add(E(Severity.Info, "Pianificatore: percorso partenza -> " + (hasKey ? "chiave -> " : "") + "uscita trovato (" + route.Count + " passi)"));
+            _gatesOpen = false;
+            list.Add(E(Severity.Info, "Pianificatore: percorso partenza -> " + (leverGoal >= 0 ? "leva -> " : "") + (hasKey ? "chiave -> " : "") + "uscita trovato (" + route.Count + " passi)"));
+        }
+
+        /// <summary>Punto d'appoggio raggiungibile (Reach) da cui si tocca la cella (c, r): la cella stessa, se no il piu' vicino entro
+        /// +-2 colonne e 0..3 righe sotto (la tolleranza degli oggetti). -1 se non c'e'.</summary>
+        int Near(int c, int r)
+        {
+            if (Reach.Contains(r * W + c)) return r * W + c;
+            for (int dy = 0; dy < 4; dy++)
+                for (int d = 0; d <= 2; d++)
+                    foreach (int dx in d == 0 ? new[] { 0 } : new[] { -d, d })
+                    {
+                        int cx = c + dx, cy = r + dy;
+                        if (cx >= 0 && cx < W && cy >= 0 && cy < H && Reach.Contains(cy * W + cx)) return cy * W + cx;
+                    }
+            return -1;
         }
     }
 }

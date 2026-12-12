@@ -116,9 +116,23 @@ T_M74     equ 113
 T_M75     equ 114
 T_M77     equ 115
 T_M78     equ 116
-T_M80     equ 117
-T_M81     equ 118
-T_COUNT   equ 119
+T_BOSS    equ 117
+T_PAGE    equ 118
+T_LEVER   equ 119
+T_GATE    equ 120
+T_PLATH   equ 121
+T_PLATV   equ 122
+T_CHAMMO  equ 123
+T_CHLIFE  equ 124
+T_CHGOLD  equ 125
+T_CHTRAP  equ 126
+T_CHREL   equ 127
+T_LEVERON equ 128
+T_CHOPS   equ 129
+T_CHOPL   equ 130
+T_CHOPR   equ 131
+T_TORCH2  equ 132
+T_COUNT   equ 133
 
 C_VUOTO    equ 0
 C_SOLIDO   equ 1
@@ -133,11 +147,12 @@ C_DECORAZIONE equ 9
 
 ; classe di collisione di ogni tile (1 byte per tile)
 tile_class:
-        db 0,1,1,1,1,1,1,1,1,9,2,2,2,6,1,6
+        db 0,1,1,1,1,1,9,1,1,9,2,2,2,6,1,6
         db 6,8,3,3,3,4,4,5,5,8,8,7,7,7,7,6
         db 8,8,8,8,9,9,9,9,9,9,9,9,9,9,9,9
         db 9,9,9,8,8,1,1,9,9,1,1,1,9,1,1,1
-        db 9,9,9,9,9,9,9,1,1,1,2,2,2,2,2,9
+        db 9,9,9,9,9,9,9,9,9,1,2,2,2,2,2,9
         db 9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9
-        db 5,9,2,9,2,2,2,9,9,9,9,9,9,9,9,1
-        db 9,9,9,9,9,9,9
+        db 5,9,2,9,2,2,2,1,9,9,9,9,9,9,9,1
+        db 9,9,9,9,9,9,7,8,1,9,9,9,9,9,9,9
+        db 9,9,9,9,9

@@ -91,6 +91,7 @@ namespace IlManiero.Creator.Model
                             if (id < 0 || id >= Count) continue;
                             if (e.TryGetValue("orig", out o)) Orig[id] = FromRows(o);
                             if (e.TryGetValue("orig_class", out o)) OrigClass[id] = (TileClass)Convert.ToInt32(o);
+                            LoadOrigMeta(id, e);
                         }
                 }
                 catch { }
@@ -137,10 +138,10 @@ namespace IlManiero.Creator.Model
         public bool IsPixelEdited(int id) { byte[] o; return Orig.TryGetValue(id, out o) && !o.SequenceEqual(Pix[id]); }
         /// <summary>La classe di collisione del tile e' cambiata rispetto all'originale.</summary>
         public bool IsClassEdited(int id) { TileClass c; return OrigClass.TryGetValue(id, out c) && c != Info[id].Class; }
-        /// <summary>Pixel o classe cambiati.</summary>
-        public bool IsEdited(int id) { return IsPixelEdited(id) || IsClassEdited(id); }
+        /// <summary>Pixel, classe, testi o chiave cambiati.</summary>
+        public bool IsEdited(int id) { return IsPixelEdited(id) || IsClassEdited(id) || IsMetaEdited(id); }
 
-        public IEnumerable<int> EditedIds { get { return Orig.Keys.Concat(OrigClass.Keys).Distinct().Where(IsEdited).OrderBy(i => i); } }
+        public IEnumerable<int> EditedIds { get { return Orig.Keys.Concat(OrigClass.Keys).Concat(OrigMeta.Keys).Distinct().Where(IsEdited).OrderBy(i => i); } }
 
         /// <summary>Nuova classe di collisione di un tile (la usano subito la verifica dei livelli e i suggerimenti), da salvare.</summary>
         public void SetClass(int id, TileClass c)
@@ -181,16 +182,6 @@ namespace IlManiero.Creator.Model
             for (int i = 0; i < cls.Length; i += 16)
                 sb.Append("        db " + string.Join(",", cls.Skip(i).Take(16).Select(c => c.ToString())) + nl);
             return inc.Substring(0, start) + sb + inc.Substring(end);
-        }
-
-        /// <summary>Riscrive il campo "classe" delle voci di catalog.json, lasciando invariato il resto del testo.</summary>
-        string WriteCatalogClasses(string json)
-        {
-            return System.Text.RegularExpressions.Regex.Replace(json, "(\"id\":\\s*(\\d+),[^{}]*?\"classe\":\\s*\")([^\"]*)(\")", m =>
-            {
-                int id = int.Parse(m.Groups[2].Value);
-                return id < Count ? m.Groups[1].Value + ClassNames[(int)Info[id].Class] + m.Groups[4].Value : m.Value;
-            });
         }
 
         /// <summary>Posizioni di una sequenza di byte in un buffer.</summary>
@@ -268,16 +259,24 @@ namespace IlManiero.Creator.Model
             var before = SegFiles.Select(f => { string p = Path.Combine(assets, f); return File.Exists(p) ? File.ReadAllBytes(p) : null; }).ToArray();
             var segs = Segments();
 
-            // classi di collisione: tabella tile_class di tileset.inc (compilata nella ROM) e campo "classe" di catalog.json
-            string incf = Path.Combine(assets, "tileset.inc"), catf = Path.Combine(assets, "catalog.json");
+            // classi di collisione e chiavi: tabella tile_class e righe T_xxx di tileset.inc (la tabella e' compilata nella ROM);
+            // catalog.json (chiave, nome, categoria, classe, descrizione); tilenames.inc (nomi, nel segmento 2 della ROM)
+            string incf = Path.Combine(assets, "tileset.inc"), catf = Path.Combine(assets, "catalog.json"), namf = Path.Combine(assets, "tilenames.inc");
             string inc = File.ReadAllText(incf);
             byte[] oldCls = ReadClassTable(inc), newCls = ClassTable();
             bool clsChanged = oldCls == null || !oldCls.Take(Count).SequenceEqual(newCls);
-            if (clsChanged)
-            {
-                File.WriteAllText(incf, WriteClassTable(inc, newCls), Encoding.ASCII);
-                if (File.Exists(catf)) File.WriteAllText(catf, WriteCatalogClasses(File.ReadAllText(catf, Encoding.UTF8)), new UTF8Encoding(false));
-            }
+            string newInc = WriteKeys(clsChanged ? WriteClassTable(inc, newCls) : inc);
+            bool keysChanged = WriteKeys(inc) != inc;
+            if (newInc != inc) File.WriteAllText(incf, newInc, Encoding.ASCII);
+            // a capo come nel file che c'e' (gen_tiles.py su Windows scrive \r\n)
+            Func<string, string, string> eol = (text, old) => old.Contains("\r\n") ? text.Replace("\n", "\r\n") : text;
+            string oldCat = File.Exists(catf) ? File.ReadAllText(catf, Encoding.UTF8) : "";
+            string cat = eol(CatalogJson(), oldCat);
+            if (oldCat != cat) File.WriteAllText(catf, cat, new UTF8Encoding(false));
+            string oldNamInc = File.Exists(namf) ? File.ReadAllText(namf) : "";
+            byte[] oldNames = NamesBytes(oldNamInc, Count), newNames = NamesBytes();
+            bool namesChanged = File.Exists(namf) && (oldNames == null || !oldNames.SequenceEqual(newNames));   // senza il file (copie parziali) i nomi non si toccano
+            if (namesChanged) File.WriteAllText(namf, eol(NamesInc(), oldNamInc), Encoding.ASCII);
 
             File.WriteAllBytes(Path.Combine(assets, "tiles.bin"), Encode());
             for (int k = 0; k < SegFiles.Length; k++) File.WriteAllBytes(Path.Combine(assets, SegFiles[k]), segs[k]);
@@ -285,7 +284,8 @@ namespace IlManiero.Creator.Model
             int edited = SaveEdits(root);
 
             var sb = new StringBuilder();
-            sb.Append("Tile salvati (" + edited + " modificati rispetto a gen_tiles.py" + (clsChanged ? ", classi cambiate" : "") + ")");
+            sb.Append("Tile salvati (" + edited + " modificati rispetto a gen_tiles.py" + (clsChanged ? ", classi cambiate" : "") +
+                      (namesChanged ? ", nomi cambiati" : "") + (keysChanged ? ", chiavi T_ cambiate (il codice compilato non cambia)" : "") + ")");
             var done = new List<string>(); var stale = new List<string>();
             string src = Project.SrcDir(root);
             foreach (var rom in new[] { Project.GameRom(root), Path.Combine(src, "editor.rom"), Path.Combine(src, "editor_test.rom") }.Distinct())
@@ -307,9 +307,17 @@ namespace IlManiero.Creator.Model
                     var hits = oldCls != null && oldCls.Length >= Count ? FindAll(data, oldCls.Take(Count).ToArray()) : new List<int>();
                     if (hits.Count == 1) clsAt = hits[0]; else ok = false;
                 }
+                // i nomi (tilenames.inc, segmento 2): come la tabella delle classi, si cercano con i valori di prima
+                int namAt = -1;
+                if (ok && namesChanged)
+                {
+                    var hits = oldNames != null ? FindAll(data, oldNames) : new List<int>();
+                    if (hits.Count == 1) namAt = hits[0]; else ok = false;
+                }
                 if (!ok) { stale.Add(rel); continue; }
                 for (int k = 0; k < TileSegments.Length; k++) Array.Copy(segs[k], 0, data, TileSegments[k] * SegSize, SegSize);
                 if (clsAt >= 0) Array.Copy(newCls, 0, data, clsAt, newCls.Length);
+                if (namAt >= 0) Array.Copy(newNames, 0, data, namAt, newNames.Length);
                 File.WriteAllBytes(rom, data);
                 done.Add(rel);
             }
@@ -327,10 +335,12 @@ namespace IlManiero.Creator.Model
             var ids = EditedIds.ToList();
             foreach (var id in Orig.Keys.ToList()) if (!IsPixelEdited(id)) Orig.Remove(id);
             foreach (var id in OrigClass.Keys.ToList()) if (!IsClassEdited(id)) OrigClass.Remove(id);
+            foreach (var id in OrigMeta.Keys.ToList()) if (!IsMetaEdited(id)) OrigMeta.Remove(id);
             if (ids.Count == 0) { if (File.Exists(f)) File.Delete(f); return 0; }
             var sb = new StringBuilder();
             sb.Append("{\n \"info\": \"Tile modificati con il Creator (Tile Studio). tools/gen_tiles.py li riapplica dopo aver generato il tileset. " +
-                      "pixels/orig = indici della palette (0 = cielo), una stringa per riga; class/orig_class = classe di collisione (0..9, CLASS_NAMES).\",\n \"tiles\": [\n");
+                      "pixels/orig = indici della palette (0 = cielo), una stringa per riga; class/orig_class = classe di collisione (0..9, CLASS_NAMES); " +
+                      "meta/orig_meta = chiave T_, nome, categoria, descrizione (solo i campi cambiati).\",\n \"tiles\": [\n");
             for (int i = 0; i < ids.Count; i++)
             {
                 int id = ids[i];
@@ -338,6 +348,7 @@ namespace IlManiero.Creator.Model
                 if (Orig.ContainsKey(id)) sb.AppendFormat(",\n   \"pixels\": {0},\n   \"orig\": {1}", Rows(Pix[id]), Rows(Orig[id]));
                 if (OrigClass.ContainsKey(id))
                     sb.AppendFormat(",\n   \"class\": {0}, \"class_name\": \"{1}\", \"orig_class\": {2}", (int)Info[id].Class, ClassNames[(int)Info[id].Class], (int)OrigClass[id]);
+                sb.Append(MetaJson(id));
                 sb.Append("}" + (i < ids.Count - 1 ? "," : "") + "\n");
             }
             sb.Append(" ]\n}\n");

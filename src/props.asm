@@ -13,6 +13,7 @@ ep_rec  equ 0xC684              ; 2 byte
 ENP     equ 0xC690              ; proprieta' dei nemici in gioco: 8 entita' x 8 byte (vedi enemy.asm)
 EP_MAX  equ 16
 EP_LEN  equ 8
+EP_BONUS equ 0xFF               ; comportamento speciale: il record non e' un nemico ma la posizione della moneta bonus (bm_init, bullets.asm)
 
 ; B = colonna, C = riga -> HL = record, CF=1 se manca
 ept_find:
@@ -74,56 +75,12 @@ ept_get:
         or a
         ret
 
-; toglie i record il cui tile non e' piu' un nemico
+; toglie i record il cui tile non e' piu' un nemico: il corpo sta nel segmento 3 (swai.asm)
 ept_prune:
-        xor a
-        ld (ept_i),a
-epp_l:  ld a,(ept_i)
-        ld hl,ept_n
-        cp (hl)
-        ret nc
-        add a,a
-        add a,a
-        add a,a
-        ld e,a
-        ld d,0
-        ld hl,EPT
-        add hl,de
-        push hl
-        ld b,(hl)
-        inc hl
-        ld h,(hl)               ; riga
-        ld l,0
-        srl h
-        rr l                    ; riga * 128
-        ld e,b
-        ld d,0
-        add hl,de
-        ld de,MAP
-        add hl,de
-        ld a,(hl)
-        cp T_GOBLIN
-        jr z,epp_k
-        cp T_BAT
-        jr z,epp_k
-        pop de                  ; da togliere: ci si copia sopra l'ultimo record
-        ld hl,ept_n
-        dec (hl)
-        ld a,(hl)
-        add a,a
-        add a,a
-        add a,a
-        ld l,a
-        ld h,EPT>>8
-        ld bc,EP_LEN
-        ldir
-        jr epp_l
-epp_k:  pop hl
-        ld hl,ept_i
-        inc (hl)
-        jr epp_l
+        ld bc,ept_prune_i
+        jp seg3_tr
 
-; ingresso in pagina 1: l'interfaccia sta nel segmento 3 (swprops.asm)
+; ingresso in pagina 1: l'interfaccia sta nel segmento 14 (swprops.asm), passando dal segmento 3 (swai.asm)
 do_eprops:
         ld bc,do_eprops_i
         jp seg3_tr

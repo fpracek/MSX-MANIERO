@@ -36,7 +36,7 @@ namespace IlManiero.Creator.UI
         public int Usate { get { return _l.UsedWidth(); } }
 
         [Category("3 Info"), DisplayName("Nemici"), ReadOnly(true)]
-        public string Nemici { get { return _l.Ents.Count + " / " + Level.MaxEnemies; } }
+        public string Nemici { get { return _l.EnemyRecCount + " / " + Level.MaxEnemies + (_l.BonusRec != null ? " (+1 record: moneta bonus)" : ""); } }
 
         [Category("3 Info"), DisplayName("File"), ReadOnly(true)]
         public string File { get { return _l.FilePath ?? "(non salvato)"; } }
@@ -70,7 +70,7 @@ namespace IlManiero.Creator.UI
 
         [Category("2 Comportamento"), DisplayName("Comportamento"),
          Description("Pattuglia; Dormiglione = si muove solo se l'eroe e' vicino; Inseguitore; Pauroso = fugge.")]
-        public Comportamento Comportamento { get { return (Comportamento)Clamp(_e.Ai, 0, 3); } set { Set(() => _e.Ai = (int)value); } }
+        public Comportamento Comportamento { get { return (Comportamento)Clamp(_e.Ai, 0, 7); } set { Set(() => _e.Ai = (int)value); } }
 
         [Category("2 Comportamento"), DisplayName("Velocita'"), Description("Lenta = un passo ogni 2 fotogrammi, Normale = un passo, Veloce = due passi.")]
         public Velocita Velocita { get { return (Velocita)Clamp(_e.Speed, 1, 3); } set { Set(() => _e.Speed = (int)value); } }

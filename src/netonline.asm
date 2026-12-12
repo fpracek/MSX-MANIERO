@@ -367,7 +367,7 @@ net_o_frame:
         ld a,(p_in1)
         ld hl,p_in2
         or (hl)
-        and 0xF1
+        and 0xFD
         ld b,a
         ld a,(o_nq)
         or a
@@ -432,10 +432,10 @@ of_apply:
         ld a,1
         ld (p_exit),a
 of_q:   ld a,b
-        and 0xF1
+        and 0xFD
         ld b,a
         ld a,c
-        and 0xF1
+        and 0xFD
         ld c,a
         ld a,(o_slot)
         or a

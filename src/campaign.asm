@@ -2,7 +2,7 @@
 ; Directory: byte 0 = numero di livelli, poi voci da 20 byte: offset(2), lunghezza(2), titolo(16).
 ; Si giocano come i livelli scaricati (play_foreign): non toccano il lavoro dell'editor.
 CAMPSEG equ 6
-cp_n    equ 4
+cp_n    equ 5
 cp_sel  equ FBUF+0xB1
 cp_done equ FBUF+0xB2           ; 2 byte: bit i = livello i superato (solo in questa sessione)
 
@@ -53,24 +53,16 @@ cp_loop:
 cp_up:  ld a,(cp_sel)
         or a
         jr z,cp_loop
-        ld c,' '
-        call cp_mark
-        ld a,(cp_sel)
-        dec a
-        ld (cp_sel),a
-        ld c,'>'
-        call cp_mark
-        jr cp_loop
+        ld e,0xFF
+        jr cp_mv
 cp_dn:  ld a,(cp_sel)
         cp cp_n-1
         jr nc,cp_loop
-        ld c,' '
-        call cp_mark
-        ld a,(cp_sel)
-        inc a
+        ld e,1
+cp_mv:  ld a,(cp_sel)
+        add a,e
         ld (cp_sel),a
-        ld c,'>'
-        call cp_mark
+        call cp_list            ; la voce scelta passa ai colori del fuoco
         jr cp_loop
 
 cp_esc: ld a,(o_net)
@@ -84,6 +76,9 @@ cp_guest:
         jr z,cp_pl0
         jp NETRT+15
 cp_play:
+        ld bc,cp_gate_i         ; livello bloccato se il precedente non e' superato (swai.asm): avviso e ritorno all'elenco
+        call seg3_tr
+        jp c,cp_a0
         ld a,(o_net)
         or a
         jr z,cp_pl0
@@ -113,6 +108,8 @@ cpp_e:  ld e,(hl)
         add hl,de
         ld de,REC
         ldir                    ; il blob va in REC, poi come un livello scaricato
+        xor a
+        call story              ; cartello del capitolo (al primo livello anche l'introduzione)
         call play_foreign
         ld a,(p_win)
         or a
@@ -133,6 +130,8 @@ cpd_s:  ld a,(cp_done)
         call cp_save            ; i progressi restano nella flash (record impostazioni)
         xor a
         call lb_call            ; risultato (tempo, oggetti, vite perse) e invio alla classifica
+        ld a,1
+        call story              ; finale (solo dopo l'ultimo livello)
 cp_again:
         ld a,(o_net)
         or a
@@ -142,15 +141,14 @@ cp_again:
         jr nz,cp_lost
         ld a,(o_slot)
         or a
-        jr nz,cp_guest          ; l'ospite aspetta il livello successivo dell'host
+        jp nz,cp_guest          ; l'ospite aspetta il livello successivo dell'host
 cp_a0:  call hide_cursor
         call cp_draw
         jp cp_loop
 
 cp_lost:
         call NETRT+15           ; partner scomparso: messaggio e ritorno al menu
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new
         ld hl,16
         ld (GRPACX),hl
         ld hl,90
@@ -177,14 +175,6 @@ s_oerr:   db "No UNAPI network card - ESC/ENTER",0
 s_ostart: db "Waiting for player 2...",0
 s_oguest: db "Waiting for the host to pick a level",0
 
-; carattere C a sinistra della voce A
-cp_mark:
-        call cp_y
-        ld hl,8
-        ld (GRPACX),hl
-        ld a,c
-        jp print_char
-
 cp_y:   ld b,a                  ; y = 22 + indice*14 -> GRPACY
         ld a,22
         ld d,b
@@ -203,22 +193,52 @@ cp_tab: ld a,0x80             ; (il livello lo ricava lb_i da cp_sel)
         jp cp_a0
 
 cp_draw:
-        ld hl,p_clear
-        call vdp_cmd
+        call scr_new            ; dissolvenza tra le schermate (fade.asm)
         ld a,CAMPSEG
         ld (0xB000),a
         ld a,15
         ld (FORCLR),a
         ld a,1
         ld (BAKCLR),a
-        ld hl,8
+        ld a,PA_FIRE            ; font arcade come il menu (arcdraw.asm)
+        ld (pa_on),a
+        ld hl,52                ; titolo centrato
         ld (GRPACX),hl
         ld hl,6
         ld (GRPACY),hl
         ld hl,s_cptitle
         call print_str
+        call cp_list
+        ld a,PA_ICE
+        ld (pa_on),a
+        ld hl,8
+        ld (GRPACX),hl
+        ld hl,176
+        ld (GRPACY),hl
+        ld hl,s_cph1
+        call print_str
+        ld hl,8
+        ld (GRPACX),hl
+        ld hl,190
+        ld (GRPACY),hl
+        ld hl,s_cph2
+        call print_str
+        xor a
+        ld (pa_on),a            ; gli altri schermi usano il font normale
+        ret
+
+; elenco dei livelli: la scelta col cursore e i colori del fuoco, le altre azzurre
+cp_list:
+        ld a,CAMPSEG
+        ld (0xB000),a
         ld b,0
 cd_l:   push bc
+        ld a,(cp_sel)
+        cp b
+        ld a,PA_ICE
+        jr nz,cd_k
+        ld a,PA_FIRE
+cd_k:   ld (pa_on),a
         ld a,b
         call cp_y
         pop bc
@@ -285,18 +305,9 @@ cd_n:   pop bc
         ld a,b
         cp cp_n
         jp nz,cd_l
-        ld hl,8
-        ld (GRPACX),hl
-        ld hl,176
-        ld (GRPACY),hl
-        ld hl,s_cph1
-        call print_str
-        ld hl,8
-        ld (GRPACX),hl
-        ld hl,190
-        ld (GRPACY),hl
-        ld hl,s_cph2
-        jp print_str
+        xor a
+        ld (pa_on),a
+        ret
 
 ; MSX2 (V9938): la campagna usa sprite software e scorrimento hardware, solo V9958
 cp_nov: ld hl,p_clear
@@ -350,9 +361,10 @@ cp_load:
         ld (cp_done),a
         ld (cp_done+1),a
         call load_settings
-        ret c
+        jr c,cl_k
         ld a,(SETREC+0x52)
         ld (cp_done),a
         ld a,(SETREC+0x53)
         ld (cp_done+1),a
-        ret
+cl_k:   ld hl,kr_boot           ; tasti del giocatore 1: quelli salvati o i predefiniti (keys.asm)
+        jp k2c

@@ -508,22 +508,16 @@ cs_pd:  ld e,a
         ld (p_camy),hl
         ret
 
-; la finestra logica segue la camera con isteresi: riga di cima kt della camera in [cr, cr+1], altrimenti si sposta
+; la finestra logica segue la camera: riga di cima kt della camera = cr. Prima c'era un'isteresi (kt in [cr, cr+1]): con kt = cr+1 l'ultima
+; riga visibile (kt+11) restava fuori da MAP e un eroe che cadeva fino al pavimento dell'ultima riga di BIG moriva ("sotto la mappa", tclass)
+; prima che la camera in ritardo facesse scorrere la finestra
 cy_window:
         call vs_camrow
         ld b,a                  ; kt
         ld a,(p_cr)
-        ld c,a
-        ld a,b
-        cp c
-        jr c,cw_lo              ; kt < cr: cr = kt
-        sub c
-        cp 2
-        ret c                   ; kt in [cr, cr+1]
-        ld a,b
-        dec a                   ; kt >= cr+2: cr = kt - 1
-        jr cw_cl
-cw_lo:  ld a,b
+        cp b
+        ret z                   ; kt = cr
+        ld a,b                  ; cr = kt
 cw_cl:  call cr_clamp
         ld b,a
         ld a,(p_cr)

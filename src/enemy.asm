@@ -184,6 +184,8 @@ gob_update:
         ld a,(iy+0)
         or a
         jr z,gb_mv              ; pattuglia
+        cp 4
+        jr nc,gb_ext            ; IA estese (ai.asm): sentinella, scalatore, capo, seguace
         call ep_near            ; C = 1 se l'eroe e' entro il raggio di rilevamento, B = 1 se e' a sinistra
         ld a,(iy+0)
         cp 1
@@ -237,6 +239,16 @@ gb_ro:  ld a,c
         ld (ix+4),a
         jp gb_grav
 
+; IA estese: ai_i (segmento 3 -> 14) decide e lascia in ai_r: 0 = cammina (pattuglia/direzione scelta), 1 = solo gravita', 2 = niente
+gb_ext: ld bc,ai_i
+        call seg3_tr
+        ld a,(ai_r)
+        or a
+        jr z,gb_mv
+        dec a
+        jp z,gb_grav
+        ret
+
 ; un passo orizzontale del goblin: si ferma davanti a muri e bordi
 gb_step:
         ld e,(ix+1)
@@ -270,6 +282,8 @@ gb_f:   ld (e_nx),de
         jr c,gb_go
         ld a,b
         cp 2
+        jr z,gb_go
+        cp 5                    ; la cima di una scala regge come un piano (come per l'eroe, lad_ok)
         jr nz,gb_turn
 gb_go:  ld hl,(e_nx)
         ld (ix+1),l
@@ -351,6 +365,7 @@ ep_spawn:
         ld (iy+5),a             ; posizione di partenza
         ld a,(ix+2)
         ld (iy+6),a
+        dec b                   ; la mappa ha una colonna vuota davanti (tall.asm): i record EPT usano le colonne del progettista
         call ept_find
         ret c
         inc hl
@@ -397,11 +412,15 @@ gb_grav:
         ld d,0
         call tclass             ; terreno sotto i piedi?
         ld b,a
+        cp 0xFF                 ; sotto la finestra (riga di fondo): la riga sotto non e' in MAP, si resta fermi finche' la finestra scorre
+        ret z
         call blocks
         ret c
         ld a,b
         cp 2
         ret z
+        cp 5
+        ret z                   ; scala sotto i piedi: appoggio
         ld a,(ix+3)             ; cade di 2 px
         add a,2
         ld (ix+3),a
@@ -484,10 +503,10 @@ eh_l:   push bc
         call neg_hl
 eh_p:   ld a,h
         or a
-        jr nz,eh_n
+        jp nz,eh_n
         ld a,l
         cp 11
-        jr nc,eh_n
+        jp nc,eh_n
         ld hl,(p_y)             ; dy firmato = y eroe - y nemico
         ld e,(ix+3)
         ld d,0
@@ -519,6 +538,8 @@ eh_q:   ld a,h
         pop iy
         dec (iy+3)
         jr nz,eh_wd
+        ld (tpk_ep),ix          ; (seg3_tr non conserva DE)
+        call tpk_kill_p         ; non rinasce quando la sua riga rientra nella finestra (tpark.asm)
         ld (ix+0),0             ; il nemico muore
         ld a,(p_kills)
         inc a

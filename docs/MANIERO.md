@@ -37,4 +37,4 @@ Eroe, giocatore 2 (abiti rossi), soldato, medico e poliziotto usano i frame del 
 1. L'operaio e le animazioni di colpo/morte; nemici che usano le scale.
 2. Ridisegnare con la nuova palette i tile funzionali che l'arte non ha (molla, spuntoni, acqua, lava, checkpoint, blocchi).
 3. Ricostruiti i 7 livelli originali (`tools/import_maniero_levels.py`, `docs/CAMPAIGN.md`).
-4. Le 8 IA complete: oggi pattuglia, dormiglione, inseguitore e pauroso (goblin); il pipistrello usa raggio e vita.
+4. Le IA: oggi pattuglia, dormiglione, inseguitore, pauroso, sentinella, scalatore, capo e seguace (goblin); il pipistrello usa raggio e vita. Mancano JUMPER e TELEPORTER (disattivi anche nell'originale).

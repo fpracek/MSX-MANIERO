@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,7 +7,7 @@ using System.Text;
 
 namespace IlManiero.Creator.Model
 {
-    public enum Comportamento { Pattuglia = 0, Dormiglione = 1, Inseguitore = 2, Pauroso = 3 }
+    public enum Comportamento { Pattuglia = 0, Dormiglione = 1, Inseguitore = 2, Pauroso = 3, Sentinella = 4, Scalatore = 5, Capo = 6, Seguace = 7 }
     public enum Velocita { Lenta = 1, Normale = 2, Veloce = 3 }
     public enum SpriteNemico { DelTipo = 0, Soldato = 1, Medico = 2, Poliziotto = 3 }
     public enum Tema { Prato = 0, Caverna = 1, Castello = 2 }
@@ -18,12 +19,18 @@ namespace IlManiero.Creator.Model
     public class EnemyRec
     {
         public int Col, Row;
-        public int Ai;          // 0 pattuglia, 1 dormiglione, 2 inseguitore, 3 pauroso
+        public int Ai;          // 0 pattuglia, 1 dormiglione, 2 inseguitore, 3 pauroso, 4 sentinella, 5 scalatore, 6 capo, 7 seguace
         public int Speed = 1;   // 1 = un passo ogni 2 fotogrammi, 2 = un passo, 3 = due passi
         public int Range;       // raggio di pattuglia in tile, 0 = illimitato (pipistrello: durata dell'andata)
         public int Hp = 1;      // 1-3
         public int Detect = 6;  // 1-15 tile
         public int Sprite;      // 0 = del tipo, 1 soldato, 2 medico, 3 poliziotto
+
+        /// <summary>Comportamento speciale (EP_BONUS, src/props.asm): il record non e' un nemico ma la posizione scelta della
+        /// moneta bonus (Col, Row; gli altri campi non contano). Occupa uno dei 16 posti dei record.</summary>
+        public const int BonusAi = 0xFF;
+        public bool IsBonus { get { return Ai == BonusAi; } }
+        public static EnemyRec NewBonus(int c, int r) { return new EnemyRec { Col = c, Row = r, Ai = BonusAi, Speed = 0, Range = 0, Hp = 0, Detect = 0, Sprite = 0 }; }
 
         public EnemyRec Clone() { return (EnemyRec)MemberwiseClone(); }
 
@@ -75,6 +82,26 @@ namespace IlManiero.Creator.Model
         }
 
         public bool Inside(int c, int r) { return c >= 0 && r >= 0 && c < W && r < H; }
+
+        /// <summary>Cella da cui il gioco fa partire l'eroe (play_init / tall_init / rc_scan): il primo portale (PORTB, parte bassa)
+        /// scorrendo la mappa riga per riga; senza portale il primo tile START. null se non c'e' nessuno dei due.</summary>
+        public Point? EngineStart(TileSet ts)
+        {
+            foreach (int t in new[] { ts.PortB, ts.Start })
+            {
+                if (t < 0) continue;
+                int i = Array.IndexOf(Tiles, (byte)t);
+                if (i >= 0) return new Point(i % W, i / W);
+            }
+            return null;
+        }
+
+        /// <summary>L'intestazione (StartX/StartY) prende la partenza vista dal gioco.</summary>
+        public void SyncStart(TileSet ts)
+        {
+            var s = EngineStart(ts);
+            if (s != null) { StartX = s.Value.X; StartY = s.Value.Y; }
+        }
 
         // ------------------------------------------------------------------ codec (tools/level.py)
         public static ushort Crc16(byte[] data, int len)
@@ -205,7 +232,30 @@ namespace IlManiero.Creator.Model
         }
 
         // ------------------------------------------------------------------ nemici
-        public EnemyRec EnemyAt(int c, int r) { return Ents.FirstOrDefault(e => e.Col == c && e.Row == r); }
+        public EnemyRec EnemyAt(int c, int r) { return Ents.FirstOrDefault(e => !e.IsBonus && e.Col == c && e.Row == r); }
+
+        /// <summary>Record della moneta bonus posizionata a mano (null = automatica: la prima moneta, LevelCheck.BonusCoin).</summary>
+        public EnemyRec BonusRec { get { return Ents.FirstOrDefault(e => e.IsBonus); } }
+
+        /// <summary>Numero dei record dei nemici veri (senza quello della moneta bonus).</summary>
+        public int EnemyRecCount { get { return Ents.Count(e => !e.IsBonus); } }
+
+        /// <summary>Mette la moneta bonus in (c, r): sposta il record se c'e', altrimenti lo crea. False = 16 record gia' usati.</summary>
+        public bool SetBonus(int c, int r)
+        {
+            var b = BonusRec;
+            if (b == null)
+            {
+                if (Ents.Count >= MaxEnemies) return false;
+                Ents.Add(EnemyRec.NewBonus(c, r));
+            }
+            else { b.Col = c; b.Row = r; }
+            Dirty = true;
+            return true;
+        }
+
+        /// <summary>Toglie la posizione manuale: la moneta bonus torna nella cella della prima moneta.</summary>
+        public void ClearBonus() { if (Ents.RemoveAll(e => e.IsBonus) > 0) Dirty = true; }
 
         /// <summary>Ultima colonna non vuota + 1 (il motore limita la camera li').</summary>
         public int UsedWidth()

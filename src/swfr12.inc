@@ -1,39 +1,5 @@
 ; generato da tools/gen_swsprites.py - NON modificare a mano (segmento ROM 12, finestra 8000)
         disp 0x8000
-bat_l0:
-        ld hl,bat_l0_d
-        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
-        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi
-        ret
-bat_l0_d:   db 17,17,17,17,26,255,255,255,17,31,246,166,255,250,17,31,246,102,255,250,161,31,250,106,255,170,170,17,24,136,136,136,136,129,17,26,250,154,255,169,129,31,31,159,31,249,145,31,31,159,31,249,129,26,250,154,255,169,145,24,153,153,153,153,129,17,24,136,136,129,17,24,138,250,161,17,26,170,161,17,17,17
 bat_l1:
         ld hl,bat_l1_d
         ld a,e : add a,1 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
@@ -588,5 +554,39 @@ pol_l4:
         outi : outi
         ret
 pol_l4_d:   db 17,17,17,17,17,45,221,221,33,17,17,18,210,242,221,210,34,33,17,215,247,221,210,34,17,17,17,17,17,17,17,17,17,17,170,170,170,170,170,17,17,17,17,17,17,17,17,17,161,26,26,17,170,17,17,19,31,17,49,250,17,17,49,175,161,26,255,17,17,175,255,255,255,250,17,29,237,170,170,170,17,18,45,218,170,170,45,17,17,34,209,17,34,34,17,17,17,17,17
+pol_l5:
+        ld hl,pol_l5_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,131 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ret
+pol_l5_d:   db 17,17,17,17,17,45,221,221,33,17,17,18,210,242,221,210,34,33,17,215,247,221,210,34,17,17,17,17,17,17,17,17,17,17,170,170,170,170,170,17,17,17,17,17,17,17,17,17,161,26,26,17,170,17,17,19,31,17,49,250,17,17,49,175,161,26,255,17,17,175,255,255,255,250,17,18,170,170,170,17,18,170,170,222,221,17,17,17,17,221,221,17,17,17
 swfr12_end:
         ent

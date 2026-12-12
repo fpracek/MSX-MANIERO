@@ -31,10 +31,10 @@ LW = 32                                   # larghezza dei livelli originali (2 s
 # legenda: carattere -> tile (le travi '=' diventano L/M/R, i nemici sono gestiti a parte)
 LEGEND = {
     ".": 0, "#": T["BRICK"], "b": T["STONE"], "G": T["GRASS"], "D": T["DIRT"], "H": T["LADDER"],
-    "o": T["COIN"], "g": T["GEM"], "p": T["POTION"], "k": T["KEY"], "^": T["SPIKES"], "S": T["START"], "P": T["PORTT"], "Q": T["PORTB"],
+    "o": T["COIN"], "g": T["GEM"], "p": T["POTION"], "k": T["KEY"], "^": T["SPIKES"], "S": T["PORTB"], "P": T["DOORT"], "Q": T["DOORB"],
     "c": T["CHKPT"], "R": T["RUNE"], "B": T["BREAK"], "d": T["DOORT"], "e": T["DOORB"], "s": T["SPRING"],
     "w": T["CWALL"], "t": T["TORCH"], "n": T["BANNER"], "i": T["WINDOW"],
-    "r": T["M51"], "C": T["CRATE"], "V": T["M53"], "K": T["M24"], "L": T["M25"],
+    "r": T["M51"], "C": T["CRATE"], "V": T["M53"], "K": T["M24"], "L": T["M25"], "F": T["CHREL"], "J": T["PAGE"], "@": T["BOSS"],
 }
 BEAM = {"L": T["M54"], "M": T["M55"], "R": T["M56"]}
 # nemici: carattere -> (tile marcatore, IA, velocita', raggio, vita, rilevamento, sprite)
@@ -50,6 +50,18 @@ ENEMY = {
     "v": ("BAT", 0, 1, 0, 1, 6, 0),         # pipistrello (medico volante)
 }
 
+
+
+def exits(g, W, H):
+    """celle basse dell'uscita: la porta (DOORB, "Q" nei dati), come swreach.asm"""
+    return [(x, y) for y in range(H) for x in range(W) if g[y][x] == T["DOORB"]]
+
+
+def portal_top(g, start):
+    """la partenza ("S") e' il portale: PORTB nella cella, PORTT sopra (come la mette il Creator)"""
+    x, y = start
+    if y > 0:
+        g[y - 1][x] = T["PORTT"]
 
 def parse(rows):
     assert len(rows) == 12, len(rows)
@@ -84,6 +96,7 @@ def build(spec):
             else:
                 raise ValueError("carattere '%s' sconosciuto in %s riga %d" % (ch, title, y))
     assert start, title + ": manca la partenza"
+    portal_top(g, start)
     tiles = bytes(t for row in g for t in row)
     return tiles, ents, start, g
 
@@ -123,7 +136,7 @@ def check(title, g):
     sx = sy = None
     for y in range(H):
         for x in range(W):
-            if g[y][x] == T["START"]:
+            if g[y][x] == T["PORTB"] and sx is None:     # partenza = primo portale (play_init)
                 sx, sy = x, y
     r = sy
     while r < H and not stand(sx, r):
@@ -179,7 +192,7 @@ def check(title, g):
         for x in range(W):
             if T["COIN"] <= g[y][x] <= T["COIN"] + 3 and not coin_ok(x, y):
                 bad.append((x, y))
-    ex = [(x, y) for y in range(H) for x in range(W) if g[y][x] == T["PORTB"]]
+    ex = exits(g, W, H)
     exit_ok = all(coin_ok(x, H - 1) for x, _ in ex) if ex else False
     return bad, exit_ok
 
@@ -195,7 +208,7 @@ def plan(g, start_xy):
 
     def full(c, r):
         t = tile(c, r)
-        return t == 0xFF or cls(t) in (1, 6) or (not state["open"] and t in (T["DOORT"], T["DOORB"]))
+        return t == 0xFF or cls(t) in (1, 6)            # la porta (DOORT/DOORB) e' un'uscita come il portale: si attraversa
 
     def stand(c, r):
         return r < H - 1 and tile(c, r + 1) != 0xFF and cls(tile(c, r + 1)) in (1, 2, 6) and not full(c, r) and cls(tile(c, r)) != 3
@@ -302,7 +315,7 @@ def plan(g, start_xy):
         for x in range(W):
             if g[y][x] == T["KEY"]:
                 goals.append((x, y))
-    ex = [(x, y) for y in range(H) for x in range(W) if g[y][x] == T["PORTB"]]
+    ex = exits(g, W, H)
     goals.append(ex[0])
     state["open"] = False                             # insieme raggiungibile a portoni chiusi (il portone deve servire)
     seen0 = {cur: None}
@@ -408,9 +421,6 @@ def main():
                         miss.append((x, y))
             if miss:
                 print("   oggetti fuori dal percorso del bot:", miss)
-                ok = False
-            if plan.has_key and plan.exit in plan.closed and any(T["DOORT"] in row for row in g):
-                print("   il portone si puo' aggirare (uscita raggiungibile senza chiave)")
                 ok = False
         open(os.path.join(ROOT, "editor", "tests", "maps", "%02d.route" % (i + 1)), "w").write(
             chr(10).join("%s %d %d" % w for w in route) if route else "NONE")

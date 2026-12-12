@@ -32,10 +32,13 @@ namespace IlManiero.Creator.Model
             var l = level.Clone();
             if (startCol >= 0 && startRow >= 0)
             {
-                for (int i = 0; i < l.Tiles.Length; i++) if (l.Tiles[i] == p.Tiles.Start) l.Tiles[i] = 0;
+                // la partenza e' il portale: si toglie quello (o il tile START) di prima e si mette nella cella scelta
+                var ts = p.Tiles;
+                for (int i = 0; i < l.Tiles.Length; i++) if (ts.IsStartPart(l.Tiles[i])) l.Tiles[i] = 0;
                 l.StartX = startCol; l.StartY = startRow;
-                l[startCol, startRow] = p.Tiles.Start;
-                l.Ents.RemoveAll(e => e.Col == startCol && e.Row == startRow);
+                l[startCol, startRow] = ts.PortB;
+                if (startRow > 0) l[startCol, startRow - 1] = ts.PortT;
+                l.Ents.RemoveAll(e => e.Col == startCol && (e.Row == startRow || e.Row == startRow - 1));
             }
             var blob = l.Encode();
             // 16 voci con lo stesso blob (un solo blob nel segmento)
@@ -79,7 +82,7 @@ namespace IlManiero.Creator.Model
 
         public static string Machine
         {
-            get { return Project.GetSetting("machine", "Panasonic_FS-A1ST"); }
+            get { return Project.GetSetting("machine", "Panasonic_FS-A1FX"); }
             set { Project.SetSetting("machine", value); }
         }
 
@@ -136,24 +139,24 @@ namespace IlManiero.Creator.Model
             s.Append("reset\n");
             s.Append("set throttle off\n");
             s.Append("proc ctap {} { keymatrixdown 7 0x80; after time 0.25 { keymatrixup 7 0x80 } }\n");
-            if (menu >= 0 && camp >= 0)
+            if (camp >= 0)
             {
-                // INVIO ogni 2 s finche' il programma gira ancora nel menu principale o in quello della campagna
-                // (il menu non accetta tasti subito e il titolo puo' durare piu' o meno a lungo); poi velocita' normale
-                s.Append("set ::c_m 0\nset ::c_c 0\nset ::c_done 0\nset ::c_n 0\n");
-                s.AppendFormat("debug set_bp 0x{0:X4} {{$::c_done == 0}} {{ set ::c_m 1 }}\n", menu);
+                // INVIO ogni 2 s finche' il menu della campagna non e' comparso (titolo, menu principale e sottomenu
+                // PLAY -> 1 PLAYER: quanti passi servono dipende dalla versione della ROM, e il ciclo del menu principale
+                // non sempre e' in pagina 1) e finche' il programma gira ancora nel menu della campagna; poi velocita' normale
+                s.Append("set ::c_c 0\nset ::c_done 0\nset ::c_n 0\n");
                 s.AppendFormat("debug set_bp 0x{0:X4} {{$::c_done == 0}} {{ set ::c_c 1 }}\n", camp);
                 s.Append("proc ctick {} {\n" +
-                         "  if {$::c_m || $::c_c} { ctap } elseif {$::c_c == 0 && [info exists ::c_seen]} { set ::c_done 1; set throttle on; return }\n" +
-                         "  if {$::c_c} { set ::c_seen 1 }\n" +
-                         "  set ::c_m 0; set ::c_c 0\n" +
+                         "  if {$::c_c} { set ::c_seen 1; ctap } elseif {![info exists ::c_seen]} { ctap } else { set ::c_done 1; set throttle on; return }\n" +
+                         "  set ::c_c 0\n" +
                          "  if {[incr ::c_n] < 150} { after time 2 ctick } else { set throttle on }\n" +
                          "}\n");
                 s.Append("after time 4 ctick\n");
             }
             else
             {
-                s.Append("after time 30 { ctap }\nafter time 46 { ctap }\nafter time 47 { set throttle on }\n");
+                // titolo -> PLAY -> 1 PLAYER -> lista della campagna -> livello 1
+                s.Append("after time 30 { ctap }\nafter time 38 { ctap }\nafter time 46 { ctap }\nafter time 54 { ctap }\nafter time 55 { set throttle on }\n");
             }
             File.WriteAllText(script, s.ToString());
             return script;

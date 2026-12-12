@@ -26,7 +26,10 @@ namespace IlManiero.Creator.Model
     /// </summary>
     public partial class TileSet
     {
-        public const int Size = 16, PerRow = 16, MaxIds = 128;
+        /// <summary>MaxIds = tile che il Creator conserva (id su un byte); LevelIds = tile che si possono mettere nei livelli
+        /// (id &lt; 128: nella mappa RLE il bit 7 segna una ripetizione). Quelli da 128 in su nascono solo in gioco (leva tirata,
+        /// forzieri aperti) e si vedono/modificano solo nella scheda "Tile".</summary>
+        public const int Size = 16, PerRow = 16, MaxIds = 256, LevelIds = 128;
         public readonly Dictionary<string, int> T = new Dictionary<string, int>();
         public readonly List<TileInfo> Info = new List<TileInfo>();
         public int Count;                      // T_COUNT
@@ -35,7 +38,7 @@ namespace IlManiero.Creator.Model
         public Color Sky = Color.FromArgb(0, 0, 36);
 
         // tile con un ruolo nel motore
-        public int Start, Goblin, Bat, PortT, PortB, DoorT, DoorB, Key, Coin, Spring, Ladder, Chkpt;
+        public int Start, Goblin, Bat, PortT, PortB, DoorT, DoorB, Key, Coin, Spring, Ladder, Chkpt, Lever, Gate;
 
         public static TileSet Load(string root)
         {
@@ -93,17 +96,21 @@ namespace IlManiero.Creator.Model
                     g.DrawImage(ts.Sheet, new Rectangle(0, 0, Size, Size), new Rectangle((i % PerRow) * Size, (i / PerRow) * Size, Size, Size), GraphicsUnit.Pixel);
             }
 
+            ts.LoadPixels(root);                // anche le chiavi originali dei tile rinominati (alias in T)
             Func<string, int> t = k => ts.T.ContainsKey(k) ? ts.T[k] : -1;
             ts.Start = t("START"); ts.Goblin = t("GOBLIN"); ts.Bat = t("BAT");
             ts.PortT = t("PORTT"); ts.PortB = t("PORTB"); ts.DoorT = t("DOORT"); ts.DoorB = t("DOORB");
             ts.Key = t("KEY"); ts.Coin = t("COIN"); ts.Spring = t("SPRING"); ts.Ladder = t("LADDER"); ts.Chkpt = t("CHKPT");
-            ts.LoadPixels(root);
+            ts.Lever = t("LEVER"); ts.Gate = t("GATE");
             return ts;
         }
 
         public TileClass Cls(int t) { return t >= 0 && t < MaxIds ? Info[t].Class : TileClass.Vuoto; }
         public bool Exists(int t) { return t >= 0 && t < Count; }
         public bool IsEnemy(int t) { return t == Goblin || t == Bat; }
+        /// <summary>Tile della partenza: il portale (PORTT sopra PORTB) o, nei livelli vecchi, il tile START. Non si copiano ne' si
+        /// sovrascrivono con gli strumenti di selezione (la partenza e' una sola).</summary>
+        public bool IsStartPart(int t) { return t == PortB || t == PortT || t == Start; }
         /// <summary>Oggetti da raccogliere controllati dal gioco (moneta, gemma, chiave, pozione: T_COIN..T_COIN+3).</summary>
         public bool IsPickup(int t) { return Coin >= 0 && t >= Coin && t <= Coin + 3; }
     }

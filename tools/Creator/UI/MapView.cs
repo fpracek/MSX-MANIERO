@@ -8,7 +8,17 @@ using IlManiero.Creator.Model;
 
 namespace IlManiero.Creator.UI
 {
-    public enum MapTool { Pencil, Rect, Fill, Picker, Eraser, Enemies, Start }
+    public enum MapTool { Pencil, Rect, Fill, Picker, Eraser, Select, Enemies, Start, Bonus }
+
+    /// <summary>Blocco copiato dalla mappa: tile [riga, colonna] (-1 = cella da non toccare: la partenza) e nemici con le
+    /// loro proprieta' (Col/Row relativi all'angolo in alto a sinistra del blocco).</summary>
+    public class MapClip
+    {
+        public int[,] Tiles;
+        public readonly List<EnemyRec> Ents = new List<EnemyRec>();
+        public int W { get { return Tiles.GetLength(1); } }
+        public int H { get { return Tiles.GetLength(0); } }
+    }
 
     /// <summary>
     /// Editor della mappa di un livello (tile 16x16). Il pennello e' un blocco di tile scelto nel foglio a destra.
@@ -22,19 +32,29 @@ namespace IlManiero.Creator.UI
 
         public MapTool Tool = MapTool.Pencil;
         public int[,] Brush = { { 1 } };          // [riga, colonna]
-        public bool ShowGrid = true, ShowClasses, ShowSprites = true, ShowRoute, ShowScreens = true;
+        public bool ShowGrid = true, ShowClasses, ShowSprites = true, ShowRoute, ShowScreens = true, ShowPlatforms = true, ShowBonus = true;
         public List<Step> Route;
         public EnemyRec Selected;
         public EnemyRec NewEnemy = new EnemyRec();     // valori dei nemici nuovi
         public bool NewEnemyIsBat;
         public Point Mark = new Point(-1, -1);          // cella evidenziata (verifica)
+        bool _showIds;
+        /// <summary>Con Ctrl sinistro premuto: su ogni cella non vuota si scrive il numero del tile.</summary>
+        public bool ShowIds { get { return _showIds; } set { if (_showIds != value) { _showIds = value; Invalidate(); } } }
 
         readonly Stack<Level.Snap> _undo = new Stack<Level.Snap>(), _redo = new Stack<Level.Snap>();
         Point _down = new Point(-1, -1), _hover = new Point(-1, -1);
         bool _painting, _dragging, _dragMoved;
         int _paintButton;
 
-        public event EventHandler Edited, SelectionChanged;
+        /// <summary>Strumento Selezione: celle selezionate (vuoto = nessuna); Pasting = il blocco copiato segue il mouse.</summary>
+        public Rectangle Sel = Rectangle.Empty;
+        public bool Pasting;
+        /// <summary>Appunti della mappa, comuni a tutti i livelli (si puo' copiare da un livello e incollare in un altro).</summary>
+        public static MapClip Clip;
+        bool _selecting;
+
+        public event EventHandler Edited, SelectionChanged, ClipStateChanged, PasteRequested;
         public event EventHandler<Point> HoverCell, CellPicked;
         public event EventHandler<int> TilePicked;
 
@@ -55,6 +75,7 @@ namespace IlManiero.Creator.UI
             _p = p; _l = l;
             _undo.Clear(); _redo.Clear();
             Selected = null; Route = null; Mark = new Point(-1, -1);
+            Sel = Rectangle.Empty; Pasting = false; _selecting = false;
             UpdateSize();
             Invalidate();
         }
@@ -88,7 +109,20 @@ namespace IlManiero.Creator.UI
         void Raise(EventHandler h) { if (h != null) h(this, EventArgs.Empty); }
 
         // ------------------------------------------------------------------ modifica delle celle
-        /// <summary>Scrive un tile tenendo coerenti nemici (record) e partenza (tile START = intestazione).</summary>
+        /// <summary>Sposta la partenza: il portale (PORTB nella cella, PORTT sopra) e l'intestazione. Gli altri portali e i tile START
+        /// spariscono (la partenza e' una sola); i nemici nelle due celle si tolgono.</summary>
+        public void SetStart(int c, int r)
+        {
+            if (!_l.Inside(c, r)) return;
+            var ts = _p.Tiles;
+            for (int i = 0; i < _l.Tiles.Length; i++)
+                if (_l.Tiles[i] == ts.PortB || _l.Tiles[i] == ts.PortT || _l.Tiles[i] == ts.Start) _l.Tiles[i] = 0;
+            if (r > 0) { SetCell(c, r - 1, 0); SetCell(c, r - 1, ts.PortT); }
+            SetCell(c, r, 0);
+            SetCell(c, r, ts.PortB);
+        }
+
+        /// <summary>Scrive un tile tenendo coerenti nemici (record) e partenza (portale o tile START = intestazione).</summary>
         public void SetCell(int c, int r, int t)
         {
             if (!_l.Inside(c, r)) return;
@@ -101,11 +135,15 @@ namespace IlManiero.Creator.UI
                 if (e != null) { _l.Ents.Remove(e); if (Selected == e) Selected = null; }
             }
             if (t == ts.Start)
-            {
                 for (int i = 0; i < _l.Tiles.Length; i++) if (_l.Tiles[i] == ts.Start) _l.Tiles[i] = 0;
-                _l.StartX = c; _l.StartY = r;
+            if (t == ts.PortB)                  // un portale nuovo e' la partenza: spariscono gli altri (tranne il PORTT appena sopra) e i tile START
+            {
+                int above = r > 0 ? (r - 1) * _l.W + c : -1;
+                for (int i = 0; i < _l.Tiles.Length; i++)
+                    if (_l.Tiles[i] == ts.PortB || _l.Tiles[i] == ts.Start || (_l.Tiles[i] == ts.PortT && i != above)) _l.Tiles[i] = 0;
             }
             _l[c, r] = t;
+            if (ts.IsStartPart(t) || ts.IsStartPart(old)) _l.SyncStart(ts);   // l'intestazione segue il portale (o il tile START)
             if (ts.IsEnemy(t) && _l.EnemyAt(c, r) == null)
             {
                 if (_l.Ents.Count < Level.MaxEnemies)
@@ -151,6 +189,99 @@ namespace IlManiero.Creator.UI
             }
         }
 
+        // ------------------------------------------------------------------ selezione, copia e incolla
+        public bool HasSelection { get { return _l != null && !Sel.IsEmpty; } }
+
+        public void ClearSelection()
+        {
+            if (Sel.IsEmpty && !Pasting && !_selecting) return;
+            Sel = Rectangle.Empty; Pasting = false; _selecting = false;
+            Invalidate();
+            Raise(ClipStateChanged);
+        }
+
+        /// <summary>Copia le celle selezionate negli appunti (la partenza non si copia: ce n'e' una sola per livello).</summary>
+        public bool CopySelection()
+        {
+            if (!HasSelection) return false;
+            var ts = _p.Tiles;
+            var clip = new MapClip { Tiles = new int[Sel.Height, Sel.Width] };
+            for (int r = 0; r < Sel.Height; r++)
+                for (int c = 0; c < Sel.Width; c++)
+                {
+                    int t = _l[Sel.X + c, Sel.Y + r];
+                    clip.Tiles[r, c] = ts.IsStartPart(t) ? -1 : t;
+                    if (!ts.IsEnemy(t)) continue;
+                    var e = _l.EnemyAt(Sel.X + c, Sel.Y + r);
+                    if (e == null) continue;
+                    var k = e.Clone(); k.Col = c; k.Row = r;
+                    clip.Ents.Add(k);
+                }
+            Clip = clip;
+            Raise(ClipStateChanged);
+            return true;
+        }
+
+        /// <summary>Svuota le celle selezionate (la partenza resta dov'e').</summary>
+        public void DeleteSelection()
+        {
+            if (!HasSelection) return;
+            PushUndo();
+            for (int r = Sel.Top; r < Sel.Bottom; r++)
+                for (int c = Sel.Left; c < Sel.Right; c++)
+                    if (!_p.Tiles.IsStartPart(_l[c, r])) SetCell(c, r, 0);
+            Changed();
+        }
+
+        public void CutSelection() { if (CopySelection()) DeleteSelection(); }
+
+        /// <summary>Il blocco degli appunti segue il mouse: clic = lo posa, destro o Esc = annulla.</summary>
+        public void BeginPaste()
+        {
+            if (Clip == null || _l == null) return;
+            Pasting = true;
+            Focus();
+            Invalidate();
+            Raise(ClipStateChanged);
+        }
+
+        public void CancelPaste() { if (!Pasting) return; Pasting = false; Invalidate(); Raise(ClipStateChanged); }
+
+        void PasteAt(Point cell)
+        {
+            var ts = _p.Tiles;
+            int skipped = 0;
+            PushUndo();
+            for (int r = 0; r < Clip.H; r++)
+                for (int c = 0; c < Clip.W; c++)
+                {
+                    int t = Clip.Tiles[r, c], x = cell.X + c, y = cell.Y + r;
+                    if (t < 0 || !_l.Inside(x, y) || ts.IsStartPart(_l[x, y])) continue;
+                    if (!ts.IsEnemy(t)) { SetCell(x, y, t); continue; }
+                    if (!ts.IsEnemy(_l[x, y]) && CountEnemies() >= Level.MaxEnemies) { skipped++; continue; }
+                    SetCell(x, y, 0);                           // un nemico gia' presente lascia il posto (e il record) a quello copiato
+                    SetCell(x, y, t);
+                    var src = Clip.Ents.FirstOrDefault(e => e.Col == c && e.Row == r);
+                    var dst = _l.EnemyAt(x, y);
+                    if (src != null && dst != null)
+                    {
+                        _l.Ents.Remove(dst);
+                        var n = src.Clone(); n.Col = x; n.Row = y;
+                        _l.Ents.Add(n);
+                    }
+                }
+            Sel = Rectangle.Intersect(new Rectangle(cell.X, cell.Y, Clip.W, Clip.H), new Rectangle(0, 0, _l.W, _l.H));
+            Pasting = false;
+            Changed();
+            Raise(SelectionChanged);
+            Raise(ClipStateChanged);
+            if (skipped > 0)
+                MessageBox.Show(this, skipped + " nemici non incollati: al massimo " + Level.MaxEnemies + " nemici per livello.", "Incolla",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        Point Clamp(Point c) { return new Point(Math.Max(0, Math.Min(_l.W - 1, c.X)), Math.Max(0, Math.Min(_l.H - 1, c.Y))); }
+
         Point CellAt(Point px) { return new Point(px.X / Cell, px.Y / Cell); }
 
         Rectangle Norm(Point a, Point b)
@@ -173,6 +304,17 @@ namespace IlManiero.Creator.UI
                 PickingStart = false;
                 Cursor = Cursors.Default;
                 if (e.Button == MouseButtons.Left && CellPicked != null) CellPicked(this, cell);
+                return;
+            }
+
+            if (Tool == MapTool.Select)
+            {
+                if (Pasting) { if (e.Button == MouseButtons.Left) PasteAt(cell); else CancelPaste(); return; }
+                if (e.Button == MouseButtons.Right) { ClearSelection(); return; }
+                _down = cell;
+                _selecting = true;
+                Sel = new Rectangle(cell.X, cell.Y, 1, 1);
+                Invalidate();
                 return;
             }
 
@@ -200,12 +342,14 @@ namespace IlManiero.Creator.UI
                 case MapTool.Start:
                     if (e.Button != MouseButtons.Left) break;
                     PushUndo();
-                    if (_p.Tiles.IsEnemy(_l[cell.X, cell.Y])) SetCell(cell.X, cell.Y, 0);
-                    SetCell(cell.X, cell.Y, _p.Tiles.Start);
+                    SetStart(cell.X, cell.Y);
                     Changed();
                     break;
                 case MapTool.Enemies:
                     EnemyDown(cell, e.Button);
+                    break;
+                case MapTool.Bonus:
+                    BonusDown(cell, e.Button);
                     break;
             }
             Invalidate();
@@ -256,7 +400,7 @@ namespace IlManiero.Creator.UI
                     MessageBox.Show(this, "Al massimo " + Level.MaxEnemies + " nemici per livello.", "Nemici", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
-                if (t == ts.Start) return;
+                if (ts.IsStartPart(t)) return;
                 PushUndo();
                 SetCell(cell.X, cell.Y, NewEnemyIsBat ? ts.Bat : ts.Goblin);
                 Selected = _l.EnemyAt(cell.X, cell.Y);
@@ -266,6 +410,44 @@ namespace IlManiero.Creator.UI
         }
 
         int CountEnemies() { return _l.Tiles.Count(x => _p.Tiles.IsEnemy(x)); }
+
+        /// <summary>Strumento Moneta bonus: sinistro = la moneta bonus compare in questa cella (record EP_BONUS), destro = torna
+        /// automatica (la prima moneta del livello).</summary>
+        void BonusDown(Point cell, MouseButtons b)
+        {
+            if (b == MouseButtons.Right)
+            {
+                if (_l.BonusRec == null) return;
+                PushUndo();
+                _l.ClearBonus();
+                Changed();
+                return;
+            }
+            if (b != MouseButtons.Left) return;
+            var ts = _p.Tiles;
+            int t = _l[cell.X, cell.Y];
+            if (ts.IsEnemy(t))
+            {
+                MessageBox.Show(this, "La moneta bonus non puo' stare sulla cella di un nemico.", "Moneta bonus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (!_l.Tall && cell.X > 126)
+            {
+                MessageBox.Show(this, "Nei livelli normali la colonna 127 non viene letta dal motore.", "Moneta bonus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var cur = _l.BonusRec;
+            if (cur != null && cur.Col == cell.X && cur.Row == cell.Y) return;
+            if (cur == null && _l.Ents.Count >= Level.MaxEnemies)
+            {
+                MessageBox.Show(this, "Servono un posto libero tra i " + Level.MaxEnemies + " record del livello (nemici + moneta bonus): togli un nemico.",
+                                "Moneta bonus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            PushUndo();
+            _l.SetBonus(cell.X, cell.Y);
+            Changed();
+        }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
@@ -280,6 +462,7 @@ namespace IlManiero.Creator.UI
                     PaintBrushOrErase(cell);
                 if (_dragging && Selected != null && _l.Inside(cell.X, cell.Y) && (cell.X != Selected.Col || cell.Y != Selected.Row))
                     MoveSelected(cell);
+                if (_selecting) Sel = Norm(_down, Clamp(cell));
                 Invalidate();
             }
         }
@@ -316,6 +499,7 @@ namespace IlManiero.Creator.UI
                 Changed();
             }
             if (_dragging && !_dragMoved && _undo.Count > 0) _undo.Pop();     // clic senza spostamento: niente da annullare
+            if (_selecting) { _selecting = false; Raise(ClipStateChanged); }
             _painting = false; _dragging = false;
             Invalidate();
         }
@@ -345,6 +529,11 @@ namespace IlManiero.Creator.UI
         {
             base.OnKeyDown(e);
             if (e.KeyCode == Keys.Escape && PickingStart) { PickingStart = false; Cursor = Cursors.Default; Invalidate(); }
+            if (e.KeyCode == Keys.Escape && Tool == MapTool.Select) { if (Pasting) CancelPaste(); else ClearSelection(); }
+            if (e.Control && e.KeyCode == Keys.C) { CopySelection(); e.Handled = true; }
+            if (e.Control && e.KeyCode == Keys.X) { CutSelection(); e.Handled = true; }
+            if (e.Control && e.KeyCode == Keys.V) { Raise(PasteRequested); e.Handled = true; }
+            if (e.KeyCode == Keys.Delete && Selected == null && HasSelection) DeleteSelection();
             if (e.KeyCode == Keys.Delete && Selected != null)
             {
                 PushUndo();
@@ -378,6 +567,45 @@ namespace IlManiero.Creator.UI
         }
 
         // ------------------------------------------------------------------ disegno
+        /// <summary>Piattaforme mobili: tavola alla partenza (piena), all'arrivo (tratteggiata) e freccia del percorso, calcolati come
+        /// nel gioco (PlatformSim). Nei livelli normali il gioco non le crea: marcatore barrato.</summary>
+        void DrawPlatforms(Graphics g, int cs)
+        {
+            var list = PlatformSim.Paths(_l, _p.Tiles);
+            if (list.Count == 0) return;
+            using (var f = new Font("Segoe UI", 7f + _zoom))
+            using (var fill = new SolidBrush(Color.FromArgb(90, 0, 255, 255)))
+            using (var solid = new Pen(Color.Cyan, 2))
+            using (var dash = new Pen(Color.Cyan, 2) { DashStyle = DashStyle.Dash })
+            using (var arrow = new Pen(Color.Cyan, 2) { CustomEndCap = new AdjustableArrowCap(4, 4), CustomStartCap = new AdjustableArrowCap(4, 4) })
+            using (var bad = new Pen(Color.Red, 3))
+                foreach (var p in list)
+                {
+                    var a = new Rectangle(p.Col * cs, p.Row * cs + cs / 2, 2 * cs, cs / 2);
+                    if (!_l.Tall || p.Ignored)
+                    {
+                        g.DrawLine(bad, a.Left, p.Row * cs, a.Left + cs, (p.Row + 1) * cs);
+                        g.DrawLine(bad, a.Left + cs, p.Row * cs, a.Left, (p.Row + 1) * cs);
+                        g.DrawString(!_l.Tall ? "solo nei livelli alti" : "max 2 per livello", f, Brushes.Red, a.Left, p.Row * cs - f.Height);
+                        continue;
+                    }
+                    var b = p.Vertical ? new Rectangle(a.X, a.Y + p.Cells * cs, a.Width, a.Height) : new Rectangle(a.X + p.Cells * cs, a.Y, a.Width, a.Height);
+                    g.FillRectangle(fill, a);
+                    g.DrawRectangle(solid, a);
+                    if (p.Cells > 0)
+                    {
+                        g.DrawRectangle(dash, b);
+                        var c0 = new Point(a.X + a.Width / 2, a.Y + a.Height / 2);
+                        var c1 = new Point(b.X + b.Width / 2, b.Y + b.Height / 2);
+                        g.DrawLine(arrow, c0, c1);
+                    }
+                    string txt = p.Cells == 0 ? "ferma (nessuna casella libera)" :
+                                 p.Cells + (p.Vertical ? (p.Cells == 1 ? " riga" : " righe") : (p.Cells == 1 ? " casella" : " caselle")) +
+                                 ((p.Vertical ? p.Cells >= PlatformPath.MaxV : p.Cells >= PlatformPath.MaxH) ? " (max)" : "");
+                    g.DrawString(txt, f, p.Cells == 0 ? Brushes.Orange : Brushes.Cyan, b.Right + 2, b.Top - f.Height / 2);
+                }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -405,7 +633,7 @@ namespace IlManiero.Creator.UI
                         int t = _l[c, r];
                         var rc = new Rectangle(c * cs, r * cs, cs, cs);
                         bool drawn = false;
-                        if (ShowSprites && (ts.IsEnemy(t) || t == ts.Start))
+                        if (ShowSprites && (ts.IsEnemy(t) || (t == ts.Start && c == _l.StartX && r == _l.StartY)))
                         {
                             var en = _l.EnemyAt(c, r);
                             var img = t == ts.Start ? _p.HeroSprite : _p.SpriteFor(t, en != null ? en.Sprite : 0);
@@ -492,10 +720,39 @@ namespace IlManiero.Creator.UI
                 }
             }
 
-            // partenza (intestazione)
+            if (ShowPlatforms) DrawPlatforms(g, cs);
+
+            // moneta bonus: compare nella cella della prima moneta trovata dal motore (LevelCheck.BonusCoin)
+            if (ShowBonus)
+            {
+                var bc = LevelCheck.BonusCoin(_l, ts);
+                bool manual = _l.BonusRec != null;
+                if (manual && bc == null && _l.Inside(_l.BonusRec.Col, _l.BonusRec.Row))
+                    bc = new Point(_l.BonusRec.Col, _l.BonusRec.Row);   // posizionata ma senza monete: si mostra lo stesso (la verifica avvisa)
+                if (bc != null)
+                {
+                    var rb = new Rectangle(bc.Value.X * cs - cs / 4, bc.Value.Y * cs - cs / 4, cs + cs / 2, cs + cs / 2);
+                    using (var pen = new Pen(Color.Gold, 3)) g.DrawEllipse(pen, rb);
+                    using (var pen = new Pen(Color.FromArgb(160, 120, 60, 0), 1)) g.DrawEllipse(pen, rb.X + 2, rb.Y + 2, rb.Width - 4, rb.Height - 4);
+                    using (var f = new Font("Arial", Math.Max(7f, cs / 3f), FontStyle.Bold))
+                    {
+                        string txt = manual ? "BONUS" : "BONUS (auto)";
+                        var sz = g.MeasureString(txt, f);
+                        float tx = bc.Value.X * cs + cs / 2f - sz.Width / 2, ty = rb.Bottom;
+                        using (var bg = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(bg, tx, ty, sz.Width, sz.Height);
+                        g.DrawString(txt, f, Brushes.Gold, tx, ty);
+                    }
+                }
+            }
+
+            // partenza (intestazione = portale): l'eroe disegnato davanti al portale e il riquadro verde
             if (_l.Inside(_l.StartX, _l.StartY))
+            {
+                var rs = new Rectangle(_l.StartX * cs, _l.StartY * cs, cs, cs);
+                if (ShowSprites && _p.HeroSprite != null && _l[_l.StartX, _l.StartY] != ts.Start) g.DrawImage(_p.HeroSprite, rs);
                 using (var pen = new Pen(Color.Lime, 2))
-                    g.DrawRectangle(pen, _l.StartX * cs + 1, _l.StartY * cs + 1, cs - 2, cs - 2);
+                    g.DrawRectangle(pen, rs.X + 1, rs.Y + 1, cs - 2, cs - 2);
+            }
 
             if (ShowRoute && Route != null && Route.Count > 0)
                 using (var pen = new Pen(Color.FromArgb(220, 255, 0, 255), 2) { DashStyle = DashStyle.Dash })
@@ -509,29 +766,64 @@ namespace IlManiero.Creator.UI
                 using (var pen = new Pen(Color.Red, 3))
                     g.DrawRectangle(pen, Mark.X * cs - 2, Mark.Y * cs - 2, cs + 4, cs + 4);
 
-            // anteprima del pennello / rettangolo
+            // selezione
+            if (Tool == MapTool.Select && !Sel.IsEmpty)
+            {
+                var rs = new Rectangle(Sel.X * cs, Sel.Y * cs, Sel.Width * cs, Sel.Height * cs);
+                using (var fill = new SolidBrush(Color.FromArgb(50, 80, 160, 255))) g.FillRectangle(fill, rs);
+                using (var pen = new Pen(Color.Yellow, 2) { DashStyle = DashStyle.Dash }) g.DrawRectangle(pen, rs.X + 1, rs.Y + 1, rs.Width - 2, rs.Height - 2);
+            }
+
+            // anteprima del pennello / rettangolo / blocco da incollare
             if (_hover.X >= 0 && _l.Inside(_hover.X, _hover.Y))
             {
+                bool paste = Tool == MapTool.Select && Pasting && Clip != null;
+                int[,] pv = paste ? Clip.Tiles : Tool == MapTool.Pencil && !_painting ? Brush : null;
                 Rectangle rc;
                 if (_painting && Tool == MapTool.Rect) { var n = Norm(_down, _hover); rc = new Rectangle(n.X * cs, n.Y * cs, n.Width * cs, n.Height * cs); }
-                else if (Tool == MapTool.Pencil) rc = new Rectangle(_hover.X * cs, _hover.Y * cs, Brush.GetLength(1) * cs, Brush.GetLength(0) * cs);
+                else if (Tool == MapTool.Pencil || paste) rc = new Rectangle(_hover.X * cs, _hover.Y * cs, (paste ? Clip.W : Brush.GetLength(1)) * cs, (paste ? Clip.H : Brush.GetLength(0)) * cs);
                 else rc = new Rectangle(_hover.X * cs, _hover.Y * cs, cs, cs);
-                if (Tool == MapTool.Pencil && !_painting)
+                if (pv != null)
                 {
                     var ia = new System.Drawing.Imaging.ImageAttributes();
                     var cm = new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.6f };
                     ia.SetColorMatrix(cm);
-                    for (int y = 0; y < Brush.GetLength(0); y++)
-                        for (int x = 0; x < Brush.GetLength(1); x++)
+                    for (int y = 0; y < pv.GetLength(0); y++)
+                        for (int x = 0; x < pv.GetLength(1); x++)
                         {
-                            int t = Brush[y, x];
+                            int t = pv[y, x];
                             if (t <= 0 || t >= TileSet.MaxIds) continue;
                             g.DrawImage(ts.Images[t], new Rectangle(rc.X + x * cs, rc.Y + y * cs, cs, cs), 0, 0, 16, 16, GraphicsUnit.Pixel, ia);
                         }
                 }
-                using (var pen = new Pen(PickingStart ? Color.Lime : Color.White, 1) { DashStyle = DashStyle.Dash })
+                using (var pen = new Pen(PickingStart ? Color.Lime : paste ? Color.Cyan : Color.White, 1) { DashStyle = DashStyle.Dash })
                     g.DrawRectangle(pen, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
             }
+
+            if (_showIds) DrawIds(g, cs, c0, c1, r0, r1);
+        }
+
+        /// <summary>Numero del tile (id del tileset, quello scritto nel .lvl) al centro di ogni cella non vuota, anche dei marcatori
+        /// disegnati con lo sprite (nemici, partenza).</summary>
+        void DrawIds(Graphics g, int cs, int c0, int c1, int r0, int r1)
+        {
+            var old = g.TextRenderingHint;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            using (var f = new Font("Segoe UI", Math.Max(6f, cs * 0.32f), FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var bg = new SolidBrush(Color.FromArgb(185, 0, 0, 0)))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                for (int r = r0; r <= r1; r++)
+                    for (int c = c0; c <= c1; c++)
+                    {
+                        int t = _l[c, r];
+                        if (t == 0) continue;
+                        string s = t.ToString();
+                        var sz = g.MeasureString(s, f);
+                        var box = new RectangleF(c * cs + (cs - sz.Width) / 2, r * cs + (cs - sz.Height) / 2, sz.Width, sz.Height);
+                        g.FillRectangle(bg, box);
+                        g.DrawString(s, f, _p.Tiles.Exists(t) ? Brushes.White : Brushes.Red, new RectangleF(c * cs, r * cs, cs, cs), sf);
+                    }
+            g.TextRenderingHint = old;
         }
     }
 }

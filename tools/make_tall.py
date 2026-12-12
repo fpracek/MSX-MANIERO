@@ -22,7 +22,7 @@ TITLES = ["Cellar", "Cellar II", "Great Hall", "Tower"]
 SPRITE = {0x22: ("x", 1), 0x58: ("z", 3), 0x48: ("y", 2), 0x78: ("z", 3)}      # frameL -> (carattere, sprite)
 
 # ritocchi a mano per livello (numero di stage 1..4): (colonna, riga, tile/carattere)
-PATCHES = {}
+PATCHES = {1: [(16, 29, "F"), (18, 29, "J")], 2: [(25, 29, "F"), (8, 29, "J")], 3: [(15, 29, "F"), (20, 29, "J")], 4: [(13, 25, "F"), (21, 21, "J"), (8, 4, "@")]}      # un reliquiario (F) e una pagina del diario (J) per livello (al posto di una moneta)
 
 
 def build(lv, patches):
@@ -30,7 +30,7 @@ def build(lv, patches):
     for (x, y, v) in patches:
         rows[y][x] = v
     # uscita: la porta trovata nell'immagine (la piu' alta)
-    if lv["doors"]:
+    if lv["doors"] and lv["stage"] != 4:        # nel livello 4 si esce solo sconfiggendo il boss
         dx, dy = lv["doors"][0]
         cx, cy = min(TW - 1, (dx + 8) // 16), min(TH - 2, (dy + 8) // 16)
         rows[cy][cx], rows[cy + 1][cx] = "P", "Q"
@@ -90,6 +90,7 @@ def tall_levels():
                     g[y][x] = ML.T[ML.ENEMY[ch][0]]
                 else:
                     g[y][x] = ML.LEGEND[ch]
+        ML.portal_top(g, start)
         tiles = bytes(t for r in g for t in r)
         maps = os.path.join(ROOT, "editor", "tests", "maps")
         os.makedirs(maps, exist_ok=True)
@@ -97,7 +98,10 @@ def tall_levels():
         open(os.path.join(maps, "tall_%d.ents" % (i + 1)), "w").write("")
         ow, oh = ML.W, ML.H
         ML.W, ML.H = BW, TH
-        route = ML.plan(g, start)
+        try:
+            route = ML.plan(g, start)
+        except IndexError:                  # livello senza porta (boss)
+            route = None
         ML.W, ML.H = ow, oh
         open(os.path.join(maps, "tall_%d.route" % (i + 1)), "w").write(chr(10).join("%s %d %d" % w for w in route) if route else "NONE")
         blob = encode(tiles, start, TITLES[i], ents)

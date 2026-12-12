@@ -19,6 +19,8 @@ namespace IlManiero.Creator.Model
         public TileSet Tiles;
         public List<Level> Levels = new List<Level>();
         public Campaign Campaign;
+        public FontSet Fonts;
+        public SwSpriteSet Sprites;
         public Bitmap[] EnemySprites = new Bitmap[4];   // 0 = segnaposto, 1 soldato, 2 medico, 3 poliziotto
         public Bitmap HeroSprite;
 
@@ -65,7 +67,10 @@ namespace IlManiero.Creator.Model
                 catch (Exception ex) { p.LoadErrors.Add(Path.GetFileName(f) + ": " + ex.Message); }
             }
             p.Campaign = Campaign.Load(p);
+            p.Fonts = FontSet.Load(p.Root);
+            p.Sprites = SwSpriteSet.Load(p.Root);
             p.LoadSprites();
+            p.RefreshSprites();
             return p;
         }
 
@@ -100,6 +105,18 @@ namespace IlManiero.Creator.Model
             }
         }
 
+        /// <summary>Sprite della mappa presi dagli sprite software (scheda Sprite), cosi' le modifiche si vedono subito:
+        /// primo frame a destra di soldato, medico, poliziotto ed eroe. Senza sprite software restano quelli di sprite.png.</summary>
+        public void RefreshSprites()
+        {
+            if (Sprites == null || !Sprites.Loaded || Tiles == null) return;
+            Func<string, Bitmap> img = n => Sprites[n] != null ? Sprites.Image(Sprites[n], Tiles.Pal) : null;
+            EnemySprites[1] = img("gob_r0") ?? EnemySprites[1];
+            EnemySprites[2] = img("bat_r0") ?? EnemySprites[2];
+            EnemySprites[3] = img("pol_r0") ?? EnemySprites[3];
+            HeroSprite = img("h1r_idle") ?? HeroSprite;
+        }
+
         /// <summary>Sprite con cui il gioco disegna un nemico (sprite 0 = quello del tipo: goblin = soldato, pipistrello = medico).</summary>
         public Bitmap SpriteFor(int markerTile, int sprite)
         {
@@ -107,7 +124,7 @@ namespace IlManiero.Creator.Model
             return EnemySprites[s];
         }
 
-        public bool AnyDirty { get { return Levels.Any(l => l.Dirty) || (Campaign != null && Campaign.Dirty) || (Tiles != null && Tiles.Dirty); } }
+        public bool AnyDirty { get { return Levels.Any(l => l.Dirty) || (Campaign != null && Campaign.Dirty) || (Tiles != null && Tiles.Dirty) || (Fonts != null && Fonts.Dirty) || (Sprites != null && Sprites.Dirty); } }
 
         public string NextFreeName(string prefix)
         {
@@ -126,6 +143,7 @@ namespace IlManiero.Creator.Model
         /// <summary>Salva il livello e la sua anteprima PNG (come tools/make_levels.py) e aggiorna la campagna se lo contiene.</summary>
         public void SaveLevel(Level l)
         {
+            l.SyncStart(Tiles);
             l.Save();
             try { SavePreview(l, Path.ChangeExtension(l.FilePath, ".png")); } catch { }
             if (Campaign != null) Campaign.LevelSaved(l);
@@ -154,7 +172,7 @@ namespace IlManiero.Creator.Model
                     {
                         int t = l[c, r];
                         var rc = new Rectangle(c * 16 * zoom, r * 16 * zoom, 16 * zoom, 16 * zoom);
-                        if (sprites && (Tiles.IsEnemy(t) || t == Tiles.Start))
+                        if (sprites && (Tiles.IsEnemy(t) || (t == Tiles.Start && l.EngineStart(Tiles) == new Point(c, r))))
                         {
                             var e = l.EnemyAt(c, r);
                             var img = t == Tiles.Start ? HeroSprite : SpriteFor(t, e != null ? e.Sprite : 0);

@@ -1,10 +1,10 @@
 ; swreach.asm (nel segmento 3, finestra A000; ingressi in reach.asm) - avviso "monete irraggiungibili" / "uscita irraggiungibile" (tasto C e dopo ogni prova con T).
-; Modello prudente (meglio un avviso mancato che uno falso): l'eroe e' alto 1 tile, salta ~3 tile (sale 3 file),
+; Modello prudente (meglio un avviso mancato che uno falso): l'eroe e' alto 1 tile, salta ~2 tile (sale 2 file),
 ; la molla ~7. Si calcola, per ogni colonna, la riga d'appoggio piu' alta raggiungibile (RC_LOW) partendo dal
 ; punto di partenza: da una colonna si raggiunge una riga d'appoggio r nelle colonne a distanza <= 4 se r >= soglia
-; (RC_RCH = riga di partenza - 3, o - 7 su una molla). Poi ogni moneta/gemma/chiave/pozione e' raggiungibile se
-; una colonna vicina (x-2..x+2: si salta anche sopra le buche) ha un appoggio al massimo 3 file piu' in basso, oppure 4 file se sotto la moneta
-; non c'e' un blocco pieno (come la moneta sopra a un blocco runico a 4 tile da terra).
+; (RC_RCH = riga di partenza - 2, o - 7 su una molla). Poi ogni moneta/gemma/chiave/pozione e' raggiungibile se
+; una colonna vicina (x-2..x+2: si salta anche sopra le buche) ha un appoggio al massimo 2 file piu' in basso (la sonda alta della figura
+; e' a y+2: per una moneta k file sopra l'appoggio il salto deve salire di 16k-13 px, e il salto pieno sale di ~33 px).
 RC_LOW  equ 0xCD00              ; 128 byte: riga d'appoggio raggiungibile piu' alta per colonna (0xFF = nessuna)
 RC_RCH  equ 0xCD80              ; 128 byte: soglia di salto per colonna (0xFF = nessuna)
 rc_chg  equ 0xCE00
@@ -13,6 +13,7 @@ rc_cnt  equ 0xCE02              ; 2 byte: monete irraggiungibili
 rc_exit equ 0xCE04              ; 1 = uscita irraggiungibile
 rc_fx   equ 0xCE05              ; colonna e riga della prima moneta irraggiungibile (diagnostica)
 rc_fy   equ 0xCE06
+rc_gate equ 0xCE07              ; tile che conta come vuoto: T_GATE nella seconda passata (leva raggiungibile), 0xFE (nessuno) nella prima
 
 ; A = 1: mostra anche il messaggio "tutto raggiungibile"
 rc_run_i:
@@ -65,7 +66,12 @@ rt_o:   ld a,0xFF
         ret
 
 ; A = tile, E = maschera di classi (bit n = classe n) -> CF = la classe del tile e' nella maschera
-rc_m:   cp T_COUNT
+; (il tile rc_gate, cioe' il cancello quando una leva e' raggiungibile, ha la classe del vuoto)
+rc_m:   ld hl,rc_gate
+        cp (hl)
+        jr nz,rm_c
+        xor a                   ; cancello aperto = tile 0
+rm_c:   cp T_COUNT
         jr nc,rm_n
         push de
         ld e,a
@@ -108,7 +114,7 @@ rs_n:   or a
 ; B = colonna, C = riga raggiungibile: aggiorna RC_LOW / RC_RCH
 rc_upd:
         call rc_tile
-        ld e,3
+        ld e,2                  ; salto: 2 file (JUMPV in play.asm)
         cp T_SPRING
         jr nz,ru_s
         ld e,7
@@ -204,18 +210,8 @@ rco_l:  ld hl,RC_LOW
         jr z,rco_n
         sub c
         jr c,rco_ok
-        cp 4
+        cp 3                    ; appoggio al massimo 2 file sotto la moneta
         jr c,rco_ok
-        jr nz,rco_n
-        push de                 ; appoggio 4 file sotto la moneta: serve che sotto non ci sia un blocco pieno
-        push bc
-        inc c
-        call rc_tile
-        ld e,0x42               ; classi 1 e 6
-        call rc_m
-        pop bc
-        pop de
-        jr nc,rco_ok
 rco_n:  ld a,e
         cp d
         jr z,rco_bad
@@ -257,23 +253,33 @@ rl_t:   ld a,(rc_T)
         ret z                   ; nessuna salita
         jp rc_upd               ; appoggio in cima (B = colonna, C = riga)
 
-; riempie rc_cnt e rc_exit
+; riempie rc_cnt e rc_exit: due passate con i cancelli chiusi e aperti (rc_gs in bullets.asm, segmento 14: qui non c'e' piu' posto)
 rc_scan:
-        ld hl,0
-        ld (rc_cnt),hl
-        xor a
-        ld (rc_exit),a
+        ld hl,rc_gs
+        jp b14c
+; una passata del modello (rc_gate dice se i cancelli contano come vuoti)
+rc_pass:
         ld hl,RC_LOW
         ld de,RC_LOW+1
         ld bc,255
         ld (hl),0xFF
         ldir
-        ld hl,MAP               ; punto di partenza
+rc_pass2:                       ; seconda passata (cancelli aperti): si riparte dagli appoggi gia' raggiunti a cancelli chiusi
+        ld hl,0
+        ld (rc_cnt),hl
+        xor a
+        ld (rc_exit),a
+        ld hl,MAP               ; punto di partenza: il portale (PORTB), senza portale il tile START (come play_init)
+        ld bc,MAPW*MAPH
+        ld a,T_PORTB
+        cpir
+        jr z,rcs_st
+        ld hl,MAP
         ld bc,MAPW*MAPH
         ld a,T_START
         cpir
         ret nz
-        dec hl
+rcs_st: dec hl
         ld de,MAP
         or a
         sbc hl,de
@@ -313,7 +319,7 @@ rcs_e:  ld a,(rc_chg)
         ; uscita: serve un appoggio raggiungibile in una colonna vicina
         ld hl,MAP
         ld bc,MAPW*MAPH
-        ld a,T_PORTB
+        ld a,T_DOORB            ; l'uscita e' la porta (DOORB)
         cpir
         jr nz,rcs_k
         dec hl

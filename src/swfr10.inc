@@ -606,5 +606,25 @@ gob_r0:
         outi : outi : outi : outi : outi : outi
         ret
 gob_r0_d:   db 17,17,17,17,17,102,102,102,81,17,86,102,102,102,97,21,86,102,31,22,97,17,85,85,102,207,198,97,17,21,85,85,85,85,81,21,106,255,166,175,161,22,111,241,246,241,241,21,111,241,246,241,241,22,106,255,166,175,161,21,102,102,102,102,81,17,21,85,85,81,17,26,250,165,85,83,161,26,170,161,19,51,49,17,17,17,17,17,17
+bul:
+        ld hl,bul_d
+        ld a,e : add a,3 : ld e,a : out (0x99),a : ld a,d : adc a,2 : ld d,a : out (0x99),a
+        outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ret
+bul_d:   db 17,17,17,175,250,17,26,255,255,161,31,255,255,241,31,255,255,241,26,255,255,161,17,175,250,17,17,17
 swfr10_end:
         ent

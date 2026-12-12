@@ -12,7 +12,10 @@ A_TEMPO equ AUD+2
 A_WAVES equ AUD+4
 A_NOTES equ AUD+132
 A_SFX   equ AUD+324
-A_SONG  equ AUD+420
+SFXRAM  equ 0xED04              ; copia in RAM della tabella degli effetti (24 x 8 byte, libera tra i vettori IM2 e il gestore, irq.asm):
+                                ; sfx_play si chiama anche con il segmento 3 in A000 (b14c, door_try_i, fade_out_i) e li' A_SFX sarebbe codice
+        ASSERT SFXRAM+(A_SONG-A_SFX) <= ISRADR
+A_SONG  equ AUD+516
 
 SFX_JUMP  equ 0
 SFX_COIN  equ 1
@@ -21,6 +24,10 @@ SFX_HIT   equ 4
 SFX_DIE   equ 5
 SFX_WIN   equ 6
 SFX_KEY   equ 10
+SFX_CHEST equ 12
+SFX_TALLY equ 15
+SFX_PERF  equ 16
+SFX_ALARM equ 21
 
 s_on    equ 0xCA60
 s_row   equ 0xCA61              ; 2 byte
@@ -36,6 +43,10 @@ x_fr    equ 0xCA71
 x_next  equ 0xCA72
 
 snd_init:
+        ld hl,A_SFX             ; (qui A000 = segmento 4)
+        ld de,SFXRAM
+        ld bc,A_SONG-A_SFX
+        ldir
         ld a,SCCMAP
         ld (BANKW),a
         xor a
@@ -56,7 +67,7 @@ si_v:   ld (hl),0
         ld a,(A_TEMPO)
         dec a
         ld (s_ft),a             ; la prima riga parte subito
-        ld a,1
+        ld a,(o_mus)            ; MUSIC: ON / OFF (menu OPTIONS, keys.asm)
         ld (s_on),a
         xor a
         ld (x_on),a
@@ -109,6 +120,10 @@ snd_row:
         add hl,hl
         add hl,de               ; riga * 3
         ld de,A_SONG
+        ld a,(cp_sel)           ; un brano per capitolo (256 byte l'uno)
+        and 3
+        add a,d
+        ld d,a
         add hl,de
         push hl
         pop ix
@@ -266,14 +281,14 @@ sx_f:   ld a,(x_fr)
         ld (x_on),a
         ret
 
-; A = numero dell'effetto: carica i parametri (la tabella e' nel segmento 4, finestra A000)
+; A = numero dell'effetto: carica i parametri (dalla copia in RAM, SFXRAM)
 sfx_play:
         ld l,a
         ld h,0
         add hl,hl
         add hl,hl
         add hl,hl
-        ld de,A_SFX
+        ld de,SFXRAM            ; non A_SFX: la finestra A000 puo' avere il segmento 3 (vedi SFXRAM)
         add hl,de
         ld e,(hl)
         inc hl
@@ -296,7 +311,7 @@ sfx_play:
         ld (x_fr),a
         ld a,(hl)
         ld (x_next),a
-        ld a,1
+        ld a,(o_sfx)            ; SOUND FX: ON / OFF (menu OPTIONS, keys.asm)
         ld (x_on),a
         ret
 

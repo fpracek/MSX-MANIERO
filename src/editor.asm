@@ -97,6 +97,9 @@ DEVBUILD equ 1                  ; 1 = tasto V valida senza giocare (SOLO SVILUPP
 
 start:  di
         ld sp,0xF380
+        xor a                   ; la RAM all'accensione non e' azzerata (FS-A1FX: 0xFF qui): con irq_on != 0 vei farebbe EI
+        ld (irq_on),a           ; dentro vdp_wait con R#15=2, la ISR del BIOS leggerebbe S#2 e il vblank non verrebbe mai
+        ld (vdp_r15),a          ; riconosciuto (raffica infinita di interrupt, schermo nero)
         call getslot
         ld h,0x80
         call ENASLT             ; pagina 2 = cartuccia (finestre banco 8000-BFFF)
@@ -149,6 +152,10 @@ st_nf:  ld (v_flash),a
         ld hl,palette
         ld bc,0x209A
         otir
+        ld a,8
+        ld (pal_lv),a           ; palette normale, nessuna dissolvenza in attesa (fade.asm)
+        xor a
+        ld (fd_pend),a
         ; schermo nero
         ld hl,p_clear
         call vdp_cmd
@@ -265,7 +272,7 @@ nopk:   ld a,(v_pick)
         jr z,nomove
         ld a,(v_curx)
         add a,b
-        cp MAPW
+        cp MAPW-1               ; colonna 127 non disegnabile: il motore aggiunge una colonna vuota davanti (tall.asm)
         jr nc,skx
         ld (v_curx),a
 skx:    ld a,(v_cury)
@@ -615,7 +622,9 @@ readrow:
         ret
 
 ; fronti di salita: A = riga, HL = indirizzo del valore precedente -> A = tasti appena premuti
-edge:   push hl
+edge:   cp 7
+        call z,fd_tk            ; dissolvenza in entrata in attesa (fade.asm): un passo a ogni lettura della riga 7
+        push hl
         call readrow
         pop hl
         cpl
@@ -627,6 +636,68 @@ edge:   push hl
         ld (hl),b
         ld a,c
         ret
+
+; dissolvenze tra le schermate (fade.asm, segmento 15). fx15: HL = routine; al ritorno la finestra 8000 torna come dice pc_bk
+scr_new:  ld hl,fx_new
+          jr fx15
+fade_out: ld hl,fx_out
+          jr fx15
+fade_in:  push af                ; conserva AF (ask_title restituisce i flag)
+          ld hl,fx_in
+          call fx15
+          pop af
+          ret
+k2c:      ld a,2                ; HL = routine del segmento 2 (keys.asm); al ritorno pc_bk deve essere 0 (lo azzera la routine)
+          jr fxa
+fx15:     ld a,15
+fxa:      ld (BANKW),a
+          call pc_j
+          ld a,(pc_bk)
+          xor SCCMAP
+          ld (BANKW),a
+          ret
+fd_tk:    ld a,(fd_pend)        ; conserva A (= 7) e HL, DE
+          or a
+          ld a,7
+          ret z
+          push hl
+          push de
+          ld hl,fx_tick
+          call fx15
+          pop de
+          pop hl
+          ld a,7
+          ret
+
+; testo "a macchina da scrivere" (cartelli della storia, swai.asm st_ls): come o_msg (A = y, x = 8, HL = stringa) ma un carattere per
+; fotogramma (gli spazi non aspettano); SPAZIO scrive subito il resto della schermata (ty_skip, azzerato da st_clr)
+ty_skip equ 0xE3D9
+o_type: ld e,a
+        ld d,0
+        ld (GRPACY),de
+        ld de,8
+        ld (GRPACX),de
+ts_l:   ld a,(hl)
+        or a
+        ret z
+        call print_char
+        ld a,(hl)
+        inc hl
+        cp ' '
+        jr z,ts_l
+        ld a,(ty_skip)
+        or a
+        jr nz,ts_l
+        ei
+        halt
+        push hl
+        ld a,8
+        ld hl,v_prev8
+        call edge
+        pop hl
+        and 1
+        ld (ty_skip),a
+        jr ts_l
 
 ; movimento con ripetizione: B = dx, C = dy (0, 1, 255)
 get_move:
@@ -809,25 +880,37 @@ dsn:    ld hl,0
         ld (v_msg),hl
         ret
 
-print_char:
+print_char:                     ; font del gioco (textdraw.asm, segmento 14) al posto di GRPPRT
+        di
         push bc
         push de
         push hl
-        call GRPPRT
-        di
+        ld c,a
+        ld hl,pc_draw
+        ld a,(pa_on)            ; font arcade (arcdraw.asm, segmento 15) nella schermata iniziale
+        or a
+        ld a,14
+        jr z,pc_s
+        ld hl,pa_draw
+        inc a
+pc_s:   ld (BANKW),a
+        call pc_j
+        ld a,(pc_bk)
+        xor SCCMAP
+        ld (BANKW),a
         pop hl
         pop de
         pop bc
         ret
+
+pc_j:   jp (hl)
 
 print_str:
         ld a,(hl)
         or a
         ret z
         inc hl
-        push hl
-        call print_char
-        pop hl
+        call print_char         ; (conserva HL)
         jr print_str
 
 print_num3:
@@ -838,11 +921,7 @@ print_num2x:
         call pnd
         add a,'0'
         jp print_char
-print_num2:
-        ld b,10
-        call pnd
-        add a,'0'
-        jp print_char
+print_num2 equ print_num2x
 pnd:    ld c,'0'-1
 pnl:    inc c
         sub b
@@ -1084,6 +1163,7 @@ spat:    db 0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0
          db 0x03,0x03,0x03,0x03,0x03,0x03,0xFF,0xFF
 palette: incbin "../assets/palette.bin"
         include "../assets/tileset.inc"
+p1_end:
         ds 0x8000-$,0xFF
 ; segmenti 2..31 vuoti (FF). 16..23 = settore impostazioni, 24..31 = settore bozza (64K allineati)
         ; segmento 2: nomi dei tile (finestra A000, registro B000) per liberare spazio nella pagina 1; segmento 3 vuoto
@@ -1091,14 +1171,20 @@ palette: incbin "../assets/palette.bin"
         include "../assets/tilenames.inc"
 tile_names_end:
         ent
-        ds 0x2000-(tile_names_end-tile_names),0xFF
+        disp 0x8000+(tile_names_end-0xA000)     ; testi della storia (storytext.inc): letti da swai.asm con BANKW = 2
+        include "storytext.inc"
+        include "titlebmp.inc"                  ; titolo del menu gia' disegnato (tools/gen_arcfont.py), letto da mn_draw
+        include "keys.asm"                      ; ridefinizione dei tasti (voce REDEFINE KEYS del menu, da k2c)
+        include "menu2.asm"                     ; voci, sottomenu e disegno della schermata iniziale (da menu.asm, con k2c)
+story_end:
+        ent
+        ds 0x2000-(story_end-0x8000),0xFF
         ; segmento 3: frame compilati dell'eroe (sprite software), finestra A000
         disp 0xA000
         include "swengine.asm"
         include "swreach.asm"
-        include "swprops.asm"
+        include "swai.asm"
         include "swcam.asm"
-        include "titolo.asm"
         include "tall.asm"
         include "hud.asm"
         include "irq.asm"
@@ -1126,8 +1212,32 @@ netrt_rom:                                              ; segmento 9 (i tile 192
         disp 0x8000
         include "hudfont.inc"                   ; segmento 14: font dell'HUD (finestra 8000)
         ent
-        ds 0x2000-(hudfont_end-0x8000),0xFF
+        ; il nome del livello (titolo.asm) sta in coda al segmento 14, mappato in A000 solo da ask_title (swspr.asm)
+        disp 0xA000+(hudfont_end-0x8000)
+        include "titolo.asm"
+titolo_end:
+        ent
+        ASSERT titolo_end-0xA000 <= 0xA00
+        ds 0xA00-(titolo_end-0xA000),0xFF
+        ; proiettili (bullets.asm): codice per la finestra 8000, offset 0xA00 del segmento 14
+        disp 0x8A00
+        include "bullets.asm"
+bullets_end:
+        ent
+        ds 0x2000-(bullets_end-0x8000),0xFF
         include "netscore.asm"                  ; segmento 15: classifica (si copia in REC quando serve, vedi hud.asm lb_i)
-        ds 0x2000-(netscore_end-REC),0xFF
+        ASSERT netscore_end-REC <= 0x1000
+        ds 0x1000-(netscore_end-REC),0xFF
+        disp 0x9000                             ; segmento 15, offset 0x1000: il colpo del boss (bshot.asm, si chiama con b15c)
+        include "bshot.asm"
+        include "tpark.asm"                     ; segmento 15 dopo bshot: nemici fuori finestra nei livelli alti
+        include "ai.asm"                        ; segmento 15: IA estese dei nemici (si entra da bullets.asm: ai_s14, epp_s14)
+        include "arcdraw.asm"                   ; segmento 15: font arcade della schermata iniziale (da print_char con pa_on != 0)
+        include "summary.asm"                   ; segmento 15: riepilogo di fine livello (da sum_main in bullets.asm)
+        include "fade.asm"                      ; segmento 15: dissolvenze tra le schermate (scr_new, fade_out, fade_in)
+ai_end:
+        ASSERT ai_end <= 0xA000
+        ent
+        ds 0x1000-(ai_end-0x9000),0xFF
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)
         ds 0x40000-0x20000-128,0xFF

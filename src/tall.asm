@@ -4,8 +4,8 @@
 ; Il livello alto sta intero in RAM (BIG: 32 righe x 64 colonne, una riga ogni 64 byte); il motore continua a lavorare su
 ; MAP = una finestra di 12 righe (192 px) copiata da BIG a partire dalla riga p_cr. Quando un eroe si avvicina al bordo alto
 ; o basso la finestra scorre di 6 righe: la finestra si riscrive in BIG (le monete prese restano prese), si ricarica MAP, si
-; ribasano le y degli eroi/checkpoint/nemici e si ridisegna (sw_fill). I nemici che escono dalla finestra spariscono e
-; ricompaiono, alla posizione di partenza, quando la loro riga rientra.
+; ribasano le y degli eroi/checkpoint/nemici e si ridisegna (sw_fill). I nemici che escono dalla finestra vengono
+; parcheggiati (tpark.asm) con la loro posizione e ricompaiono li' quando rientrano; quelli abbattuti non rinascono.
 ; Due giocatori: la finestra scorre solo se ENTRAMBI restano visibili; altrimenti chi sta andando verso il bordo e' bloccato
 ; (stessa regola della camera orizzontale di swcam.asm).
 BIG     equ 0xD800              ; 2 KB: dopo REC (blob, max ~700 byte per i livelli alti) e prima di TXBUF (E000)
@@ -43,8 +43,8 @@ tall_decode_i:
         pop bc
         jr td_go
 td_ne:  add hl,bc
-td_go:  ld de,BIG
-        ld bc,BIGW*BIGH
+td_go:  ld de,BIG+1            ; una colonna davanti al livello (muro, vedi td_w): lo schermo nasconde 8 px a sinistra (R#25 MSK)
+        ld bc,BIGW*BIGH-1       ; (la colonna 63 di ogni riga e' vuota: i livelli alti sono larghi 32)
 td_lp:  ld a,(hl)
         inc hl
         bit 7,a
@@ -84,6 +84,13 @@ td_k:   inc hl
         ld a,b
         or c
         jr nz,td_s
+        ld hl,BIG               ; colonna 0 = muro (mai visibile: la camera parte da 8), cosi' l'eroe non cade nel vuoto
+        ld de,BIGW
+        ld b,BIGH
+        ld a,T_BRICK
+td_w:   ld (hl),a
+        add hl,de
+        djnz td_w
         ld a,1
         ld (p_tall),a
         xor a
@@ -102,6 +109,10 @@ tall_init_i:
         ret z
         call flat_conv
 ti_t:   xor a
+        ld (PLT),a              ; piattaforme mobili: nessuna (le crea pl_init sotto)
+        ld (PLT+8),a
+        ld (pl_on),a
+        ld (pl_on+1),a
         ld (p_tkey),a
         ld hl,BIG               ; c'e' una chiave? (l'uscita funziona solo a chiave raccolta)
         ld bc,BIGW*BIGH
@@ -116,14 +127,21 @@ ti_nk:  ld a,(p_flat)
         xor a
         ld (ENL),a              ; piatto: i nemici restano come marcatori in MAP (ent_spawn)
         jr ti_cr                ; finestra fissa alla riga 0
-ti_m:   call tall_markers       ; i nemici di BIG diventano una lista (ENL): la finestra non li contiene mai
-        ld hl,BIG               ; riga del tile di partenza
+ti_m:   call tall_markers
+        ld hl,pl_init           ; marcatori delle piattaforme mobili: tolti da BIG, diventano voci di PLT (bullets.asm)
+        call b14c       ; i nemici di BIG diventano una lista (ENL): la finestra non li contiene mai
+        ld hl,BIG               ; riga della partenza: il portale (PORTB), senza portale il tile START (come play_init)
+        ld bc,BIGW*BIGH
+        ld a,T_PORTB
+        cpir
+        jr z,ti_fs
+        ld hl,BIG
         ld bc,BIGW*BIGH
         ld a,T_START
         cpir
         ld a,CRMAX
         jr nz,ti_cr
-        dec hl
+ti_fs:  dec hl
         ld de,BIG
         or a
         sbc hl,de               ; offset = riga*64 + colonna
@@ -211,42 +229,8 @@ tall_spawn_row:
         cp MAPH
         ret nc
         ld (vm_t2),a            ; riga di finestra
-        ld hl,ENL
-        ld a,(hl)
-        or a
-        jr z,tsr_s
-        ld c,a
-        inc hl
-tsr_l:  ld a,(hl)
-        inc hl
-        ld d,a                  ; colonna | tipo
-        ld a,(hl)
-        inc hl
-        cp b
-        jr nz,tsr_n
-        push hl
-        push bc
-        ld a,(vm_t2)
-        ld h,a
-        ld l,0
-        srl h
-        rr l                    ; riga * 128
-        ld bc,MAP
-        add hl,bc
-        ld a,d
-        and 0x3F
-        ld c,a
-        ld b,0
-        add hl,bc
-        ld a,T_GOBLIN
-        bit 7,d
-        jr z,tsr_m
-        ld a,T_BAT
-tsr_m:  ld (hl),a
-        pop bc
-        pop hl
-tsr_n:  dec c
-        jr nz,tsr_l
+        ld hl,tsr_mark          ; marcatori delle voci ENL di questa riga (tpark.asm, segmento 15)
+        call b15s
 tsr_s:  ld a,(vm_t2)
         ld h,a
         ld l,0
@@ -440,7 +424,9 @@ we_l:   ld a,(p_ti)
         ldir
 we_k:   ld hl,p_tj
         inc (hl)
-we_x:
+        jr we_n                 ; i superstiti non si parcheggiano
+we_x:   ld hl,tpk_park        ; esce dalla finestra: parcheggiato con la sua posizione (tpark.asm)
+        call b15s
 we_n:   ld hl,p_ti
         inc (hl)
         ld a,(hl)
@@ -468,6 +454,8 @@ we_d:   ld a,(p_cr)             ; nuova finestra: si ricarica MAP da BIG (niente
         ld (p_cr),a
         ld (vm_t0),a
         call win_load
+        ld hl,tpk_unpark         ; i nemici parcheggiati che rientrano nella nuova finestra
+        call b15s
         call vs_enum            ; righe di BIG che entrano nella finestra: B = prima, C = quante
 tws_l:  ld a,c
         or a
@@ -521,7 +509,10 @@ flat_conv:
         ld de,BIG
         ld b,MAPH
 fc_r:   push bc
-        ld bc,64
+        ld a,T_BRICK            ; colonna 0 di BIG: muro nascosto sotto la maschera (la colonna 127 di MAP non viene copiata)
+        ld (de),a
+        inc de
+        ld bc,63
         ldir
         push de
         ex de,hl
@@ -530,6 +521,7 @@ fc_r:   push bc
         ex de,hl
         ld bc,64
         ldir
+        inc hl
         pop de
         pop bc
         djnz fc_r

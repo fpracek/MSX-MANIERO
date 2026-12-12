@@ -3,6 +3,7 @@ solo i pixel opachi (SCREEN 5: 2 pixel per byte, quindi lo sprite sta su x pari)
 
 Ingressi: assets/maniero/src/sprite.png (Il Maniero, N. Brogelli) quantizzato con la palette di assets/maniero/palette.json
 (vedi tools/gen_maniero.py). I frame si scelgono in FRAMES sotto (id di frame -> indice nella tavola 16 per riga).
+I frame ridisegnati con il Creator (scheda Sprite) stanno in assets/swsprite_edits.json e si riapplicano per nome.
 Uscite (editor/): swfr10.inc, swfr11.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
                   swtab.inc = tabelle id -> (segmento, indirizzo), incluso nel segmento 3.
 
@@ -24,9 +25,9 @@ sys.path.insert(0, HERE)
 import gen_maniero as GM  # noqa: E402
 
 ROOT = os.path.join(HERE, "..")
-OUTD = os.path.join(ROOT, "editor")
+OUTD = os.path.join(ROOT, "src")
 SEG_FIRST = 10                 # primo segmento ROM dei frame
-SEG_MAX = 8000                 # byte utili per segmento (codice + dati)
+SEG_MAX = 8120                 # byte utili per segmento (codice + dati)
 
 # eroe: frame di camminata a destra / sinistra nella tavola (0-7 destra, 8-15 sinistra)
 HERO_R = {"idle": 0, "runa": 2, "runb": 4, "jump": 6}
@@ -56,20 +57,69 @@ for i in range(6):
 for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 52-55: eroe che sale/scende le scale (di schiena)
     for k, n in (("a", 128), ("b", 132)):
         FRAMES.append(("%s_climb_%s" % (who, k), n, remap))
+FRAMES.append(("bul", 16, None))                                                # id 56: proiettile (palla bianca, cella 16 della tavola)
+for i in range(4):
+    FRAMES.append(("coin%d" % i, 21 + i, None))                                 # id 57-60: moneta bonus che gira (celle 21-24)
+FRAMES.append(("plL", None, None))                                              # id 61-62: piattaforma mobile 32x8 = due meta' 16x16
+FRAMES.append(("plR", None, None))
+BOSS_MAP = {13: 12, 2: 5}                                                       # il colonnello: poliziotto ingrandito 2x, divisa rossa
+for side, n in (("r", 80), ("l", 88)):                                          # id 63-70: 4 quadranti (alto sx, alto dx, basso sx, basso dx) per verso
+    for q in range(4):
+        FRAMES.append(("bs%s%d" % (side, q), n, BOSS_MAP))
+
+
+def synth(name):
+    """tavola 16x8 in alto della cella (resto trasparente); contorno nero, riga chiara, rivetto"""
+    idx = np.zeros((16, 16), dtype=np.uint8)
+    for y in range(8):
+        col = (1, 7, 6, 6, 6, 5, 5, 1)[y]
+        idx[y, :] = col
+    edge = 0 if name == "plL" else 15
+    idx[0:8, edge] = 1
+    idx[0, :] = 1
+    idx[7, :] = 1
+    idx[3, 8 if name == "plL" else 7] = 5
+    return idx
+
+
+EDITS = os.path.join(ROOT, "assets", "swsprite_edits.json")
+
+
+def load_edits():
+    """frame ridisegnati con il Creator: nome -> 16x16 indici (0 = trasparente)"""
+    if not os.path.exists(EDITS):
+        return {}
+    out = {}
+    for e in json.load(open(EDITS, encoding="utf-8")).get("frames", []):
+        rows = e["pixels"]
+        assert len(rows) == 16 and all(len(r) == 16 for r in rows), "swsprite_edits.json: %s non e' 16x16" % e["name"]
+        out[e["name"]] = np.array([[int(ch, 16) for ch in r] for r in rows], dtype=np.uint8)
+    return out
 
 
 def load_frames():
     pal = [tuple(c) for c in json.load(open(os.path.join(ROOT, "assets", "maniero", "palette.json")))["colors"]]
+    edits = load_edits()
     cells = {c[0]: c for c in GM.load_cells(os.path.join(ROOT, "assets", "maniero", "src", "sprite.png"))}
     cache = {}
     out = []
     for name, n, remap in FRAMES:
+        if name in edits:
+            out.append((name, pad_rows(edits[name])))
+            continue
+        if n is None:
+            out.append((name, pad_rows(synth(name))))
+            continue
         _, c, op = cells[(n % 16, n // 16)]
         idx = GM.quantize(c, op, pal, cache)
         if remap:
             idx = idx.copy()
             for a, b in remap.items():
                 idx[idx == a] = b
+        if name.startswith("bs"):
+            q = int(name[-1])
+            big = np.kron(idx, np.ones((2, 2), dtype=idx.dtype))
+            idx = big[(q >> 1) * 16:(q >> 1) * 16 + 16, (q & 1) * 16:(q & 1) * 16 + 16]
         out.append((name, pad_rows(idx)))
     return out
 
@@ -128,17 +178,17 @@ def emit_frame(name, rows):
 
 def main():
     frames = load_frames()
-    segs = [[]]
-    used = [0]
+    segs = [[], [], [], []]
+    used = [0, 0, 0, 0]
     where = []
     for i, (name, rows) in enumerate(frames):
         lines, size = emit_frame(name, rows)
-        if used[-1] + size > SEG_MAX:
-            segs.append([])
-            used.append(0)
-        segs[-1].append("\n".join(lines))
-        used[-1] += size
-        where.append(len(segs) - 1)
+        k = next((j for j in range(4) if used[j] + size <= SEG_MAX), None)
+        assert k is not None, "i frame non stanno nei segmenti 10-13"
+        segs[k].append(chr(10).join(lines))
+        used[k] += size
+        where.append(k)
+    assert len(segs) <= 4, "i frame non stanno nei segmenti 10-13"
     while len(segs) < 4:
         segs.append([])
         used.append(0)
@@ -150,12 +200,14 @@ def main():
     tab = ["; generato da tools/gen_swsprites.py - NON modificare a mano: id di frame -> segmento e indirizzo (finestra 8000)",
            "SWF_COUNT equ %d" % len(frames)]
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
-                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54)):
+                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))
     tab.append("swf_seg: db " + ",".join(str(SEG_FIRST + w) for w in where))
     open(os.path.join(OUTD, "swtab.inc"), "w", encoding="utf-8").write("\n".join(tab) + "\n")
+    if os.path.exists(EDITS):
+        print("frame ridisegnati (assets/swsprite_edits.json): %d" % len(load_edits()))
     print("frame: %d, segmenti: %s (byte per segmento: %s)" % (len(frames), [SEG_FIRST + k for k in range(len(segs))], used))
 
 
