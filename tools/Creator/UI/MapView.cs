@@ -38,6 +38,9 @@ namespace IlManiero.Creator.UI
         public EnemyRec NewEnemy = new EnemyRec();     // valori dei nemici nuovi
         public bool NewEnemyIsBat;
         public Point Mark = new Point(-1, -1);          // cella evidenziata (verifica)
+        bool _showIds;
+        /// <summary>Con Ctrl sinistro premuto: su ogni cella non vuota si scrive il numero del tile.</summary>
+        public bool ShowIds { get { return _showIds; } set { if (_showIds != value) { _showIds = value; Invalidate(); } } }
 
         readonly Stack<Level.Snap> _undo = new Stack<Level.Snap>(), _redo = new Stack<Level.Snap>();
         Point _down = new Point(-1, -1), _hover = new Point(-1, -1);
@@ -776,6 +779,31 @@ namespace IlManiero.Creator.UI
                 using (var pen = new Pen(PickingStart ? Color.Lime : paste ? Color.Cyan : Color.White, 1) { DashStyle = DashStyle.Dash })
                     g.DrawRectangle(pen, rc.X, rc.Y, rc.Width - 1, rc.Height - 1);
             }
+
+            if (_showIds) DrawIds(g, cs, c0, c1, r0, r1);
+        }
+
+        /// <summary>Numero del tile (id del tileset, quello scritto nel .lvl) al centro di ogni cella non vuota, anche dei marcatori
+        /// disegnati con lo sprite (nemici, partenza).</summary>
+        void DrawIds(Graphics g, int cs, int c0, int c1, int r0, int r1)
+        {
+            var old = g.TextRenderingHint;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            using (var f = new Font("Segoe UI", Math.Max(6f, cs * 0.32f), FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var bg = new SolidBrush(Color.FromArgb(185, 0, 0, 0)))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                for (int r = r0; r <= r1; r++)
+                    for (int c = c0; c <= c1; c++)
+                    {
+                        int t = _l[c, r];
+                        if (t == 0) continue;
+                        string s = t.ToString();
+                        var sz = g.MeasureString(s, f);
+                        var box = new RectangleF(c * cs + (cs - sz.Width) / 2, r * cs + (cs - sz.Height) / 2, sz.Width, sz.Height);
+                        g.FillRectangle(bg, box);
+                        g.DrawString(s, f, _p.Tiles.Exists(t) ? Brushes.White : Brushes.Red, new RectangleF(c * cs, r * cs, cs, cs), sf);
+                    }
+            g.TextRenderingHint = old;
         }
     }
 }

@@ -113,6 +113,8 @@ Tile 0..`T_COUNT`-1 (oggi 119; l'RLE è a 7 bit, quindi mai oltre 127). Al massi
     o fino a un muro. Senza riga = il goblin non ha pavimento sotto e cade.
   - Sul nemico selezionato: tratteggio arancione = raggio impostato, cerchio = rilevamento.
 - La barra in basso mostra colonna, riga, pixel, tile e classe sotto il mouse.
+- **Ctrl sinistro** tenuto premuto: su ogni blocco posizionato compare il numero del suo tile (l'id del tileset, quello salvato nel `.lvl`;
+  anche per nemici e partenza disegnati con lo sprite; in rosso i tile che non esistono). Rilasciando il tasto i numeri spariscono.
 
 ### Verifica...
 Elenco dei problemi del livello; doppio clic su una riga = va alla cella. "Riesegui" ricontrolla. Controlla:

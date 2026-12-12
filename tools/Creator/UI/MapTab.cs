@@ -29,6 +29,8 @@ namespace IlManiero.Creator.UI
         Project _p;
         readonly ToolStripComboBox _levels = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 340 };
         readonly MapView _view = new MapView();
+        /// <summary>Numeri dei tile sulla mappa (Ctrl sinistro tenuto premuto).</summary>
+        public bool ShowIds { set { _view.ShowIds = value; } }
         readonly MapScrollPanel _scroll = new MapScrollPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.FromArgb(40, 40, 40) };
         readonly TilePalette _palette = new TilePalette();
         readonly PropertyGrid _grid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false, HelpVisible = true, PropertySort = PropertySort.Categorized };

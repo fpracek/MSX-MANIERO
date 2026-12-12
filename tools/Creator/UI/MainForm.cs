@@ -50,7 +50,7 @@ namespace IlManiero.Creator.UI
             _tabs.TabPages.Add(_tilesTab);
             _tabs.TabPages.Add(_fontsTab);
             _tabs.TabPages.Add(_spritesTab);
-            _tabs.SelectedIndexChanged += (s, e) => { if (_tabs.SelectedTab == _campTab) _campTab.RefreshAll(); };
+            _tabs.SelectedIndexChanged += (s, e) => { if (_tabs.SelectedTab == _campTab) _campTab.RefreshAll(); UpdateIds(); };
 
             var bar = new StatusStrip();
             bar.Items.Add(_status);
@@ -70,6 +70,34 @@ namespace IlManiero.Creator.UI
                 string r = root ?? Project.FindRoot(AppDomain.CurrentDomain.BaseDirectory) ?? Project.FindRoot(Environment.CurrentDirectory);
                 if (r != null) LoadProject(r); else ChooseProject();
             };
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern short GetKeyState(int vk);
+        const int VK_LCONTROL = 0xA2;
+
+        /// <summary>Ctrl sinistro premuto nella scheda Livelli: la mappa mostra il numero del tile di ogni cella.</summary>
+        void UpdateIds()
+        {
+            _mapTab.ShowIds = ContainsFocus && _tabs.SelectedTab == _mapTab && (GetKeyState(VK_LCONTROL) & 0x8000) != 0;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.ControlKey) UpdateIds();
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.ControlKey) UpdateIds();
+            base.OnKeyUp(e);
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            _mapTab.ShowIds = false;
+            base.OnDeactivate(e);
         }
 
         void ChooseProject()
@@ -237,6 +265,7 @@ namespace IlManiero.Creator.UI
             _tabs.SelectedIndex = 0;
             _mapTab.SelectForSnapshot(0, true);
             shot("nemico");
+            _mapTab.ShowIds = true; shot("numeri_tile"); _mapTab.ShowIds = false;
             if (_p != null)
             {
                 var tall = _p.Levels.FindIndex(l => l.Tall);
@@ -272,6 +301,7 @@ namespace IlManiero.Creator.UI
                 " - Nemici: clic sul vuoto = aggiunge (tipo/sprite/IA da 'Nuovi nemici'), clic = seleziona,\n" +
                 "   trascina = sposta, destro o Canc = elimina. Proprieta' nel pannello a destra.\n" +
                 " - Partenza: clic sulla cella dove parte l'eroe (tile START).\n" +
+                " - Ctrl sinistro tenuto premuto: su ogni blocco della mappa compare il numero del suo tile (rosso = inesistente).\n" +
                 " - Piattaforme mobili (PLATH / PLATV, solo livelli alti, max 2): la corsa arriva al primo tile non vuoto\n" +
                 "   (H a destra, max 12 caselle; V in basso, max 6 righe). 'Piattaforme' ne disegna il percorso.\n" +
                 " - Verifica: limiti del motore, controllo C del gioco e percorso partenza -> chiave -> uscita.\n" +
