@@ -182,6 +182,7 @@ namespace IlManiero.Creator.Model
             }
             else if ((m = Regex.Match(n, @"^coin(\d)$")).Success) { f.Group = "Oggetti"; f.Anim = "coin"; f.Description = "moneta bonus che gira (" + (int.Parse(m.Groups[1].Value) + 1) + ")"; }
             else if (n == "bul") { f.Group = "Oggetti"; f.Anim = "bul"; f.Description = "proiettile"; }
+            else if ((m = Regex.Match(n, @"^wh([ab])_([rl])$")).Success) { f.Group = "Oggetti"; f.Anim = "wh_" + m.Groups[2].Value; f.Description = "frusta, " + (m.Groups[1].Value == "a" ? "caricamento" : "tesa") + Side(m.Groups[2].Value); }
             else if (n == "plL" || n == "plR") { f.Group = "Oggetti"; f.Anim = "pl"; f.Description = "piattaforma mobile, meta' " + (n == "plL" ? "sinistra" : "destra"); }
             else f.Anim = n;
         }
@@ -197,6 +198,7 @@ namespace IlManiero.Creator.Model
             if ((m = Regex.Match(n, @"^(h[12])([rl])(_\w+)$")).Success) r = m.Groups[1].Value + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
             else if ((m = Regex.Match(n, @"^(gob|bat|pol)_([rl])(\d)$")).Success) r = m.Groups[1].Value + "_" + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
             else if ((m = Regex.Match(n, @"^bs([rl])(\d)$")).Success) r = "bs" + (m.Groups[1].Value == "r" ? "l" : "r") + (int.Parse(m.Groups[2].Value) ^ 1);
+            else if ((m = Regex.Match(n, @"^(wh[ab]_)([rl])$")).Success) r = m.Groups[1].Value + (m.Groups[2].Value == "r" ? "l" : "r");
             else if (n == "plL") r = "plR";
             else if (n == "plR") r = "plL";
             return r != null && this[r] != null ? r : null;

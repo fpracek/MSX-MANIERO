@@ -133,16 +133,21 @@ tpf_ok:  ex de,hl
         or a
         ret
 
-; DE = nemico abbattuto: la sua voce non rinasce
+; DE = nemico abbattuto: la sua voce non rinasce e il nemico diventa una moneta (killcoin.asm). Senza sprite software (V9938)
+; la moneta non si puo' disegnare: il nemico sparisce e basta. IX e IY conservati.
 tpk_kill:
+        ex de,hl
         ld a,(p_tall)
         or a
-        ret z
-        ex de,hl
-        call tpk_find
-        ret c
-        ld (hl),2
+        jr nz,tkl_t
+        ld (hl),a
         ret
+tkl_t:  push hl
+        call tpk_find
+        jr c,tkl_c
+        ld (hl),2
+tkl_c:  pop hl
+        jp cn_new
 
 ; A = indice -> HL = posto A del parcheggio
 tpk_slot:
@@ -163,6 +168,9 @@ tpk_park:
         ld a,(p_tall)
         or a
         ret z
+        ld a,(ix+0)
+        cp E_COIN
+        ret z                   ; una moneta (killcoin.asm) fuori finestra sparisce
         push ix
         pop hl
         call tpk_find

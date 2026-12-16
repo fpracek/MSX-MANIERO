@@ -81,14 +81,14 @@ chh_p:  push bc
         pop bc
         jr c,ch_open
         djnz chh_p
-        ret
+        jp wp_tg                ; niente da aprire: il tasto azione cambia arma (bullets.asm)
 ch_pts: dw 8,8, 18,8, -3,8, 8,18
 
-; E = tile -> CF = 1 e ch_k = tipo (0 M24, 1 M25, 2 ammo, 3 vita, 4 tesoro, 5 esca, 6 reliquiario)
+; E = tile -> CF = 1 e ch_k = tipo (0 M24, 1 M25, 2 ammo, 3 vita, 4 tesoro, 5 esca, 6 reliquiario, 7 porta d'uscita)
 ch_find:
         ld a,e
         ld hl,ch_tab
-        ld b,7
+        ld b,9
 chf_l:  cp (hl)
         inc hl
         jr z,chf_y
@@ -100,11 +100,14 @@ chf_y:  ld a,(hl)
         ld (ch_k),a
         scf
         ret
-ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5, T_CHREL,6
+ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5, T_CHREL,6, T_DOORT,7, T_DOORB,7
 
 ; apre il forziere in p_tcol / p_trow. Prima il contenuto (hud_add & C. stanno nel segmento 3, che settile / cell_changed rimappano),
 ; poi i tile.
 ch_open:
+        ld a,(ch_k)             ; porta d'uscita: la apre door_try_i (hud.asm); qui basta che non cambi l'arma
+        cp 7
+        ret z
         ld a,(p_tcol)
         ld (bo_col),a
         ld a,(p_trow)

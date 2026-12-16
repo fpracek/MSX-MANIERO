@@ -626,5 +626,17 @@ bul:
         outi : outi
         ret
 bul_d:   db 17,17,17,175,250,17,26,255,255,161,31,255,255,241,31,255,255,241,26,255,255,161,17,175,250,17,17,17
+whb_r:
+        ld hl,whb_r_d
+        ld a,e : add a,131 : ld e,a : out (0x99),a : ld a,d : adc a,3 : ld d,a : out (0x99),a
+        outi : outi
+        ld a,e : add a,125 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi
+        ld a,e : add a,5 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ret
+whb_r_d:   db 102,119,85,102,102,119,119,119,187
 swfr10_end:
         ent

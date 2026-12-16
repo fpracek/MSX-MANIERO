@@ -41,6 +41,8 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 | `ai.asm`, `swai.asm` | extended enemy AI (sentry, climber, leader, follower): `gob_update` -> `gb_ext` -> `ai_i` (seg 3) -> `ai_x` (seg 14); result in `ai_r` |
 | `play.asm`, `coop.asm` | test-play loop, physics, collisions, two-player state (`HS0/HS1`, `p_two`) |
 | `enemy.asm` | enemy AI (goblin, bat, soldier...), spawn, hit tests (`ENT`, `ENP`) |
+| `bullets.asm` (segment 14) | gun and whip: both use the player's `BUL` entry and software object 10/11 (bit 1 of the direction byte = whip, `wh_x`). `wp_tg` switches weapon, called by `ch_hero` (`chests.asm`) when the action key finds nothing to open. Segments 3, 14 and 15 are almost full (6, 34 and 68 bytes free) |
+| `killcoin.asm` | coin left by a killed enemy (segment 15): `tpk_kill` turns the `ENT` entry into type 3 (`E_COIN`), `cn_tick` (from `bm_tick`) does bounce, pickup, expiry and overrides its `SWO` entry. Code that scans `ENT` for live enemies must accept types 1-2 only |
 | `ring.asm`, `scroll.asm` | V9958 hardware scroll (R#26/R#27) with a 256 px **ring buffer**; V9938 fallback; tile blitting (`blit_cell`) |
 | `swspr.asm`, `swengine.asm` | **software sprites with triple buffer** (see 5.2); main play loop `pl_sw`; trampolines |
 | `swcam.asm`, `swreach.asm` | group camera for two players; reachability model of the level checker |

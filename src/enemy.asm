@@ -490,9 +490,10 @@ ent_hit:
         ld ix,ENT
         ld b,E_MAX
 eh_l:   push bc
-        ld a,(ix+0)
-        or a
-        jp z,eh_n
+        ld a,(ix+0)             ; solo nemici vivi (tipo 1-2): 0 = vuoto, 3 = moneta (killcoin.asm)
+        dec a
+        cp 2
+        jp nc,eh_n
         ld hl,(p_x)             ; |dx| < 11 ?
         ld e,(ix+1)
         ld d,(ix+2)
@@ -539,8 +540,7 @@ eh_q:   ld a,h
         dec (iy+3)
         jr nz,eh_wd
         ld (tpk_ep),ix          ; (seg3_tr non conserva DE)
-        call tpk_kill_p         ; non rinasce quando la sua riga rientra nella finestra (tpark.asm)
-        ld (ix+0),0             ; il nemico muore
+        call tpk_kill_p         ; il nemico muore: non rinasce quando la sua riga rientra nella finestra (tpark.asm) e lascia una moneta
         ld a,(p_kills)
         inc a
         ld (p_kills),a

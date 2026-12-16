@@ -61,8 +61,11 @@ openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) 
 
 | | |
 |---|---|
-| Player 1 | cursor keys + SPACE (jump), `N` (action), `M` (shoot), or joystick 1 (button A jump, button B action + shoot) |
-| Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) + `X` (action) + `C` (shoot) |
+| Player 1 | cursor keys + SPACE (jump), `N` (action), `M` (use the weapon), or joystick 1 (button A jump, button B action + weapon) |
+| Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) + `X` (action) + `C` (use the weapon) |
+
+Two weapons: the **gun** (long range, uses ammo) and the **whip** (short range, no ammo). The action key switches between them when there is no door or chest
+to open; on a joystick press DOWN + button B. The bottom strip shows `AMMO` or `WHIP`. Every level starts with the gun.
 
 In the campaign the exit door opens only with the action key (and the key, if the level has one); without it the game shows THE DOOR IS LOCKED!
 | ESC | leave a test / go back |

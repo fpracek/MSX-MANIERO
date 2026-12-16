@@ -596,5 +596,29 @@ bsl3:
         outi : outi : outi : outi
         ret
 bsl3_d:   db 17,170,17,17,170,170,17,17,170,17,17,170,170,17,17,17,51,17,255,170,17,17,17,51,17,255,170,17,170,17,17,170,255,255,17,170,17,17,170,255,255,17,255,255,255,255,255,170,17,255,255,255,255,255,170,17,170,170,170,170,17,17,170,170,170,170,17,17,204,238,204,204,17,204,238,204,204,17,204,204,204,204,17,204,204,204,204,17,17,17,17,17,17,17,17,17
+wha_l:
+        ld hl,wha_l_d
+        ld a,e : add a,131 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,3 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,124 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,4 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi
+        ret
+wha_l_d:   db 119,102,119,102,119,102,102,102,102,102,85
 swfr13_end:
         ent

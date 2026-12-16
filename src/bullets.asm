@@ -5,6 +5,8 @@
 ; Regole (da "Il Maniero", ALLINEAMENTO 3.4): un proiettile per giocatore in volo, gittata limitata (BLIFE fotogrammi a 4 px),
 ; si spara solo con munizioni (riserva comune, max 5, si parte da AMMO0, +1 ogni 5 monete), nemico abbattuto +50 punti.
 ; Tasti: M (giocatore 1), C (giocatore 2) o il pulsante B del joystick (bit 3 dei tasti: act_read_i). Si spara al fronte di salita.
+; Seconda arma, la FRUSTA: il tasto azione la sceglie (wp_tg, se non c'e' una porta o un forziere da aprire), il tasto di sparo la usa.
+; Niente munizioni, colpisce solo nella cella davanti all'eroe (wh_x). Occupa il posto del proiettile (BUL, oggetto 10/11).
 ; Il proiettile e' l'oggetto software 10/11 (frame SWF_BUL: la palla occupa i pixel 4-11 della cella 16x16).
 
 ; ogni passo di fisica di un eroe vivo (play_physics): crea il proiettile se c'e' un fronte di salita del tasto
@@ -31,8 +33,9 @@ bf_0:   ld c,a                  ; C = giocatore (0/1)
         ld a,b
         or a
         ret z
-        ld a,(bl_ammo)
-        or a
+        ld a,(v_k8)             ; giu' + pulsante B (azione e sparo insieme): e' il cambio d'arma (wp_tg), non uno sparo
+        and 0x4C
+        cp 0x4C
         ret z
         ld ix,BUL
         ld a,c
@@ -41,7 +44,20 @@ bf_0:   ld c,a                  ; C = giocatore (0/1)
         ld ix,BUL+5
 bf_s:   ld a,(ix+0)
         or a
-        ret nz                  ; il suo proiettile e' ancora in volo
+        ret nz                  ; il suo proiettile e' ancora in volo (o la frustata non e' finita)
+        ld hl,wp_sel
+        add hl,de               ; (DE = giocatore)
+        ld a,(hl)
+        or a
+        jr z,bf_g
+        ld (ix+0),WLIFE         ; frusta: posizione e verso li mette wh_x a ogni fotogramma
+        ld (ix+4),2
+        ld a,SFX_TALLY+1
+        ld (bl_snd),a
+        ret
+bf_g:   ld a,(bl_ammo)
+        or a
+        ret z
         ld (ix+0),BLIFE
         ld a,(p_face)
         ld (ix+4),a
@@ -122,6 +138,8 @@ bu_l:   push bc
         or a
         jp z,bu_fill
         dec (ix+0)
+        bit 1,(ix+4)
+        jp nz,wh_x
         ld l,(ix+1)
         ld h,(ix+2)
         ld de,4
@@ -132,7 +150,7 @@ bu_l:   push bc
 bu_m:   add hl,de
         ld (ix+1),l
         ld (ix+2),h
-        ld de,8                 ; centro della palla: (x+8, y+8)
+bu_c:   ld de,8                 ; centro della palla: (x+8, y+8)
         add hl,de
         ld a,(ix+3)
         add a,8
@@ -140,16 +158,24 @@ bu_m:   add hl,de
         ld d,0
         call tclass             ; A = classe del tile
         cp 1
-        jr z,bu_die
+        jp z,bu_die
         cp 6
         jr z,bu_die
         cp 0xFF
         jr z,bu_die
-        ld iy,ENT
+        ld a,(ix+4)
+        and 6
+        jr z,bu_go
+        cp 2                    ; frusta: una volta sola, e solo mentre e' tesa
+        jp nz,bu_fill
+        call wh_out
+        jp nc,bu_fill
+bu_go:  ld iy,ENT
         ld c,E_MAX
-bu_e:   ld a,(iy+0)
-        or a
-        jr z,bu_en
+bu_e:   ld a,(iy+0)             ; solo nemici vivi (tipo 1-2): 0 = vuoto, 3 = moneta (killcoin.asm)
+        dec a
+        cp 2
+        jr nc,bu_en
         ld l,(ix+1)
         ld h,(ix+2)
         ld e,(iy+1)
@@ -177,11 +203,10 @@ bu_q:   cp 12
         add hl,de
         dec (hl)
         jr nz,bu_hit
-        push iy                 ; non rinasce quando la sua riga rientra nella finestra (tpark.asm: DE = nemico)
+        push iy                 ; abbattuto: non rinasce e diventa una moneta (tpark.asm: DE = nemico)
         pop de
         ld hl,tpk_kill
         call b15c
-        ld (iy+0),0             ; abbattuto
         ld hl,p_kills
         inc (hl)
         push ix
@@ -189,6 +214,9 @@ bu_q:   cp 12
         pop ix
 bu_hit: ld a,SFX_STOMP+1
         ld (bl_snd),a
+        set 2,(ix+4)
+        bit 1,(ix+4)
+        jr nz,bu_fill           ; la frusta finisce il suo movimento
 bu_die: ld (ix+0),0
         jr bu_fill
 bu_en:  ld de,8
@@ -200,7 +228,18 @@ bu_fill:
         ld a,(ix+0)
         or a
         jr z,bu_off
-        ld (hl),SWF_BUL
+        ld b,SWF_BUL
+        bit 1,(ix+4)
+        jr z,bu_f1
+        ld a,(ix+4)             ; frusta: SWF_WHIP + verso, +2 quando e' tesa
+        and 1
+        add a,SWF_WHIP
+        ld b,a
+        call wh_out
+        jr nc,bu_f1
+        inc b
+        inc b
+bu_f1:  ld (hl),b
         inc hl
         ld a,(ix+1)
         ld (hl),a
@@ -224,6 +263,92 @@ bu_nx:  ld de,5
         jp nz,bu_l
         jp bm_tick
 
+; frusta in corso (IX): segue l'eroe, nella cella davanti a lui; contro un muro si ferma come il proiettile (bu_c)
+wh_x:   ld iy,p_x               ; p_x.. e HS0 / HS1 hanno la stessa disposizione (coop.asm)
+        ld a,(p_two)
+        or a
+        jr z,wh_b
+        ld iy,HS0
+        push ix
+        pop hl
+        ld a,l
+        cp BUL & 255
+        jr z,wh_b
+        ld iy,HS1
+wh_b:   ld a,(iy+HO_DEAD)
+        or a
+        jp nz,bu_die
+        ld a,(ix+4)
+        and 6
+        ld de,WHDX
+        bit 0,(iy+HO_FACE)
+        jr z,wh_r
+        ld de,-WHDX
+        inc a
+wh_r:   ld (ix+4),a
+        ld l,(iy+HO_X)
+        ld h,(iy+HO_X+1)
+        add hl,de
+        res 0,l                 ; gli sprite software stanno su x pari
+        ld (ix+1),l
+        ld (ix+2),h
+        ld a,(iy+HO_Y)
+        ld (ix+3),a
+        jp bu_c
+
+; CF = 1 se la frusta IX e' tesa (BC, DE, HL conservati)
+wh_out: ld a,(ix+0)
+        sub 4
+        cp 7
+        ret
+
+; cambio d'arma dell'eroe (ch_k+1), al fronte di salita del tasto azione, quando non c'e' niente da aprire (ch_hero, chests.asm).
+; Il pulsante B del joystick e' azione e sparo insieme: da solo spara soltanto, con GIU' cambia arma.
+wp_tg:  ld a,(ch_k+1)
+        ld e,a
+        ld d,0
+        ld hl,p_in1
+        add hl,de
+        ld a,(hl)
+        and 0x48
+        cp 8
+        ret z
+        ld hl,wp_sel
+        add hl,de
+        ld a,(hl)
+        xor 1
+        ld (hl),a
+        ld hl,s_wgun
+        jr z,wt_a
+        ld hl,s_wwhp
+wt_a:   ld a,(p_two)
+        or a
+        jr nz,wt_2
+        ld (wp_lbl),hl          ; un giocatore: l'etichetta nella fascia bassa, che si ridisegna subito (via l'avviso, se c'e')
+        ld (bn_t),a
+        ld hl,h_dirty
+        set 6,(hl)
+        ret
+wt_2:   ld de,5                 ; due giocatori: avviso "PLAYER n: WHIP"
+        add hl,de
+        push hl
+        ld hl,s_wp2
+        ld de,RB
+        ld bc,33
+        ldir
+        ld a,(ch_k+1)
+        add a,'1'
+        ld (RB+16),a
+        pop hl
+        ld de,RB+19
+        ld bc,4
+        ldir
+        ld hl,RB
+        jp bn_set
+s_wgun: db "AMMO",0,"GUN "      ; etichetta dell'HUD, nome nell'avviso
+s_wwhp: db "WHIP",0,"WHIP"
+s_wp2:  db "         PLAYER 1: WHIP         ",0
+
 ; ---- moneta bonus (ALLINEAMENTO 3.6): appare quando sono raccolte tutte le monete-tile, +100 punti. Sta nella cella della prima
 ; moneta-tile del livello (in alto: la piu' lontana dalla partenza, e raggiungibile perche' li' c'era una moneta).
 ; inizio livello: conta le monete in BIG e ricorda dove sta la prima
@@ -231,6 +356,10 @@ bm_init:
         xor a
         ld (ch_n),a
         ld (lv_f),a
+        ld (wp_sel),a           ; si riparte con la pistola
+        ld (wp_sel+1),a
+        ld hl,s_wgun
+        ld (wp_lbl),hl
         ld (bm_st),a
         ld (bm_left),a
         ld hl,BIG
@@ -310,6 +439,9 @@ bm_tick:
         call st3
 bm_nt:
         ENDIF
+        ld hl,cn_tick           ; monete lasciate dai nemici abbattuti (killcoin.asm): CF = una raccolta
+        call b15c
+        call c,cn_get
         call pl_tick            ; piattaforme mobili
         call ch_tick            ; forzieri (tasto azione)
         call bos_tick           ; boss (boss.asm)
@@ -373,13 +505,26 @@ bm_pick:
         ld (SWO+48),a
         ld de,0x0100            ; +100 punti
         call hud_add
-        ld hl,r_it              ; conta come oggetto raccolto (classifica)
+bm_it:  ld hl,r_it              ; conta come oggetto raccolto (classifica)
         inc (hl)
         jr nz,bm_s
         dec (hl)
 bm_s:   ld a,SFX_COIN+1
         ld (bl_snd),a
         ret
+
+; moneta di un nemico raccolta dal giocatore cn_g (1 / 2): +10 a lui, conta per la munizione (non per le monete-tile del livello)
+cn_get: ld a,(p_cur)
+        push af
+        ld a,(cn_g)
+        dec a
+        ld (p_cur),a            ; hud_add assegna i punti a p_cur
+        ld de,0x0010
+        call hud_add
+        pop af
+        ld (p_cur),a
+        call bg_a
+        jr bm_it
 
 ; HL = x dell'eroe, DE = y: CF = 1 se sta toccando la moneta (a meno di 12 px su entrambi gli assi)
 bm_chk: ld bc,(bm_x)

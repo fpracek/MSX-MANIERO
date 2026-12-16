@@ -52,7 +52,11 @@ bm_col  equ 0xE3D2               ; posizione della moneta bonus in BIG: la cella
 bm_row  equ 0xE3D3
 bm_x    equ 0xE3D4               ; 2 byte: x in pixel
 bm_py    equ 0xE3D6
-BUL     equ 0xE3B8               ; 2 x 5 byte: vita (0 = libero), x (2), y, direzione (0 destra, 1 sinistra)
+BUL     equ 0xE3B8               ; 2 x 5 byte: vita (0 = libero), x (2), y, direzione (bit 0: 0 destra, 1 sinistra; bit 1: frusta; bit 2: frusta che ha gia' colpito)
+wp_sel  equ 0xE3B5               ; 2 byte: arma di ciascun giocatore (0 pistola, 1 frusta); a ogni inizio livello si riparte dalla pistola
+wp_lbl  equ 0xCE32               ; 2 byte: etichetta delle munizioni nell'HUD (nel segmento 14): "AMMO", o "WHIP" con la frusta (un giocatore)
+WLIFE   equ 14                   ; durata di una frustata in fotogrammi: 13-11 caricamento, 10-4 tesa (colpisce), 3-1 ritorno
+WHDX    equ 16                   ; la frusta sta nella cella accanto all'eroe: arriva a ~28 px (il proiettile a ~100)
 sw_cam  equ PXV+0x1C            ; 3 x 2 byte: camera di ogni pagina
 sw_lo   equ PXV+0x22            ; 4 x 2 byte: lo (primo px valido dell'anello) per le pagine 0..2 e il master (3)
 sw_idle equ PXV+0x2A            ; 2 byte: giri di attesa del vblank nell'ultimo fotogramma (misura del carico)

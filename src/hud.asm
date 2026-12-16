@@ -437,7 +437,7 @@ hd_bot:
         ld d,1
         call hud_str
         call hd_life
-        ld hl,s_ammo
+        ld hl,(wp_lbl)          ; AMMO / WHIP: l'arma scelta (bullets.asm, segmento 14)
         ld bc,0x0C01
         ld d,1
         call hud_str
@@ -813,7 +813,6 @@ s_1up:  db "1UP",0
 s_2up:  db "2UP",0
 s_hi:   db "HI",0
 s_life: db "LIFE",0
-s_ammo: db "AMMO",0
 s_key:  db "KEY",0
 s_keyi: db "a",0
 

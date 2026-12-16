@@ -66,6 +66,23 @@ BOSS_MAP = {13: 12, 2: 5}                                                       
 for side, n in (("r", 80), ("l", 88)):                                          # id 63-70: 4 quadranti (alto sx, alto dx, basso sx, basso dx) per verso
     for q in range(4):
         FRAMES.append(("bs%s%d" % (side, q), n, BOSS_MAP))
+for k in ("a", "b"):                                                           # id 71-74: frusta (a = caricamento, b = tesa), destra / sinistra
+    for side in ("r", "l"):
+        FRAMES.append(("wh%s_%s" % (k, side), None, None))
+
+# frusta: cella accanto all'eroe, la mano sta sul bordo sinistro (verso destra); indici di palette, '.' = trasparente
+WHIP = {
+    "a": {1: "......6677......", 2: "....66....77....", 3: "....66......77..", 4: "..66............",
+          5: "..66............", 6: "..66............", 7: "66..............", 8: "55.............."},
+    "b": {7: "......6677......", 8: "556666....7777..", 9: "............77BB"},
+}
+
+
+def synth_whip(name):
+    idx = np.zeros((16, 16), dtype=np.uint8)
+    for y, row in WHIP[name[2]].items():
+        idx[y, :] = [0 if ch == "." else int(ch, 16) for ch in row]
+    return idx[:, ::-1] if name.endswith("l") else idx
 
 
 def synth(name):
@@ -108,7 +125,7 @@ def load_frames():
             out.append((name, pad_rows(edits[name])))
             continue
         if n is None:
-            out.append((name, pad_rows(synth(name))))
+            out.append((name, pad_rows(synth_whip(name) if name.startswith("wh") else synth(name))))
             continue
         _, c, op = cells[(n % 16, n // 16)]
         idx = GM.quantize(c, op, pal, cache)
@@ -200,7 +217,8 @@ def main():
     tab = ["; generato da tools/gen_swsprites.py - NON modificare a mano: id di frame -> segmento e indirizzo (finestra 8000)",
            "SWF_COUNT equ %d" % len(frames)]
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
-                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63)):
+                  ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63),
+                  ("SWF_WHIP", 71)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))

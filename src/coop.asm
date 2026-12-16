@@ -25,6 +25,7 @@ HO_VX   equ 3
 HO_Y    equ 5
 HO_VY   equ 8
 HO_OY   equ 10
+HO_FACE equ 13
 HO_DEAD equ 17
 P2OFF   equ 3328                ; dati sprite dell'eroe 2 nel segmento 4: per frame 64 byte pattern + 32 byte colori
 P2PAT   equ 204                 ; numero di pattern dell'eroe 2 (2 sprite 16x16: 204 e 208)

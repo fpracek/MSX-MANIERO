@@ -1231,6 +1231,7 @@ bullets_end:
         disp 0x9000                             ; segmento 15, offset 0x1000: il colpo del boss (bshot.asm, si chiama con b15c)
         include "bshot.asm"
         include "tpark.asm"                     ; segmento 15 dopo bshot: nemici fuori finestra nei livelli alti
+        include "killcoin.asm"                  ; segmento 15: moneta lasciata dai nemici abbattuti
         include "ai.asm"                        ; segmento 15: IA estese dei nemici (si entra da bullets.asm: ai_s14, epp_s14)
         include "arcdraw.asm"                   ; segmento 15: font arcade della schermata iniziale (da print_char con pa_on != 0)
         include "summary.asm"                   ; segmento 15: riepilogo di fine livello (da sum_main in bullets.asm)

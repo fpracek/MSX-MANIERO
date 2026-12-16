@@ -622,5 +622,17 @@ bat_l0:
         outi : outi : outi
         ret
 bat_l0_d:   db 17,17,17,17,26,255,255,255,17,31,246,166,255,250,17,31,246,102,255,250,161,31,250,106,255,170,170,17,24,136,136,136,136,129,17,26,250,154,255,169,129,31,31,159,31,249,145,31,31,159,31,249,129,26,250,154,255,169,145,24,153,153,153,153,129,17,24,136,136,129,17,24,138,250,161,17,26,170,161,17,17,17
+whb_l:
+        ld hl,whb_l_d
+        ld a,e : add a,131 : ld e,a : out (0x99),a : ld a,d : adc a,3 : ld d,a : out (0x99),a
+        outi : outi
+        ld a,e : add a,126 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ld a,e : add a,4 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi
+        ld a,e : add a,123 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi
+        ret
+whb_l_d:   db 119,102,119,119,102,102,85,187,119
 swfr11_end:
         ent
