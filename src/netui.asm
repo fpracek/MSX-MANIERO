@@ -301,9 +301,10 @@ bg_err: call err_msg
         call br_draw
         jp br_loop
 
-; A = codice d'errore di rete -> HL = messaggio (il codice sta nel segmento 3: hud.asm err_msg_i)
-err_msg: ld bc,err_msg_i
-        jp seg3_tr
+; A = codice d'errore di rete -> HL = messaggio (il codice sta nel segmento 32: msg32.asm)
+err_msg: ld c,a
+        ld hl,err_msg_x
+        jp fx32
 
 ; il blob in REC (n_glen byte) e' un livello 128x12 valido? A = 0 si', 8 no
 blob_check:

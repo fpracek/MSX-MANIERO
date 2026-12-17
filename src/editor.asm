@@ -671,7 +671,7 @@ fd_tk:    ld a,(fd_pend)        ; conserva A (= 7) e HL, DE
           ld a,7
           ret
 
-; testo "a macchina da scrivere" (cartelli della storia, swai.asm st_ls): come o_msg (A = y, x = 8, HL = stringa) ma un carattere per
+; testo "a macchina da scrivere" (cartelli della storia, story.asm st_ls): come o_msg (A = y, x = 8, HL = stringa) ma un carattere per
 ; fotogramma (gli spazi non aspettano); SPAZIO scrive subito il resto della schermata (ty_skip, azzerato da st_clr)
 ty_skip equ 0xE3D9
 o_type: ld e,a
@@ -1175,11 +1175,12 @@ p1_end:
         include "../assets/tilenames.inc"
 tile_names_end:
         ent
-        disp 0x8000+(tile_names_end-0xA000)     ; testi della storia (storytext.inc): letti da swai.asm con BANKW = 2
+        disp 0x8000+(tile_names_end-0xA000)     ; testi della storia (storytext.inc): letti da story.asm, qui sotto
         include "storytext.inc"
         include "titlebmp.inc"                  ; titolo del menu gia' disegnato (tools/gen_arcfont.py), letto da mn_draw
         include "keys.asm"                      ; ridefinizione dei tasti (voce REDEFINE KEYS del menu, da k2c)
         include "menu2.asm"                     ; voci, sottomenu e disegno della schermata iniziale (da menu.asm, con k2c)
+        include "story.asm"                     ; cartelli della storia (da swspr.asm story, con k2c)
 story_end:
         ent
         ASSERT story_end <= 0xA000
@@ -1187,7 +1188,6 @@ story_end:
         ; segmento 3: frame compilati dell'eroe (sprite software), finestra A000
         disp 0xA000
         include "swengine.asm"
-        include "swreach.asm"
         include "swai.asm"
         include "swcam.asm"
         include "tall.asm"
@@ -1263,6 +1263,8 @@ ext_rom:
         ASSERT ext_rom == 0x4000+SUMSEG*0x2000
         disp 0x8000
         include "summary.asm"                   ; segmento 32: riepilogo di fine livello (da sum_main in bullets.asm) e mx_scores, con fx32
+        include "swreach.asm"                   ; avviso "monete irraggiungibili" dell'editor (da reach.asm)
+        include "msg32.asm"                     ; avviso "LOCKED" della campagna, messaggi d'errore di rete
 sum_end:
         ASSERT sum_end <= 0xA000
         ent

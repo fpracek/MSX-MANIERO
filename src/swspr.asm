@@ -268,8 +268,9 @@ tpk_kill_p: ld bc,tpk_kill_i             ; nemico abbattuto di balzo (tpark.asm)
            jr s3t
 hud_kill:  ld bc,hud_kill_i
            jr s3t
-story:     ld bc,story_i               ; cartello del capitolo / finale (swai.asm)
-           jr s3t
+story:     ld c,a                      ; cartello del capitolo / finale (story.asm, segmento 2)
+           ld hl,story_x
+           jp k2c
 hud_win:   ld bc,hud_win_i
            jr s3t
 act_read:  ld bc,act_read_i

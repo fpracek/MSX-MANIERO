@@ -1,4 +1,4 @@
-; swreach.asm (nel segmento 3, finestra A000; ingressi in reach.asm) - avviso "monete irraggiungibili" / "uscita irraggiungibile" (tasto C e dopo ogni prova con T).
+; swreach.asm (nel segmento 32, finestra 8000; ingressi in reach.asm) - avviso "monete irraggiungibili" / "uscita irraggiungibile" (tasto C e dopo ogni prova con T).
 ; Modello prudente (meglio un avviso mancato che uno falso): l'eroe e' alto 1 tile, salta ~2 tile (sale 2 file),
 ; la molla ~7. Si calcola, per ogni colonna, la riga d'appoggio piu' alta raggiungibile (RC_LOW) partendo dal
 ; punto di partenza: da una colonna si raggiunge una riga d'appoggio r nelle colonne a distanza <= 4 se r >= soglia
@@ -15,9 +15,9 @@ rc_fx   equ 0xCE05              ; colonna e riga della prima moneta irraggiungib
 rc_fy   equ 0xCE06
 rc_gate equ 0xCE07              ; tile che conta come vuoto: T_GATE nella seconda passata (leva raggiungibile), 0xFE (nessuno) nella prima
 
-; A = 1: mostra anche il messaggio "tutto raggiungibile"
-rc_run_i:
-        push af
+; C = 1: mostra anche il messaggio "tutto raggiungibile"
+rc_run_x:
+        push bc
         call rc_scan
         pop bc
         ld a,(rc_exit)
@@ -30,7 +30,7 @@ rcr_c:   ld hl,(rc_cnt)
         ld a,h
         or l
         jr nz,rcr_n
-        bit 0,b
+        bit 0,c
         ret z
         ld hl,m_rcok
         ld (v_msg),hl
@@ -41,10 +41,6 @@ rcr_n:   ld (v_msgnum),hl
         ld hl,m_rcn
         ld (v_msg),hl
         ret
-
-do_check_i:
-        ld a,1
-        jp rc_run
 
 ; B = colonna, C = riga -> A = id tile (0xFF fuori mappa), BC conservato
 rc_tile:
@@ -253,10 +249,44 @@ rl_t:   ld a,(rc_T)
         ret z                   ; nessuna salita
         jp rc_upd               ; appoggio in cima (B = colonna, C = riga)
 
-; riempie rc_cnt e rc_exit: due passate con i cancelli chiusi e aperti (rc_gs in bullets.asm, segmento 14: qui non c'e' piu' posto)
+; riempie rc_cnt e rc_exit. Prima passata a cancelli chiusi; se il livello ha cancelli e una leva e' raggiungibile (stesso criterio
+; delle monete), seconda passata con i cancelli aperti (toccare la leva li svuota tutti, lv_x).
 rc_scan:
-        ld hl,rc_gs
-        jp b14c
+        ld a,0xFE               ; prima passata: nessun tile conta come vuoto
+        ld (rc_gate),a
+        call rc_pass
+        ld hl,MAP
+        ld bc,MAPW*MAPH
+        ld a,T_GATE
+        cpir
+        ret nz                  ; nessun cancello
+        ld hl,MAP
+        ld bc,MAPW*MAPH
+rg_l:   ld a,T_LEVER
+        cpir
+        ret nz                  ; nessuna leva (in piu')
+        push hl
+        push bc
+        dec hl
+        ld de,MAP
+        or a
+        sbc hl,de
+        ld a,l
+        and 0x7F
+        ld b,a                  ; colonna
+        add hl,hl
+        ld c,h                  ; riga
+        call rc_coin_ok
+        pop bc
+        pop hl
+        jr c,rg_y
+        ld a,b
+        or c
+        jr nz,rg_l
+        ret
+rg_y:   ld a,T_GATE             ; seconda passata: i cancelli contano come vuoti; resta raggiungibile anche cio' che si raggiungeva
+        ld (rc_gate),a          ; a cancelli chiusi (prima di tirare la leva), per esempio camminando sopra un cancello
+        jp rc_pass2
 ; una passata del modello (rc_gate dice se i cancelli contano come vuoti)
 rc_pass:
         ld hl,RC_LOW

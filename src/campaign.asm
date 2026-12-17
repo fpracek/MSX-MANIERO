@@ -76,9 +76,10 @@ cp_guest:
         jr z,cp_pl0
         jp NETRT+15
 cp_play:
-        ld bc,cp_gate_i         ; livello bloccato se il precedente non e' superato (swai.asm): avviso e ritorno all'elenco
-        call seg3_tr
-        jp c,cp_a0
+        ld hl,cp_gate_x         ; livello bloccato se il precedente non e' superato (msg32.asm): avviso e ritorno all'elenco
+        call fx32
+        dec c
+        jp z,cp_a0
         ld a,(o_net)
         or a
         jr z,cp_pl0

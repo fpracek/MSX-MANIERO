@@ -112,5 +112,5 @@ un frammento di 22 byte in RAM che mappa il segmento 15, copia `netscore.asm` (c
 dopo la partita, il livello e' gia' decodificato) e lo chiama. Il modulo usa `hdr`/`txn`/`n_open`/`n_close` del modulo di rete
 residente e le routine di stampa della pagina 1. In pagina 1 restano solo il gancio `lb_call` (5 byte), la chiamata dopo la
 vittoria e il tasto TAB in `campaign.asm` e `netui.asm`; i byte necessari si sono ricavati togliendo `vram_w_hi` (codice mai usato) e
-spostando `err_msg` nel segmento 3. Il ticket d'avvio lo chiede `view_geo_i` tramite lo stesso modulo (azione 2: silenzioso).
+spostando `err_msg` fuori dalla pagina 1 (ora nel segmento 32, `msg32.asm`). Il ticket d'avvio lo chiede `view_geo_i` tramite lo stesso modulo (azione 2: silenzioso).
 Variabili: `lb_tk` (ticket), `lb_sid` (id del livello del server, 0 = campagna) a 0xE3A0-0xE3A5.

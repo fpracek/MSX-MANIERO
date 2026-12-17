@@ -939,26 +939,3 @@ lb_stub_rom:                    ; codice senza riferimenti a etichette: funziona
         ld (0xB000),a
         ret
 lb_stub_end:
-
-; A = codice d'errore di rete -> HL = messaggio (spostato dalla pagina 1: chiamato da netui.asm)
-err_msg_i:
-        ld hl,m_nounapi
-        cp 1
-        ret z
-        ld hl,m_dns
-        cp 2
-        ret z
-        ld hl,m_noopen
-        cp 3
-        ret z
-        ld hl,m_notmo
-        cp 4
-        ret z
-        ld hl,m_toobig
-        cp 7
-        ret z
-        ld hl,m_badfmt
-        cp 8
-        ret z
-        ld hl,m_srverr
-        ret

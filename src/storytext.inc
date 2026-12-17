@@ -1,4 +1,4 @@
-; storytext.inc - testi della storia (ALLINEAMENTO 1.2 / 5.2). Stanno in coda al segmento 2, che story_i (swai.asm) mappa nella finestra 8000.
+; storytext.inc - testi della storia (ALLINEAMENTO 1.2 / 5.2). Stanno in coda al segmento 2, finestra 8000, insieme al codice che li mostra (story.asm).
 ; Righe da 28 caratteri al massimo; un blocco finisce con un byte 0 in piu'; una riga vuota e' " ".
 st_intro:
         db "AN AGENT SLIPS INTO A CASTLE",0
