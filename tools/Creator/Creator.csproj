@@ -45,6 +45,7 @@
     <Compile Include="Model\TileMeta.cs" />
     <Compile Include="Model\GameFont.cs" />
     <Compile Include="Model\SwSprites.cs" />
+    <Compile Include="Model\PngExport.cs" />
     <Compile Include="Model\GameBuild.cs" />
     <Compile Include="Model\EnemySim.cs" />
     <Compile Include="Model\PlatformSim.cs" />
@@ -69,6 +70,9 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\CampaignTab.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\ExportButton.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="UI\TilesTab.cs">

@@ -41,6 +41,19 @@ namespace IlManiero.Creator
                 File.WriteAllText(Path.Combine(Path.GetTempPath(), "CreatorBuild.txt"), sbl.ToString());
                 return ok ? 0 : 1;
             }
+            if (args.Length >= 3 && args[0] == "--export")
+            {
+                string log;
+                try
+                {
+                    int z = args.Length >= 4 ? int.Parse(args[3]) : 1;
+                    if (!PngExport.Scales.Contains(z)) throw new ArgumentException("scala non valida: " + string.Join(", ", PngExport.Scales));
+                    log = PngExport.SaveAll(Project.Open(args[1]), Path.GetFullPath(args[2]), z);
+                }
+                catch (Exception ex) { log = "ERRORE: " + ex.Message; }
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "CreatorExport.txt"), log);
+                return log.StartsWith("ERRORE") ? 1 : 0;
+            }
             if (args.Length >= 3 && args[0] == "--testrom")
             {
                 string log;
@@ -73,6 +86,19 @@ namespace IlManiero.Creator
             string root = args.Length > 0 && Directory.Exists(args[0]) ? args[0] : null;
             Application.Run(new MainForm(root));
             return 0;
+        }
+
+        /// <summary>Posizioni di what in data (Skip(i) a ogni posizione e' troppo lento con la ROM da 512 KB).</summary>
+        static System.Collections.Generic.List<int> FindAll(byte[] data, byte[] what)
+        {
+            var hits = new System.Collections.Generic.List<int>();
+            for (int i = 0; i + what.Length <= data.Length; i++)
+            {
+                int j = 0;
+                while (j < what.Length && data[i + j] == what[j]) j++;
+                if (j == what.Length) hits.Add(i);
+            }
+            return hits;
         }
 
         static string SelfTest(string root, out bool ok)
@@ -134,7 +160,7 @@ namespace IlManiero.Creator
             {
                 bool same = f.Render() == File.ReadAllText(f.Path_, Encoding.UTF8);
                 var bytes = f.Encode();
-                int hits = Enumerable.Range(0, Math.Max(0, gameRom.Length - bytes.Length + 1)).Count(i => gameRom[i] == bytes[0] && gameRom.Skip(i).Take(bytes.Length).SequenceEqual(bytes));
+                int hits = FindAll(gameRom, bytes).Count;
                 sb.AppendLine(string.Format("Font {0}: {1} glifi, {2} byte, riscrittura identica: {3}, nella ROM: {4} volte, modificati: {5}",
                     f.Key, f.Count, bytes.Length, same ? "SI" : "NO", hits, f.EditedGlyphs.Count()));
                 if (!same) ok = false;
@@ -246,14 +272,14 @@ namespace IlManiero.Creator
                 string incf = Path.Combine(tmp, @"assets\tileset.inc"), catf = Path.Combine(tmp, @"assets\catalog.json");
                 var incBefore = File.ReadAllBytes(incf); var catBefore = File.ReadAllBytes(catf);
                 var oldTab = TileSet.ReadClassTable(File.ReadAllText(incf)).Take(pr.Tiles.Count).ToArray();
-                int hitsBefore = Enumerable.Range(0, romBefore.Length - oldTab.Length).Count(i => romBefore.Skip(i).Take(oldTab.Length).SequenceEqual(oldTab));
+                int hitsBefore = FindAll(romBefore, oldTab).Count;
                 chk(hitsBefore == 1, "classi: tabella tile_class trovata una sola volta in dist/manor.rom");
                 var pc = Project.Open(tmp);
                 pc.Tiles.SetClass(id, TileClass.Piattaforma);
                 sb.AppendLine("  " + pc.Tiles.Save(tmp));
                 var newTab = pc.Tiles.ClassTable();
                 var rom3 = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
-                int at = Enumerable.Range(0, rom3.Length - newTab.Length).FirstOrDefault(i => rom3.Skip(i).Take(newTab.Length).SequenceEqual(newTab));
+                int at = FindAll(rom3, newTab).FirstOrDefault();
                 chk(at > 0 && rom3[at + id] == (byte)TileClass.Piattaforma && rom3.Where((b, i) => b != romBefore[i]).Count() == 1, "classi: un solo byte cambiato nella ROM (tile_class)");
                 var pc2 = Project.Open(tmp);
                 chk(pc2.Tiles.Cls(id) == TileClass.Piattaforma && pc2.Tiles.IsClassEdited(id) && !pc2.Tiles.IsPixelEdited(id) &&

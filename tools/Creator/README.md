@@ -29,6 +29,9 @@ Creator.exe --testrom <cartella> <file.lvl> [colonna riga]
                                     crea la ROM di prova senza avviare openMSX (%TEMP%\CreatorTestRom.txt)
 Creator.exe --snapshot <cartella> <cartella_png>
                                     salva le immagini dell'interfaccia
+Creator.exe --export <cartella> <uscita> [scala]
+                                    esporta tile e sprite in PNG: tiles.png, sprite.png e un file per figura in tile\ e sprite\
+                                    (scala 1, 2, 4 o 8; esito in %TEMP%\CreatorExport.txt, codice 0 = OK)
 Creator.exe --build <cartella>      compila la ROM come Gioco > Compila (uscita in %TEMP%\CreatorBuild.txt, codice 0 = OK)
 ```
 
@@ -83,6 +86,11 @@ sono segnalati in rosso. Al salvataggio cambiano la tabella `tile_class` di `til
   originale, che resta valida come alias (per questo un altro tile non puo' prenderla).
 - In `tile_edits.json` i campi cambiati stanno in `meta` (valori nuovi) e `orig_meta` (quelli di `gen_tiles.py`);
   `gen_tiles.py` li riapplica, e se la chiave originale non corrisponde piu' al tile avvisa e li ignora.
+
+**Esporta PNG** (anche nella scheda Sprite) salva la figura scelta, tutte in un foglio (16 per riga, in ordine di id) o un file per
+ciascuna (`036_TORCH.png`, `00_h1r_idle.png`), con ingrandimento 1x, 2x, 4x o 8x. I PNG sono indicizzati a 16 colori con la palette del
+gioco. Nei tile il colore 0 e' il cielo, oppure trasparente con l'opzione del menu; negli sprite e' sempre trasparente e i frame sono come
+nel gioco (con i pixel neri aggiunti dal motore). Si esportano anche le modifiche non ancora salvate.
 
 Gli sprite si modificano nella scheda **Sprite** (sotto).
 

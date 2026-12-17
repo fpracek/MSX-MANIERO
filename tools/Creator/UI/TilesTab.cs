@@ -40,6 +40,7 @@ namespace IlManiero.Creator.UI
         readonly Label _hint = new Label { AutoSize = false, Height = 20, Dock = DockStyle.Bottom };
         readonly Dictionary<PixTool, ToolStripButton> _toolBtn = new Dictionary<PixTool, ToolStripButton>();
         ToolStripButton _bUndo, _bRedo, _bOrig, _bPaste, _bPasteOver;
+        readonly ExportButton _export;
         public const string ClipFormat = "IlManiero.Creator.TilePixels";   // 256 byte, indici della palette del gioco
 
         /// <summary>Un tile e' cambiato (la mappa va ridisegnata, il titolo aggiornato).</summary>
@@ -71,6 +72,9 @@ namespace IlManiero.Creator.UI
             tools.Items.Add(new ToolStripSeparator());
             _bUndo = Btn(tools, "Annulla", "Annulla (Ctrl+Z)", Undo);
             _bRedo = Btn(tools, "Ripeti", "Ripeti (Ctrl+Y)", Redo);
+            tools.Items.Add(new ToolStripSeparator());
+            _export = new ExportButton("tile", true, () => PngExport.Tiles(_p.Tiles), () => _id, () => _p.Tiles.Pal, t => _hint.Text = t) { Enabled = false };
+            tools.Items.Add(_export);
             var ops = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Dock = DockStyle.Top };
             Btn(ops, "Specchia ↔", "Specchia in orizzontale", () => Transform((x, y) => new Point(15 - x, y)));
             Btn(ops, "Specchia ↕", "Specchia in verticale", () => Transform((x, y) => new Point(x, 15 - y)));
@@ -212,7 +216,7 @@ namespace IlManiero.Creator.UI
             ShowMeta();
             _undo.Clear(); _redo.Clear();
             _canvas.Px = null; _prev.Px = null;
-            _canvas.Enabled = p.Tiles.Editable;
+            _canvas.Enabled = _export.Enabled = p.Tiles.Editable;
             _title.Text = p.Tiles.Editable ? "Nessun tile scelto" : "assets/tiles.bin manca: rigenerare il tileset con tools/gen_tiles.py";
             _hint.Text = HintText();
             _canvas.Invalidate(); _prev.Invalidate();

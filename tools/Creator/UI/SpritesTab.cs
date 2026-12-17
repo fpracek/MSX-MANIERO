@@ -30,6 +30,7 @@ namespace IlManiero.Creator.UI
         readonly ToolStripButton _p2 = new ToolStripButton("Aggiorna anche il giocatore 2") { CheckOnClick = true, Checked = true,
             ToolTipText = "I frame del giocatore 2 sono quelli del giocatore 1 con gli abiti rossi (blu 14 -> 12, blu scuro 13 -> 5): ridisegnando il giocatore 1 si aggiornano anche loro" };
         ToolStripButton _bUndo, _bRedo, _bOrig, _bPaste, _bPasteOver, _bMirror;
+        readonly ExportButton _export;
 
         public event EventHandler Changed;
 
@@ -55,6 +56,9 @@ namespace IlManiero.Creator.UI
             tools.Items.Add(new ToolStripSeparator());
             _bUndo = Btn(tools, "Annulla", "Annulla (Ctrl+Z)", Undo);
             _bRedo = Btn(tools, "Ripeti", "Ripeti (Ctrl+Y)", Redo);
+            tools.Items.Add(new ToolStripSeparator());
+            _export = new ExportButton("sprite", false, () => PngExport.Sprites(S), () => _f == null ? -1 : _f.Index, () => _p.Tiles.Pal, t => _hint.Text = t) { Enabled = false };
+            tools.Items.Add(_export);
 
             var ops = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Dock = DockStyle.Top };
             Btn(ops, "Specchia ↔", "Specchia in orizzontale", () => Transform((x, y) => new Point(15 - x, y)));
@@ -181,7 +185,7 @@ namespace IlManiero.Creator.UI
             _undo.Clear(); _redo.Clear();
             _canvas.Px = null;
             _prev.Show(null, null);
-            _canvas.Enabled = S.Loaded;
+            _canvas.Enabled = _export.Enabled = S.Loaded;
             _title.Text = S.Loaded ? "Nessun frame scelto" : "Sprite software non letti: " + string.Join("; ", S.Errors) + " (rigenerarli con tools/gen_swsprites.py)";
             _hint.Text = HintText();
             _canvas.Invalidate();
