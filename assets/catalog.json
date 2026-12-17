@@ -1062,5 +1062,13 @@
   "categoria": "decorations",
   "classe": "decorazione",
   "descrizione": "Animation frame of the torch: runtime only"
+ },
+ {
+  "id": 133,
+  "key": "TORCHOFF",
+  "nome": "Torch (out)",
+  "categoria": "decorations",
+  "classe": "decorazione",
+  "descrizione": "Torch put out by the whip: runtime only"
  }
 ]

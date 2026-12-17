@@ -241,8 +241,8 @@ mdt_l:  push bc
         djnz mdt_l
         ld hl,mn_txt
         call kr_tx
-        ld hl,mx_scores         ; punteggi veri (h_sc1, h_hi, h_sc2): summary.asm, segmento 15
-        call fx15
+        ld hl,mx_scores         ; punteggi veri (h_sc1, h_hi, h_sc2): summary.asm, segmento 32
+        call fx32
         ld a,31
         ld (mq_b),a             ; PUSH SPACE KEY compare al prossimo fotogramma
         ld a,(v_flash)

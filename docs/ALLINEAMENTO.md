@@ -56,7 +56,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | 5.2 Palette/musica/testo per livello | PARZ | Musica per capitolo (9.1) e testo del capitolo (schermata a tutto schermo prima del livello, 150 fotogrammi o un tasto; in rete solo il tempo) per i 4 livelli della campagna. Niente palette per livello ne' cartello sovrapposto al gioco |
 | 5.3 Livelli dei capitoli | PARZ | 4 livelli alti dall'originale (`import_maniero_levels.py`), non 9; i livelli 1-3 non sono completati dal bot di prova (`TECHNICAL.md` §9) |
 | 5.4 Dissolvenze di palette | OK | `pal_i` (`swai.asm`, seg 3): palette dalla ROM scalata di A/8. Dissolvenza in entrata all'avvio della prova (16 fotogrammi) e in uscita durante il jingle di vittoria. Verificata leggendo la palette VDP (`t_fade2.tcl`). Non sulla morte/game over |
-| 5.5 Torce animate | OK | Il tile `T_TORCH` (36) alterna col fotogramma B `T_TORCH2` (132, solo in gioco: non va messo nei livelli). `trc_run` (`bshot.asm`, segmento 15) esamina una riga della finestra per fotogramma nelle colonne visibili e `bm_tick` (segmento 14) cambia con `settile` una torcia per fotogramma; ogni riga cambia al suo turno (cambio ogni ~16 fotogrammi). Trappola: `settile` con il segmento 15 mappato in 8000 blocca il gioco (il ridisegno si aspetta il 14), quindi la routine in segmento 15 solo segnala la cella e il ridisegno lo fa il segmento 14. Test `t_torch.tcl`. La build diagnostica (`-DDBGIN`) non le anima |
+| 5.5 Torce animate | OK | Il tile `T_TORCH` (36) alterna col fotogramma B `T_TORCH2` (132, solo in gioco: non va messo nei livelli). `trc_run` (`bshot.asm`, segmento 15) esamina una riga della finestra per fotogramma nelle colonne visibili e `bm_tick` (segmento 14) cambia con `settile` una torcia per fotogramma; ogni riga cambia al suo turno (cambio ogni ~16 fotogrammi). Trappola: `settile` con il segmento 15 mappato in 8000 blocca il gioco (il ridisegno si aspetta il 14), quindi la routine in segmento 15 solo segnala la cella e il ridisegno lo fa il segmento 14. Test `t_torch.tcl`. La build diagnostica (`-DDBGIN`) non le anima. **Frusta:** una torcia accesa nella cella colpita o in quella sopra si spegne (`T_TORCHOFF`, 133, solo in gioco) e da' +10 a chi frusta (`wh_torch`, `blocks.asm`, pagina 1) |
 | 5.6 Sprite aggiornati | OK | Eroe a frame compilati (`swfr*`), goblin/pipistrello/drago importati dall'arte originale |
 
 ## 6. Nemici
@@ -123,5 +123,5 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
   (4) terreni lenti; (5) leve/cancelli e piattaforme mobili; (6) altri tipi di IA e CLIMBER; (7) forzieri a contenuti, reliquiari,
   diario, boss e finale; (8) modalita' a turni; (9) tasti ridefinibili, password, BEST 5 locale, attract; (10) musica per capitolo,
   dissolvenze, torce animate, capitoli 5-9.
-- **Vincolo di spazio**: la pagina 1 della ROM e' piena (~50 byte liberi): ogni funzione nuova va nel segmento 3 o in moduli su richiesta
-  (come `netscore.asm`).
+- **Vincolo di spazio**: pagina 1 (~600 byte liberi) e segmenti 3 e 14 sono quasi pieni (15: ~1,1 KB liberi): il codice nuovo va nei segmenti 32-62 della ROM
+  da 512 KB (vedi la fine di `editor.asm`). Non nei 16-31: sono i settori flash che il gioco cancella.

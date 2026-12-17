@@ -1082,6 +1082,17 @@ def add_extra(tiles):
     t2.px(10, 5, RED)
     CATALOG.append(("TORCH2", "Torch (frame B)", "decorations", DECOR, None, "Animation frame of the torch: runtime only"))
     tiles.append(t2)
+    # torcia spenta dalla frusta (solo in gioco: wh_torch in blocks.asm): manico e coppa senza fiamma, stoppino e un filo di fumo
+    t3 = Tile(SKY)
+    t3.rect(7, 8, 8, 15, BRN)
+    t3.rect(7, 8, 7, 15, SND)
+    t3.rect(6, 7, 9, 8, STN)
+    t3.rect(7, 6, 8, 6, BRN)
+    t3.px(8, 4, STN)
+    t3.px(7, 3, STN)
+    t3.px(8, 1, STN)
+    CATALOG.append(("TORCHOFF", "Torch (out)", "decorations", DECOR, None, "Torch put out by the whip: runtime only"))
+    tiles.append(t3)
 
 
 META_IDX = {"key": 0, "name": 1, "category": 2, "description": 5}      # campi di "meta" -> posizione nella tupla di CATALOG

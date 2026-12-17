@@ -160,7 +160,7 @@ bu_c:   ld de,8                 ; centro della palla: (x+8, y+8)
         cp 1
         jp z,bu_die
         cp 6
-        jr z,bu_die
+        jp z,bu_die
         cp 0xFF
         jr z,bu_die
         ld a,(ix+4)
@@ -170,6 +170,7 @@ bu_c:   ld de,8                 ; centro della palla: (x+8, y+8)
         jp nz,bu_fill
         call wh_out
         jp nc,bu_fill
+        call wh_torch           ; torcia accesa: si spegne, +10 (blocks.asm); il colpo resta valido per i nemici
 bu_go:  ld iy,ENT
         ld c,E_MAX
 bu_e:   ld a,(iy+0)             ; solo nemici vivi (tipo 1-2): 0 = vuoto, 3 = moneta (killcoin.asm)
@@ -514,15 +515,9 @@ bm_s:   ld a,SFX_COIN+1
         ret
 
 ; moneta di un nemico raccolta dal giocatore cn_g (1 / 2): +10 a lui, conta per la munizione (non per le monete-tile del livello)
-cn_get: ld a,(p_cur)
-        push af
-        ld a,(cn_g)
+cn_get: ld a,(cn_g)
         dec a
-        ld (p_cur),a            ; hud_add assegna i punti a p_cur
-        ld de,0x0010
-        call hud_add
-        pop af
-        ld (p_cur),a
+        call add10              ; (blocks.asm)
         call bg_a
         jr bm_it
 
@@ -559,10 +554,11 @@ bmh_b:  ld a,h
 
         include "platforms.asm"
         include "chests.asm"
-; riepilogo di fine livello (summary.asm, segmento 15): da lb_i (hud.asm) con b14c; b15c rimette il segmento 14 al ritorno
+; riepilogo di fine livello (summary.asm, segmento 32): da lb_i (hud.asm) con b14c. Al ritorno non serve il segmento 14: si esce
+; subito in b14c (segmento 3), che rimette SCCMAP e suona bl_snd
 sum_main:
         ld hl,sm_main
-        jp b15c
+        jp fx32
         include "boss.asm"
         include "textdraw.asm"
         include "swprops.asm"

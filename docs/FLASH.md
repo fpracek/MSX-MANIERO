@@ -3,7 +3,7 @@
 La flash e' poca e serve soprattutto alle **impostazioni di rete**: la bozza in lavorazione ne occupa
 una parte minima e **viene cancellata appena il livello e' pubblicato**. I livelli scaricati stanno solo in RAM.
 
-Due settori da 64 KB riservati in fondo all'immagine ROM (allineati a 64 KB), cancellabili
+Due settori da 64 KB riservati nell'immagine ROM da 512 KB (segmenti 16-23 e 24-31, allineati a 64 KB), cancellabili
 indipendentemente (l'erase e' per settore):
 
 | Settore | Contenuto | Scrittura | Cancellazione |

@@ -96,7 +96,7 @@ def reqs(rows):
 S.append(Spacer(1, 50*mm))
 S.append(Paragraph("IL MANIERO", TITLE))
 S.append(Paragraph("Specifica tecnica e funzionale", SUB))
-S.append(Paragraph("Platformer per MSX2+ (V9958) - ROM 256 KB per cartuccia Yamanooto (Konami5 + SCC + flash)", SUB))
+S.append(Paragraph("Platformer per MSX2+ (V9958) - ROM 512 KB per cartuccia Yamanooto (Konami5 + SCC + flash)", SUB))
 S.append(Spacer(1, 18*mm))
 table([
     ("Documento", "SPEC-MANIERO, versione 1.0"),
@@ -164,7 +164,7 @@ reqs([
 h1("3. Immagine ROM e segmenti")
 h2("3.1 Intestazione e formato")
 reqs([
-    ("ROM-01", "La ROM DEVE essere lunga esattamente 262 144 byte (256 KB = 32 segmenti da 8 KB), riempita con 0xFF.", "R"),
+    ("ROM-01", "La ROM DEVE essere lunga esattamente 524 288 byte (512 KB = 64 segmenti da 8 KB), riempita con 0xFF. I segmenti 32-62 sono liberi per codice e dati; il 63 non si usa (0x3F mappa l'SCC).", "R"),
     ("ROM-02", "Intestazione MSX a 0x4000: \"AB\", INIT = 0x4010, STATEMENT/DEVICE/TEXT = 0.", "R"),
     ("ROM-03", "Il mapper e' Konami5 (SCC): finestre 8000-9FFF (registro 0x9000, BANKW) e A000-BFFF (registro 0xB000). "
                "La pagina 1 (4000-7FFF) contiene fissi i segmenti 0-1.", "I"),

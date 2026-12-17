@@ -1,5 +1,5 @@
 ; fade.asm - dissolvenze tra le schermate (menu, campagna, cartelli della storia, riepilogo, risultato, impostazioni, livelli del server,
-; nome del livello). Segmento 15, finestra 8000 (incluso dopo summary.asm); ingressi in pagina 1 (editor.asm: scr_new, fade_out,
+; nome del livello). Segmento 15, finestra 8000 (incluso dopo arcdraw.asm); ingressi in pagina 1 (editor.asm: scr_new, fade_out,
 ; fade_in, fd_tk) tramite fx15, che al ritorno rimette nella finestra 8000 quello che indica pc_bk (come print_char).
 ;   scr_new: dissolvenza in uscita della schermata attuale (8 passi da 2 fotogrammi), poi pagina pulita (al buio) e dissolvenza in
 ;            entrata "in attesa": la fa fd_tk a ogni lettura dei tasti della riga 7 (edge), cioe' quando la nuova schermata e' disegnata

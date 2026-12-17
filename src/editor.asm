@@ -649,6 +649,8 @@ fade_in:  push af                ; conserva AF (ask_title restituisce i flag)
           ret
 k2c:      ld a,2                ; HL = routine del segmento 2 (keys.asm); al ritorno pc_bk deve essere 0 (lo azzera la routine)
           jr fxa
+fx32:     ld a,SUMSEG           ; HL = routine del segmento 32 (summary.asm)
+          jr fxa
 fx15:     ld a,15
 fxa:      ld (BANKW),a
           call pc_j
@@ -1164,8 +1166,10 @@ spat:    db 0xFF,0xFF,0xC0,0xC0,0xC0,0xC0,0xC0,0xC0
 palette: incbin "../assets/palette.bin"
         include "../assets/tileset.inc"
 p1_end:
+        ASSERT p1_end <= 0x8000                 ; senza ASSERT uno sforamento da' solo il warning "Negative BLOCK?" e sposta tutta la ROM
         ds 0x8000-$,0xFF
-; segmenti 2..31 vuoti (FF). 16..23 = settore impostazioni, 24..31 = settore bozza (64K allineati)
+; segmenti 2..15 = codice e dati; 16..23 = settore impostazioni, 24..31 = settore bozza (64K allineati): il gioco li cancella, niente
+; codice li'. 32..62 = liberi per codice e dati; 63 da non usare: il suo numero (0x3F = SCCMAP) in BANKW mappa l'SCC
         ; segmento 2: nomi dei tile (finestra A000, registro B000) per liberare spazio nella pagina 1; segmento 3 vuoto
         disp 0xA000
         include "../assets/tilenames.inc"
@@ -1178,6 +1182,7 @@ tile_names_end:
         include "menu2.asm"                     ; voci, sottomenu e disegno della schermata iniziale (da menu.asm, con k2c)
 story_end:
         ent
+        ASSERT story_end <= 0xA000
         ds 0x2000-(story_end-0x8000),0xFF
         ; segmento 3: frame compilati dell'eroe (sprite software), finestra A000
         disp 0xA000
@@ -1192,6 +1197,7 @@ story_end:
         include "swtab.inc"
 swh_end:
         ent
+        ASSERT swh_end <= 0xC000
         ds 0x2000-(swh_end-0xA000),0xFF
         incbin "../assets/sprites.bin"          ; segmento 4: sprite eroe + nemici (finestra A000)
         incbin "../assets/tiles_seg.bin"        ; segmento 5: tileset (finestra A000)
@@ -1200,14 +1206,19 @@ swh_end:
         incbin "../assets/tiles_seg3.bin"       ; segmento 8: tile 128..191
 netrt_rom:                                              ; segmento 9 (i tile 192.. non servono): modulo di rete, copiato in RAM all'avvio
         include "netpub.asm"
+        ASSERT netrt_end-netrt_rom <= 0x2000
         ds 0x2000-(netrt_end-netrt_rom),0xFF
         include "swfr10.inc"                    ; segmento 10: frame compilati degli sprite software (finestra 8000)
+        ASSERT swfr10_end <= 0xA000
         ds 0x2000-(swfr10_end-0x8000),0xFF
         include "swfr11.inc"                    ; segmento 11
+        ASSERT swfr11_end <= 0xA000
         ds 0x2000-(swfr11_end-0x8000),0xFF
         include "swfr12.inc"                    ; segmento 12
+        ASSERT swfr12_end <= 0xA000
         ds 0x2000-(swfr12_end-0x8000),0xFF
         include "swfr13.inc"                    ; segmento 13
+        ASSERT swfr13_end <= 0xA000
         ds 0x2000-(swfr13_end-0x8000),0xFF
         disp 0x8000
         include "hudfont.inc"                   ; segmento 14: font dell'HUD (finestra 8000)
@@ -1224,6 +1235,7 @@ titolo_end:
         include "bullets.asm"
 bullets_end:
         ent
+        ASSERT bullets_end <= 0xA000
         ds 0x2000-(bullets_end-0x8000),0xFF
         include "netscore.asm"                  ; segmento 15: classifica (si copia in REC quando serve, vedi hud.asm lb_i)
         ASSERT netscore_end-REC <= 0x1000
@@ -1234,11 +1246,27 @@ bullets_end:
         include "killcoin.asm"                  ; segmento 15: moneta lasciata dai nemici abbattuti
         include "ai.asm"                        ; segmento 15: IA estese dei nemici (si entra da bullets.asm: ai_s14, epp_s14)
         include "arcdraw.asm"                   ; segmento 15: font arcade della schermata iniziale (da print_char con pa_on != 0)
-        include "summary.asm"                   ; segmento 15: riepilogo di fine livello (da sum_main in bullets.asm)
         include "fade.asm"                      ; segmento 15: dissolvenze tra le schermate (scr_new, fade_out, fade_in)
 ai_end:
         ASSERT ai_end <= 0xA000
         ent
         ds 0x1000-(ai_end-0x9000),0xFF
+set_rom:
+        ASSERT set_rom == 0x4000+SETSEG*0x2000  ; i file incbin hanno la misura giusta e il settore flash e' allineato a 64K
         incbin "../assets/settings_dev.bin"     ; segmento 16: record impostazioni di SVILUPPO (segnaposto)
-        ds 0x40000-0x20000-128,0xFF
+set_end:
+        ASSERT set_end-set_rom == 128
+        ds 0x20000-128,0xFF
+; segmenti 32..63 (ROM da 512K): 32 = riepilogo di fine livello, gli altri vuoti. Un modulo nuovo: in coda al 32, oppure in un
+; segmento suo con disp 0x8000 (o 0xA000), include, ent, ASSERT e ds fino a 0x2000, accorciando di 0x2000 il riempimento finale
+ext_rom:
+        ASSERT ext_rom == 0x4000+SUMSEG*0x2000
+        disp 0x8000
+        include "summary.asm"                   ; segmento 32: riepilogo di fine livello (da sum_main in bullets.asm) e mx_scores, con fx32
+sum_end:
+        ASSERT sum_end <= 0xA000
+        ent
+        ds 0x2000-(sum_end-0x8000),0xFF
+        ds 0x40000-0x2000,0xFF                  ; segmenti 33..63
+rom_end:
+        ASSERT rom_end == 0x4000+0x80000

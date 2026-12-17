@@ -133,3 +133,4 @@ tile_names:
         db "Chest (open, left)",0,0,0,0,0,0
         db "Chest (open, right)",0,0,0,0,0
         db "Torch (frame B)",0,0,0,0,0,0,0,0,0
+        db "Torch (out)",0,0,0,0,0,0,0,0,0,0,0,0,0

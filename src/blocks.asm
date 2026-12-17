@@ -32,6 +32,54 @@ settile:
         ld (hl),a
         jp cell_changed
 
+; frusta tesa (da bu_c, bullets.asm: segmento 14 in 8000 e 3 in A000) nella cella (p_tcol,p_trow): una torcia accesa li' o nella cella
+; sopra (le torce stanno in alto sui muri) diventa T_TORCHOFF e da' 10 punti a chi frusta. trc_run non la riaccende (cerca solo
+; T_TORCH / T_TORCH2). Sta in pagina 1 perche' il segmento 14 e' pieno. IX = voce BUL (conservato).
+wh_torch:
+        ld a,(p_trow)
+        call wh_t0
+        ld a,(p_trow)
+        or a
+        ret z
+        dec a
+wh_t0:  ld (bo_row),a
+        ld a,(p_tcol)
+        ld (bo_col),a
+        call tile_ptr
+        ld a,(hl)
+        cp T_TORCH
+        jr z,wh_t1
+        cp T_TORCH2
+        ret nz
+wh_t1:  push ix
+        ld a,T_TORCHOFF
+        call st3
+        ld a,SFX_HIT+1
+        ld (bl_snd),a
+        pop ix
+        push ix
+        pop hl
+        ld a,l                  ; prima voce di BUL = giocatore 1
+        sub BUL & 255
+        jr z,wh_t2
+        ld a,1
+wh_t2:  push ix
+        call add10
+        pop ix
+        ret
+
+; +10 punti al giocatore A (0 / 1); il segmento 3 dev'essere in A000
+add10:  ld c,a
+        ld a,(p_cur)
+        push af
+        ld a,c
+        ld (p_cur),a            ; hud_add assegna i punti a p_cur
+        ld de,0x0010
+        call hud_add
+        pop af
+        ld (p_cur),a
+        ret
+
 ; E = tile colpito da sotto (p_tcol/p_trow)
 head_hit:
         ld a,(p_tcol)

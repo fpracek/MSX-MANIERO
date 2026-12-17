@@ -1,5 +1,8 @@
-; summary.asm - riepilogo di fine livello in stile sala giochi anni 80 (font arcade, arcdraw.asm). Segmento 15, finestra 8000 (incluso
-; dopo arcdraw.asm); si entra da sum_main (bullets.asm, segmento 14) con b15c, che al ritorno rimette il segmento 14.
+; summary.asm - riepilogo di fine livello in stile sala giochi anni 80 (font arcade, arcdraw.asm). Segmento 32, finestra 8000;
+; si entra con fx32 (editor.asm, pagina 1) da sum_main (bullets.asm) e, per mx_scores, da menu2.asm. Mentre gira, pc_bk = SM_BK: print_char
+; e le dissolvenze (fx15) mappano i segmenti 14 / 15 e poi rimettono il 32. Dirette si chiamano solo routine della pagina 1 e del segmento 3.
+SUMSEG  equ 32
+SM_BK   equ SCCMAP^SUMSEG
 ; Dopo la vittoria, prima del risultato / classifica:
 ;   1UP punteggio  HI record  2UP punteggio          (h_sc1, h_hi, h_sc2)
 ;   ---------------------------------------
@@ -24,7 +27,7 @@ SM_Y0   equ 30                  ; y della prima riga di voci (17 righe di passo)
 SM_DY   equ 17
 
 sm_main:
-        ld a,0x30               ; print_char deve rimappare il segmento 15 (questo codice): pc_bk = SCCMAP ^ 15
+        ld a,SM_BK              ; print_char deve rimappare il segmento 32 (questo codice)
         ld (pc_bk),a
         call sm_body
         xor a
@@ -429,12 +432,12 @@ sm_slf:  db 16,180,PA_FIRE,"LIFE ",0
 sm_sam:  db " AMMO ",0
 sm_sky:  db " KEY ",0
 
-; punteggi della schermata iniziale (menu.asm mn_draw, con fx15): 1UP, HI, 2UP sotto le scritte, riga 16. Prima della prima partita
+; punteggi della schermata iniziale (menu.asm mn_draw, con fx32): 1UP, HI, 2UP sotto le scritte, riga 16. Prima della prima partita
 ; (h_init != 0xA5, li azzera view_geo_i in hud.asm) valgono 000000 / 000500 / 000000, come all'inizio del gioco.
 mx_scores:
-        ld a,(pc_bk)            ; (si chiama dal segmento 2: al ritorno fx15 rimappa quello che dice pc_bk)
+        ld a,(pc_bk)            ; (si chiama dal segmento 2: al ritorno fx32 rimappa quello che dice pc_bk)
         push af
-        ld a,0x30               ; print_char deve rimappare il segmento 15 (questo codice)
+        ld a,SM_BK              ; print_char deve rimappare il segmento 32 (questo codice)
         ld (pc_bk),a
         ld a,(h_init)
         cp 0xA5
