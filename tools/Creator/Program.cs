@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -89,9 +90,9 @@ namespace IlManiero.Creator
         }
 
         /// <summary>Posizioni di what in data (Skip(i) a ogni posizione e' troppo lento con la ROM da 512 KB).</summary>
-        static System.Collections.Generic.List<int> FindAll(byte[] data, byte[] what)
+        static List<int> FindAll(byte[] data, byte[] what)
         {
-            var hits = new System.Collections.Generic.List<int>();
+            var hits = new List<int>();
             for (int i = 0; i + what.Length <= data.Length; i++)
             {
                 int j = 0;
@@ -214,29 +215,47 @@ namespace IlManiero.Creator
             chk(!issues.Any(i => i.Level == Severity.Errore), "livello nuovo (cornice) senza errori");
             chk(Level.Load(l.FilePath).Encode().SequenceEqual(l.Encode()) && File.Exists(Path.ChangeExtension(l.FilePath, ".png")), "livello nuovo salvato e riletto, anteprima PNG");
 
-            p.Campaign.Add(l);
-            p.Campaign.Save();
-            chk(Campaign.ReadCpN(p.Campaign.AsmPath) == 5, "campagna da 5: cp_n = 5 in campaign.asm");
-            var p2 = Project.Open(tmp);
-            chk(p2.Campaign.Entries.Count == 5 && p2.Campaign.Entries.All(e => e.Level != null), "campagna da 5 riletta, voci legate ai file");
+            // campagna: i controlli partono da quella del progetto, qualunque sia il numero di livelli
+            Func<Campaign, List<string>> names = c => c.Entries.Select(e => e.Level != null ? e.Level.Name : "(senza file) " + e.Title).ToList();
+            var start = names(p.Campaign);
+            int n0 = start.Count;
+            if (n0 == 0 || n0 >= Campaign.MaxLevels)
+                sb.AppendLine("  scrittura della campagna: saltata (" + n0 + " livelli: ne serve almeno uno e meno di " + Campaign.MaxLevels + ")");
+            else
+            {
+                p.Campaign.Add(l);
+                p.Campaign.Save();
+                chk(Campaign.ReadCpN(p.Campaign.AsmPath) == n0 + 1, "campagna da " + (n0 + 1) + ": cp_n = " + (n0 + 1) + " in campaign.asm");
+                var p2 = Project.Open(tmp);
+                chk(names(p2.Campaign).SequenceEqual(start.Concat(new[] { "prova" })), "campagna da " + (n0 + 1) + " riletta, voci legate ai file");
 
-            p2.Campaign.Entries.RemoveAt(4);
-            var e0 = p2.Campaign.Entries[0];
-            p2.Campaign.Entries.RemoveAt(0);
-            p2.Campaign.Entries.Insert(2, e0);
-            p2.Campaign.Dirty = true;
-            p2.Campaign.Save();
-            var rom = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
-            var seg = File.ReadAllBytes(p2.Campaign.BinPath);
-            chk(rom.Skip(Campaign.Segment * Campaign.SegSize).Take(Campaign.SegSize).SequenceEqual(seg), "campagna da 4: segmento 6 di dist/manor.rom = campaign.bin");
-            var p3 = Project.Open(tmp);
-            chk(p3.Campaign.Entries.Select(e => e.Level.Name).SequenceEqual(new[] { "tall_2", "tall_3", "tall_1", "tall_4" }), "nuovo ordine riletto (tall_2, tall_3, tall_1, tall_4)");
+                // via il livello aggiunto, e il primo va al terzo posto (o in fondo, se i livelli sono meno di tre)
+                p2.Campaign.Entries.RemoveAt(n0);
+                var e0 = p2.Campaign.Entries[0];
+                p2.Campaign.Entries.RemoveAt(0);
+                p2.Campaign.Entries.Insert(Math.Min(2, n0 - 1), e0);
+                p2.Campaign.Dirty = true;
+                p2.Campaign.Save();
+                var order = start.Skip(1).ToList();
+                order.Insert(Math.Min(2, n0 - 1), start[0]);
+                var rom = File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom"));
+                var seg = File.ReadAllBytes(p2.Campaign.BinPath);
+                chk(rom.Skip(Campaign.Segment * Campaign.SegSize).Take(Campaign.SegSize).SequenceEqual(seg), "campagna da " + n0 + ": segmento 6 di dist/manor.rom = campaign.bin");
+                var p3 = Project.Open(tmp);
+                chk(names(p3.Campaign).SequenceEqual(order), "nuovo ordine riletto (" + string.Join(", ", order) + ")");
 
-            // un livello della campagna modificato e salvato aggiorna la voce
-            var t4 = p3.Levels.First(x => x.Name == "tall_4");
-            t4.Title = "Tower X"; t4.Dirty = true;
-            p3.SaveLevel(t4);
-            chk(p3.Campaign.Dirty && p3.Campaign.Entries[3].Title == "Tower X", "salvare un livello della campagna aggiorna la voce");
+                // un livello della campagna modificato e salvato aggiorna la sua voce, e solo quella
+                int at3 = p3.Campaign.Entries.FindLastIndex(e => e.Level != null);
+                if (at3 >= 0)
+                {
+                    var lv = p3.Campaign.Entries[at3].Level;
+                    var others = p3.Campaign.Entries.Where(e => e.Level != lv).Select(e => e.Title).ToList();
+                    lv.Title = "Prova titolo X"; lv.Dirty = true;
+                    p3.SaveLevel(lv);
+                    chk(p3.Campaign.Dirty && p3.Campaign.Entries[at3].Title == lv.Title && p3.Campaign.Entries[at3].Blob.SequenceEqual(lv.Encode()) &&
+                        p3.Campaign.Entries.Where(e => e.Level != lv).Select(e => e.Title).SequenceEqual(others), "salvare un livello della campagna (" + lv.Name + ") aggiorna la sua voce");
+                }
+            }
 
             // Tile Studio: un tile modificato e salvato finisce in tiles.bin, tile_edits.json e nei segmenti 5/7/8 della ROM
             if (File.Exists(Path.Combine(tmp, @"assets\tiles_seg.bin")) && File.ReadAllBytes(Path.Combine(tmp, "dist", "manor.rom")).Skip(5 * TileSet.SegSize).Take(TileSet.SegSize)
