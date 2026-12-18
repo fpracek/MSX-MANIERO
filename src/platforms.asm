@@ -40,6 +40,15 @@ plx_r:  rrca
         pop bc
         jr nc,plx_n
         ld (hl),0
+        ld a,d                  ; reliquiario: via anche la meta' destra del forziere (M25), che si aprirebbe da sola
+        or a
+        jr nz,plx_n
+        inc hl
+        ld a,(hl)
+        cp T_M25
+        jr nz,plx_k
+        ld (hl),0
+plx_k:  dec hl
         jr plx_n
 plx_f:  call plx_add
         jr plx_n

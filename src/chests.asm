@@ -1,7 +1,8 @@
 ; chests.asm - forzieri con contenuti (ALLINEAMENTO 8.1 / 8.3). Incluso da bullets.asm: coda del segmento 14 (finestra 8000).
 ; Si apre col tasto azione (N / X / pulsante B) davanti o sopra al forziere, al fronte di salita, una sola volta (il livello riparte chiuso).
-; Forzieri: la coppia M24/M25 della campagna (a 2 caselle) = CASUALE; T_CHAMMO / T_CHLIFE / T_CHGOLD = contenuto fisso; T_CHTRAP = esca;
-; T_CHGUN = la pistola (gun.asm; a chi ce l'ha gia' munizioni piene).
+; Tutti i forzieri sono larghi 2 caselle e hanno lo stesso aspetto: la meta' destra e' sempre M25, la sinistra dice il contenuto.
+; M24 = CASUALE; T_CHAMMO / T_CHLIFE / T_CHGOLD = contenuto fisso; T_CHTRAP = esca; T_CHREL = reliquiario; T_CHGUN = la pistola (gun.asm;
+; a chi ce l'ha gia' munizioni piene). Aperto diventa T_CHOPL + T_CHOPR (una meta' senza l'altra si apre da sola).
 ; Casuale: estrazione pesata che favorisce cio' che manca (munizioni: 5 - riserva; vita: 3 se non al massimo; tesoro: 2).
 ; Contenuti: AMMO = riserva piena; LIFE = +1 vita (al massimo diventa tesoro); GOLD = +500 punti; TRAP = costa una vita.
 ; Il tasto azione e' il bit 2 di p_in1 (giocatore 1) / p_in2 (giocatore 2): act_read_i.
@@ -99,6 +100,8 @@ chf_l:  cp (hl)
         ret
 chf_y:  ld a,(hl)
         ld (ch_k),a
+        dec a
+        call z,ch_left          ; meta' destra (M25): il contenuto lo dice la meta' sinistra (gun.asm)
         scf
         ret
 ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5, T_CHREL,6, T_DOORT,7, T_DOORB,7, T_CHGUN,8
@@ -114,7 +117,11 @@ ch_open:
         ld a,(p_trow)
         ld (bo_row),a
         ld a,(ch_k)
-        ld (ch_k+2),a           ; forma: 0 / 1 = coppia (sinistra / destra), >= 2 = una casella
+        cp 2
+        jr c,cho_sh
+        xor a                   ; forziere a contenuto: e' la meta' sinistra
+cho_sh: ld (ch_k+2),a           ; forma: 0 / 1 = meta' sinistra / destra del forziere a 2 caselle
+        ld a,(ch_k)
         cp 2
         jr nc,cho_ap
 cho_rn: ld a,(bl_ammo)          ; estrazione pesata
@@ -225,8 +232,6 @@ cho_d:  ld (hl),b
 ch_ban: call bn_set
 ; ---- i tile (settile rimappa la finestra A000: da qui non si chiamano piu' routine del segmento 3)
         ld a,(ch_k+2)
-        cp 2
-        jr nc,cht_s
         ld b,a                  ; B = forma (0 / 1)
         ld a,(bo_col)
         ld c,a                  ; C = colonna di questo tile
@@ -250,7 +255,7 @@ cho_q:  push de
         cp (hl)
         pop bc
         pop de
-        jr nz,cho_o1            ; partner assente: si apre solo questo
+        jr nz,cho_o1            ; partner assente: si apre solo questa meta'
         push bc
         push de
         ld a,d
@@ -263,7 +268,7 @@ cho_q:  push de
         jp st3
 cho_o1: ld a,c
         ld (bo_col),a
-cht_s:  ld a,T_CHOPS
+        ld a,e
         jp st3
 
 ; HL = testo di 32 caratteri + 0: avviso nella fascia bassa per 100 fotogrammi

@@ -152,3 +152,31 @@ gd_put: ld a,T_GUN
         jp wp_set               ; frusta in mano
 
 s_ggun: db "        YOU GOT THE GUN!        ",0
+
+; forzieri a 2 caselle (chests.asm, ch_find): l'eroe e' davanti alla meta' destra (M25) in p_tcol / p_trow. Se a sinistra c'e' un forziere
+; a contenuto (T_CHAMMO..T_CHREL = tipi 2..6, T_CHGUN = 8) il forziere e' quello: ch_k = suo tipo, p_tcol = sua colonna. Altrimenti
+; (M24: forziere casuale) non cambia niente. Sta qui perche' il segmento 14 e' pieno. BC, DE, HL non conservati.
+        ASSERT T_CHREL == T_CHAMMO+4
+ch_left:
+        ld a,(p_tcol)
+        or a
+        ret z
+        dec a
+        ld (bo_col),a
+        ld a,(p_trow)
+        ld (bo_row),a
+        call tile_ptr
+        ld a,(hl)
+        ld b,8
+        cp T_CHGUN
+        jr z,cl_y
+        sub T_CHAMMO
+        cp 5
+        ret nc
+        add a,2
+        ld b,a
+cl_y:   ld a,b
+        ld (ch_k),a
+        ld a,(bo_col)
+        ld (p_tcol),a
+        ret

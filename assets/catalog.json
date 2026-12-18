@@ -757,7 +757,7 @@
   "nome": "Chest: gun",
   "categoria": "items",
   "classe": "decorazione",
-  "descrizione": "Action key: the gun (ammo refill if you already have it)"
+  "descrizione": "Action key: the gun (ammo refill if you already have it); left half, put Chest right on its right"
  },
  {
   "id": 95,
@@ -989,7 +989,7 @@
   "nome": "Chest: ammo",
   "categoria": "items",
   "classe": "decorazione",
-  "descrizione": "Action key: refills the ammo"
+  "descrizione": "Action key: refills the ammo; left half, put Chest right on its right"
  },
  {
   "id": 124,
@@ -997,7 +997,7 @@
   "nome": "Chest: life",
   "categoria": "items",
   "classe": "decorazione",
-  "descrizione": "Action key: +1 life (or treasure)"
+  "descrizione": "Action key: +1 life (or treasure); left half, put Chest right on its right"
  },
  {
   "id": 125,
@@ -1005,7 +1005,7 @@
   "nome": "Chest: treasure",
   "categoria": "items",
   "classe": "decorazione",
-  "descrizione": "Action key: +500 points"
+  "descrizione": "Action key: +500 points; left half, put Chest right on its right"
  },
  {
   "id": 126,
@@ -1013,7 +1013,7 @@
   "nome": "Chest: trap",
   "categoria": "items",
   "classe": "decorazione",
-  "descrizione": "Action key: costs a life"
+  "descrizione": "Action key: costs a life; left half, put Chest right on its right"
  },
  {
   "id": 127,
@@ -1021,7 +1021,7 @@
   "nome": "Relic casket",
   "categoria": "items",
   "classe": "decorazione",
-  "descrizione": "Action key: relic, +1000 (found once)"
+  "descrizione": "Action key: relic, +1000 (found once); left half, put Chest right on its right"
  },
  {
   "id": 128,

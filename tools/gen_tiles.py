@@ -943,14 +943,14 @@ def add_extra(tiles):
           ("GATE", "Gate", "castle", SOLID, "Solid until a lever is pulled"),
           ("PLATH", "Platform (horiz.)", "castle", DECOR, "Start (left end): slides right until a tile blocks it"),
           ("PLATV", "Platform (vert.)", "castle", DECOR, "Start (top): slides down until a tile blocks it"),
-          ("CHAMMO", "Chest: ammo", "items", SOLID, "Action key: refills the ammo"),
-          ("CHLIFE", "Chest: life", "items", SOLID, "Action key: +1 life (or treasure)"),
-          ("CHGOLD", "Chest: treasure", "items", SOLID, "Action key: +500 points"),
-          ("CHTRAP", "Chest: trap", "items", SOLID, "Action key: costs a life"),
+          ("CHAMMO", "Chest: ammo", "items", SOLID, "Action key: refills the ammo; left half, put Chest right on its right"),
+          ("CHLIFE", "Chest: life", "items", SOLID, "Action key: +1 life (or treasure); left half, put Chest right on its right"),
+          ("CHGOLD", "Chest: treasure", "items", SOLID, "Action key: +500 points; left half, put Chest right on its right"),
+          ("CHTRAP", "Chest: trap", "items", SOLID, "Action key: costs a life; left half, put Chest right on its right"),
           ("CHOPS", "Chest (open)", "items", SOLID, "Opened chest"),
           ("CHOPL", "Chest (open, left)", "items", SOLID, "Opened big chest, left half"),
           ("CHOPR", "Chest (open, right)", "items", SOLID, "Opened big chest, right half"),
-          ("CHREL", "Relic casket", "items", SOLID, "Action key: relic, +1000 (found once)")]
+          ("CHREL", "Relic casket", "items", SOLID, "Action key: relic, +1000 (found once); left half, put Chest right on its right")]
     cat0, til0 = len(CATALOG), len(tiles)
     for key, name, cat, cl, desc in EX:
         CATALOG.append((key, name, cat, cl, None, desc))
@@ -1075,7 +1075,7 @@ def add_extra(tiles):
     cg.px(7, 10, 1)
     cg.px(8, 11, 1)
     i47 = [c[0] for c in CATALOG].index("M47")
-    CATALOG[i47] = ("CHGUN", "Chest: gun", "items", DECOR, None, "Action key: the gun (ammo refill if you already have it)")
+    CATALOG[i47] = ("CHGUN", "Chest: gun", "items", DECOR, None, "Action key: the gun (ammo refill if you already have it); left half, put Chest right on its right")
     tiles[i47] = cg
     # i tile che si possono mettere nei livelli devono avere id < 128 (nella mappa RLE il bit 7 segna una ripetizione): quelli che
     # nascono solo in gioco (leva tirata, forzieri aperti) vanno in fondo
@@ -1178,6 +1178,13 @@ def main():
     add_extra(tiles)
     orig_keys = [c[0] for c in CATALOG]          # chiavi prima delle rinomine del Creator (la scena di prova le usa)
     apply_edits(tiles)
+    # tutti i forzieri chiusi hanno l'aspetto del forziere grande della campagna: il tile a contenuto e' la sua meta' sinistra (copia di
+    # M24, tile 71), la meta' destra e' sempre M25 (72); il contenuto lo dice solo l'id (chests.asm). Dopo apply_edits: segue M24.
+    m24 = tiles[orig_keys.index("M24")]
+    for k in ("CHAMMO", "CHLIFE", "CHGOLD", "CHTRAP", "CHREL", "CHGUN"):
+        t = Tile(SKY)
+        t.p = [row[:] for row in m24.p]
+        tiles[orig_keys.index(k)] = t
     n = len(CATALOG)
     assert n == len(tiles) and n <= 144
 
