@@ -94,7 +94,7 @@ tile_names:
         db "Wood brace 44",0,0,0,0,0,0,0,0,0,0,0
         db "Wood brace 45",0,0,0,0,0,0,0,0,0,0,0
         db "Wood brace 46",0,0,0,0,0,0,0,0,0,0,0
-        db "Wood brace 47",0,0,0,0,0,0,0,0,0,0,0
+        db "Chest: gun",0,0,0,0,0,0,0,0,0,0,0,0,0,0
         db "Wood post B",0,0,0,0,0,0,0,0,0,0,0,0,0
         db "Wooden ladder B",0,0,0,0,0,0,0,0,0
         db "Barrel",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -134,3 +134,4 @@ tile_names:
         db "Chest (open, right)",0,0,0,0,0
         db "Torch (frame B)",0,0,0,0,0,0,0,0,0
         db "Torch (out)",0,0,0,0,0,0,0,0,0,0,0,0,0
+        db "Gun (dropped)",0,0,0,0,0,0,0,0,0,0,0

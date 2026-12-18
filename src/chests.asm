@@ -1,6 +1,7 @@
 ; chests.asm - forzieri con contenuti (ALLINEAMENTO 8.1 / 8.3). Incluso da bullets.asm: coda del segmento 14 (finestra 8000).
 ; Si apre col tasto azione (N / X / pulsante B) davanti o sopra al forziere, al fronte di salita, una sola volta (il livello riparte chiuso).
-; Forzieri: la coppia M24/M25 della campagna (a 2 caselle) = CASUALE; T_CHAMMO / T_CHLIFE / T_CHGOLD = contenuto fisso; T_CHTRAP = esca.
+; Forzieri: la coppia M24/M25 della campagna (a 2 caselle) = CASUALE; T_CHAMMO / T_CHLIFE / T_CHGOLD = contenuto fisso; T_CHTRAP = esca;
+; T_CHGUN = la pistola (gun.asm; a chi ce l'ha gia' munizioni piene).
 ; Casuale: estrazione pesata che favorisce cio' che manca (munizioni: 5 - riserva; vita: 3 se non al massimo; tesoro: 2).
 ; Contenuti: AMMO = riserva piena; LIFE = +1 vita (al massimo diventa tesoro); GOLD = +500 punti; TRAP = costa una vita.
 ; Il tasto azione e' il bit 2 di p_in1 (giocatore 1) / p_in2 (giocatore 2): act_read_i.
@@ -84,11 +85,11 @@ chh_p:  push bc
         jp wp_tg                ; niente da aprire: il tasto azione cambia arma (bullets.asm)
 ch_pts: dw 8,8, 18,8, -3,8, 8,18
 
-; E = tile -> CF = 1 e ch_k = tipo (0 M24, 1 M25, 2 ammo, 3 vita, 4 tesoro, 5 esca, 6 reliquiario, 7 porta d'uscita)
+; E = tile -> CF = 1 e ch_k = tipo (0 M24, 1 M25, 2 ammo, 3 vita, 4 tesoro, 5 esca, 6 reliquiario, 7 porta d'uscita, 8 pistola)
 ch_find:
         ld a,e
         ld hl,ch_tab
-        ld b,9
+        ld b,10
 chf_l:  cp (hl)
         inc hl
         jr z,chf_y
@@ -100,7 +101,7 @@ chf_y:  ld a,(hl)
         ld (ch_k),a
         scf
         ret
-ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5, T_CHREL,6, T_DOORT,7, T_DOORB,7
+ch_tab: db T_M24,0, T_M25,1, T_CHAMMO,2, T_CHLIFE,3, T_CHGOLD,4, T_CHTRAP,5, T_CHREL,6, T_DOORT,7, T_DOORB,7, T_CHGUN,8
 
 ; apre il forziere in p_tcol / p_trow. Prima il contenuto (hud_add & C. stanno nel segmento 3, che settile / cell_changed rimappano),
 ; poi i tile.
@@ -167,6 +168,8 @@ cho_c:  ld hl,ch_n
         ld a,SFX_CHEST+1
         ld (bl_snd),a
         ld a,(ch_k)
+        cp 8
+        jr z,cho_gn
         cp 2
         jr z,cho_am
         cp 3
@@ -184,6 +187,8 @@ cho_g:  ld de,0x0500
         call hud_add
         ld hl,s_cgold
         jr ch_ban
+cho_gn: call gun_chest           ; pistola (gun.asm): chi ce l'ha gia' riceve le munizioni
+        jr nc,ch_ban
 cho_am: ld a,5
         ld (bl_ammo),a
         ld hl,h_dirty

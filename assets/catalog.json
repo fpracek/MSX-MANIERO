@@ -753,11 +753,11 @@
  },
  {
   "id": 94,
-  "key": "M47",
-  "nome": "Wood brace 47",
-  "categoria": "castle",
+  "key": "CHGUN",
+  "nome": "Chest: gun",
+  "categoria": "items",
   "classe": "decorazione",
-  "descrizione": "Il Maniero (N. Brogelli)"
+  "descrizione": "Action key: the gun (ammo refill if you already have it)"
  },
  {
   "id": 95,
@@ -1070,5 +1070,13 @@
   "categoria": "decorations",
   "classe": "decorazione",
   "descrizione": "Torch put out by the whip: runtime only"
+ },
+ {
+  "id": 134,
+  "key": "GUN",
+  "nome": "Gun (dropped)",
+  "categoria": "items",
+  "classe": "oggetto",
+  "descrizione": "Gun left where its owner died: runtime only"
  }
 ]

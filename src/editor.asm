@@ -187,6 +187,7 @@ st_nf:  ld (v_flash),a
         ld (sw_ovr+1),a
         ld (sw_fn),a
         ld (sw_fn+1),a
+        ld (wp_has),a           ; si parte con la sola frusta (gun.asm)
         inc a
         ld (p_sw),a             ; sprite software attivi di default (solo V9958: play_init li abilita se p_ring)
         call cp_load            ; progressi della campagna dalla flash
@@ -1149,6 +1150,7 @@ utn:    pop bc
         include "coop.asm"
         include "swspr.asm"
         include "props.asm"
+        include "gun.asm"                       ; possesso della pistola (forziere T_CHGUN, persa alla morte)
 
 ; ------------------------------------------------------------------------- dati
 p_clear: db 0,0,0,0, 0,0,0,0, 0,1, 212,0, 0x11,0,0xC0

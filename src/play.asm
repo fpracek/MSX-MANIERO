@@ -469,6 +469,7 @@ play_physics:
         dec a
         ld (p_dead),a
         ret nz
+        call gun_drop           ; la pistola resta dove e' morto (gun.asm)
         jp respawn_hero
 pp_alive:
         ; --- ambiente: acqua / scala (punto centrale) ---
@@ -969,6 +970,8 @@ t_die:  ld a,(p_dead)
         ld a,SFX_DIE
         jp sfx_a
 t_pick: ld a,e
+        cp T_GUN                ; pistola lasciata da chi e' morto (gun.asm)
+        jp z,gun_pick
         cp T_KEY
         jr nz,tpk_c
         ld a,(p_keys)           ; la chiave non e' una moneta
@@ -988,7 +991,7 @@ tpk_d:  ld a,e
         call hud_item           ; punteggio / vita (livelli alti)
         ld a,SFX_COIN
         call sfx_a
-        ld a,(p_trow)           ; il tile sparisce dalla mappa
+tpk_rm: ld a,(p_trow)           ; il tile sparisce dalla mappa
         ld h,a
         ld l,0
         srl h

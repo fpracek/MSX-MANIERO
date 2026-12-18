@@ -34,6 +34,7 @@ view_geo_i:
         ld (BUL+5),a
         ld (bl_prev),a
         ld (bl_prev+1),a
+        call wp_init            ; pistola in mano a chi ce l'ha, frusta agli altri (gun.asm)
         ld a,(p_foreign)        ; livello della campagna o del server: ticket per certificare il tempo
         or a
         jr z,vg_nt
@@ -82,6 +83,7 @@ vg_t:   xor a                   ; anello verticale: le 192 righe della pagina so
         ld (bl_ammo),a
         xor a
         ld (bl_coin),a
+        ld (wp_has),a           ; si parte con la sola frusta
 vg_i:   ld a,3
         ld (h_life),a
         ld a,3
@@ -323,6 +325,7 @@ hdi_o:  ld a,AMMO0              ; game over: si torna al menu e punteggi e muniz
         ld (h_sc2+1),a
         ld (h_sc2+2),a
         ld (rl_mask),a          ; anche i reliquiari e le pagine trovati
+        ld (wp_has),a           ; e la pistola: si riparte con la sola frusta
         ret
 
 ; ------------------------------------------------------------------------- disegno delle fasce (pagina 0, righe 196-211)

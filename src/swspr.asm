@@ -53,7 +53,8 @@ bm_row  equ 0xE3D3
 bm_x    equ 0xE3D4               ; 2 byte: x in pixel
 bm_py    equ 0xE3D6
 BUL     equ 0xE3B8               ; 2 x 5 byte: vita (0 = libero), x (2), y, direzione (bit 0: 0 destra, 1 sinistra; bit 1: frusta; bit 2: frusta che ha gia' colpito)
-wp_sel  equ 0xE3B5               ; 2 byte: arma di ciascun giocatore (0 pistola, 1 frusta); a ogni inizio livello si riparte dalla pistola
+wp_sel  equ 0xE3B5               ; 2 byte: arma di ciascun giocatore (0 pistola, 1 frusta); a ogni inizio livello: pistola se ce l'ha (wp_init)
+wp_has  equ 0xE3B7               ; pistola posseduta: bit 0 giocatore 1, bit 1 giocatore 2 (gun.asm); si parte con la sola frusta
 wp_lbl  equ 0xCE32               ; 2 byte: etichetta delle munizioni nell'HUD (nel segmento 14): "AMMO", o "WHIP" con la frusta (un giocatore)
 WLIFE   equ 14                   ; durata di una frustata in fotogrammi: 13-11 caricamento, 10-4 tesa (colpisce), 3-1 ritorno
 WHDX    equ 16                   ; la frusta sta nella cella accanto all'eroe: arriva a ~28 px (il proiettile a ~100)

@@ -1065,6 +1065,18 @@ def add_extra(tiles):
     i80 = [c[0] for c in CATALOG].index("M80")
     CATALOG[i80] = ("BOSS", "Boss start", "castle", DECOR, None, "The colonel patrols 12 tiles to the right (32x32, 2 rows tall, flat floor)")
     tiles[i80] = bo
+    # forziere della pistola (sostituisce M47, una delle travi di legno non usata dai livelli: deve avere id < 128 per stare nei
+    # livelli). Si parte con la sola frusta: la pistola si trova qui (chests.asm); chi l'ha gia' riceve le munizioni piene
+    cg = cbody(10, 10)
+    cg.rect(4, 7, 11, 13, 6)                                 # davanti senza lucchetto: una pistola nera sul legno
+    cg.rect(4, 8, 11, 9, 1)
+    cg.rect(5, 8, 10, 8, 10)
+    cg.rect(4, 10, 6, 13, 1)
+    cg.px(7, 10, 1)
+    cg.px(8, 11, 1)
+    i47 = [c[0] for c in CATALOG].index("M47")
+    CATALOG[i47] = ("CHGUN", "Chest: gun", "items", DECOR, None, "Action key: the gun (ammo refill if you already have it)")
+    tiles[i47] = cg
     # i tile che si possono mettere nei livelli devono avere id < 128 (nella mappa RLE il bit 7 segna una ripetizione): quelli che
     # nascono solo in gioco (leva tirata, forzieri aperti) vanno in fondo
     perm = [0, 2, 3, 4, 5, 6, 7, 8, 12, 1, 9, 10, 11]
@@ -1093,6 +1105,17 @@ def add_extra(tiles):
     t3.px(8, 1, STN)
     CATALOG.append(("TORCHOFF", "Torch (out)", "decorations", DECOR, None, "Torch put out by the whip: runtime only"))
     tiles.append(t3)
+    # pistola a terra (solo in gioco: gun_drop in gun.asm la lascia dove muore chi la porta, si raccoglie toccandola)
+    gn = Tile(SKY)
+    gn.rect(2, 5, 13, 9, 1)                                  # canna e carrello: contorno nero, acciaio grigio, riflesso bianco
+    gn.rect(3, 6, 12, 8, 10)
+    gn.rect(3, 6, 12, 6, 15)
+    gn.rect(3, 9, 7, 14, 1)                                  # calcio di legno
+    gn.rect(4, 10, 6, 13, 6)
+    gn.rect(8, 9, 10, 11, 1)                                 # ponticello del grilletto
+    gn.px(9, 10, SKY)
+    CATALOG.append(("GUN", "Gun (dropped)", "items", PICKUP, None, "Gun left where its owner died: runtime only"))
+    tiles.append(gn)
 
 
 META_IDX = {"key": 0, "name": 1, "category": 2, "description": 5}      # campi di "meta" -> posizione nella tupla di CATALOG

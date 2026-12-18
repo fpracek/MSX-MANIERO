@@ -6,6 +6,7 @@
 ; si spara solo con munizioni (riserva comune, max 5, si parte da AMMO0, +1 ogni 5 monete), nemico abbattuto +50 punti.
 ; Tasti: M (giocatore 1), C (giocatore 2) o il pulsante B del joystick (bit 3 dei tasti: act_read_i). Si spara al fronte di salita.
 ; Seconda arma, la FRUSTA: il tasto azione la sceglie (wp_tg, se non c'e' una porta o un forziere da aprire), il tasto di sparo la usa.
+; Si parte con la sola frusta: la pistola si trova nel forziere T_CHGUN e si perde morendo (gun.asm, wp_has).
 ; Niente munizioni, colpisce solo nella cella davanti all'eroe (wh_x). Occupa il posto del proiettile (BUL, oggetto 10/11).
 ; Il proiettile e' l'oggetto software 10/11 (frame SWF_BUL: la palla occupa i pixel 4-11 della cella 16x16).
 
@@ -314,6 +315,8 @@ wp_tg:  ld a,(ch_k+1)
         and 0x48
         cp 8
         ret z
+        call wp_got             ; senza pistola c'e' solo la frusta (gun.asm)
+        ret z
         ld hl,wp_sel
         add hl,de
         ld a,(hl)
@@ -356,11 +359,7 @@ s_wp2:  db "         PLAYER 1: WHIP         ",0
 bm_init:
         xor a
         ld (ch_n),a
-        ld (lv_f),a
-        ld (wp_sel),a           ; si riparte con la pistola
-        ld (wp_sel+1),a
-        ld hl,s_wgun
-        ld (wp_lbl),hl
+        ld (lv_f),a             ; (le armi le sceglie wp_init, gun.asm)
         ld (bm_st),a
         ld (bm_left),a
         ld hl,BIG

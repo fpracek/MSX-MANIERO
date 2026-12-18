@@ -65,7 +65,8 @@ openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) 
 | Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) + `X` (action) + `C` (use the weapon) |
 
 Two weapons: the **gun** (long range, uses ammo) and the **whip** (short range, no ammo). The action key switches between them when there is no door or chest
-to open; on a joystick press DOWN + button B. The bottom strip shows `AMMO` or `WHIP`. Every level starts with the gun. The whip also puts out torches (+10 points each).
+to open; on a joystick press DOWN + button B. The bottom strip shows `AMMO` or `WHIP`. You start with the whip only: the gun is in a chest (one per campaign level) and you keep it until you die; then it lies where you
+fell and whoever touches it (without one) picks it up. The whip also puts out torches (+10 points each).
 
 In the campaign the exit door opens only with the action key (and the key, if the level has one); without it the game shows THE DOOR IS LOCKED!
 | ESC | leave a test / go back |

@@ -93,7 +93,7 @@ T_M43     equ 90
 T_M44     equ 91
 T_M45     equ 92
 T_M46     equ 93
-T_M47     equ 94
+T_CHGUN   equ 94
 T_M48     equ 95
 T_M49     equ 96
 T_M51     equ 97
@@ -133,7 +133,8 @@ T_CHOPL   equ 130
 T_CHOPR   equ 131
 T_TORCH2  equ 132
 T_TORCHOFF equ 133
-T_COUNT   equ 134
+T_GUN     equ 134
+T_COUNT   equ 135
 
 C_VUOTO    equ 0
 C_SOLIDO   equ 1
@@ -156,4 +157,4 @@ tile_class:
         db 9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9
         db 5,9,2,9,2,2,2,1,9,9,9,9,9,9,9,1
         db 9,9,9,9,9,9,7,8,1,9,9,9,9,9,9,9
-        db 9,9,9,9,9,9
+        db 9,9,9,9,9,9,7
