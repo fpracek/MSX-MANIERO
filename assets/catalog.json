@@ -596,7 +596,7 @@
   "key": "M27",
   "nome": "Table left",
   "categoria": "castle",
-  "classe": "piattaforma",
+  "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -612,7 +612,7 @@
   "key": "M29",
   "nome": "Table right",
   "categoria": "castle",
-  "classe": "piattaforma",
+  "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {

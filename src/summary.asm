@@ -19,6 +19,8 @@ SM_BK   equ SCCMAP^SUMSEG
 ;   ---------------------------------------
 ;   LIFE cuori   AMMO caselle   KEY nn
 ; Le icone sono i tile del gioco (LMMM trasparente dalle righe del tileset in VRAM, trow_tab). Si chiude con SPAZIO / INVIO / ESC.
+; Forziere e reliquiario sono larghi due tile (meta' sinistra T_M24 / T_CHREL + meta' destra T_M25): si disegnano a x 16 e 32,
+; cosi' restano centrati come le altre icone (x 24-39).
 ; Contatori: ch_n (forzieri aperti) e lv_f (bit 0 pagina, bit 1 reliquiario di questo livello) si azzerano in bm_init.
 bm_tot  equ 0xE3D8              ; monete-tile del livello (bm_init)
 sm_bt   equ 0xE3AC              ; fotogrammi per il lampeggio di PUSH SPACE KEY
@@ -164,7 +166,7 @@ sm_k9:  add hl,de               ; + 9 * 2a = 50a
         call sm_pts
 
         ld a,3                  ; forzieri aperti
-        ld d,T_CHEST
+        ld d,T_M24
         ld hl,sm_sh
         call sm_row
         call sm_x3
@@ -307,8 +309,20 @@ srw_y:  dec b
 srw_d:  ld c,a
         push bc
         ld a,d
-        call sm_tile
+        cp T_M24
+        jr z,srw_2
+        cp T_CHREL
+        jr nz,srw_1
+srw_2:  ld b,16                 ; forziere su due tile: meta' sinistra a x 16, meta' destra (T_M25) a x 32
+        push bc
+        call sm_tilx
         pop bc
+        ld b,32
+        ld a,T_M25
+        call sm_tilx
+        jr srw_3
+srw_1:  call sm_tile
+srw_3:  pop bc
         ld a,c
         add a,4
         ld l,a
@@ -373,8 +387,10 @@ sg_c:   ld (pa_on),a
 sg_n:   djnz sg_l
         ret
 
-; tile A (16x16) a x 24, y C, copiato con trasparenza (LMMM TIMP) dalla sua riga del tileset in VRAM
+; tile A (16x16) a x 24 (sm_tilx: a x B), y C, copiato con trasparenza (LMMM TIMP) dalla sua riga del tileset in VRAM
 sm_tile:
+        ld b,24
+sm_tilx:
         ld e,a
         and 15
         add a,a
@@ -389,7 +405,8 @@ sm_tile:
         call tile_sy            ; SY assoluta (pagina * 256 + riga)
         pop bc
         ld (P+2),hl
-        ld hl,24
+        ld l,b
+        ld h,0
         ld (P+4),hl             ; DX
         ld l,c
         ld (P+6),hl             ; DY (pagina 0)
