@@ -600,10 +600,8 @@ so_n:   ld de,8
         or a
         jr z,so_n1
         ld a,(p_y)              ; sulla scala: di schiena, il frame cambia ogni 4 px
-        rrca
-        rrca
-        and 1
-        add a,SWF_CLIMB1
+        ld b,SWF_CLIMB1
+        call cl_fr
         jr so_f1
 so_n1:  ld a,(p_frame)
         add a,SWF_HERO1
@@ -636,12 +634,10 @@ so_hero:
         ld a,(iy+15)            ; p_frame salvato
         jr z,so_nc
         ld a,(iy+HO_Y)
-        rrca
-        rrca
-        and 1
-        ld c,b
+        call cl_fr
+        jr so_fc
 so_nc:  add a,c
-        ld (hl),a
+so_fc:  ld (hl),a
         inc hl
         ld a,(iy+HO_X)
         ld (hl),a
@@ -658,6 +654,21 @@ so_hx:  ld (hl),0xFF
         inc hl
         inc hl
         inc hl
+        ret
+
+; frame dell'eroe sulla scala. A = y, B = SWF_CLIMB1 / SWF_CLIMB2 -> A: ciclo a, m, b, m (un passo ogni 4 px), m = SWF_CLIMBM + giocatore
+cl_fr:  rrca
+        rrca
+        and 3
+        bit 0,a
+        jr nz,clf_m
+        rrca                    ; 0 -> a, 2 -> b
+        add a,b
+        ret
+clf_m:  ld a,b
+        sub SWF_CLIMB1
+        rrca                    ; 0 giocatore 1, 1 giocatore 2
+        add a,SWF_CLIMBM
         ret
 
 ; vista D: copia la striscia [lo_D, nuovo lo) dal master

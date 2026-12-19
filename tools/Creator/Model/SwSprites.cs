@@ -169,7 +169,7 @@ namespace IlManiero.Creator.Model
             {
                 f.Group = m.Groups[1].Value == "1" ? "Eroe (giocatore 1)" : "Giocatore 2";
                 f.Anim = "h" + m.Groups[1].Value + "_climb";
-                f.Description = "sulla scala, di schiena (" + m.Groups[2].Value.ToUpper() + ")";
+                f.Description = "sulla scala, di schiena (" + (m.Groups[2].Value == "a" ? "mano sinistra su" : m.Groups[2].Value == "b" ? "mano destra su" : "mani alle spalle") + ")";
             }
             else if ((m = Regex.Match(n, @"^(gob|bat|pol)_([rl])(\d)$")).Success)
             {

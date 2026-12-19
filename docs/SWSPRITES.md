@@ -24,8 +24,9 @@ della VRAM (riga 128 di una pagina) si disegna nell'area di lavoro e si copia co
 interamente dentro lo schermo non si disegnano.
 
 ## Dati
-`tools/gen_swsprites.py` legge `assets/maniero/src/sprite.png` (palette `assets/maniero/palette.json`) e genera 87 frame
-(eroe a destra/sinistra x4 stati e di schiena sulle scale, giocatore 2 con abiti rossi, soldato, medico e poliziotto con 6+6 frame ciascuno,
+`tools/gen_swsprites.py` legge `assets/maniero/src/sprite.png` (palette `assets/maniero/palette.json`) e genera 89 frame
+(eroe a destra/sinistra x4 stati e di schiena sulle scale: 3 pose disegnate da `synth_climb` con due guanti che si aggrappano,
+ciclo a, m, b, m ogni 4 px di y (`cl_fr` in `swengine.asm`; m sta in `SWF_CLIMBM`); giocatore 2 con abiti rossi, soldato, medico e poliziotto con 6+6 frame ciascuno,
 proiettile, moneta bonus, piattaforme, boss, frusta e, da `SWF_STUN`, i nemici storditi: 4 frame per tipo, sintetizzati dal frame 0
 schiacciato a 12 righe con due stelline) in `src/swfr10..13.inc` e `src/swfr33.inc` (segmenti ROM 10-13 e 33, finestra 8000, riempiti
 in ordine: lista `SEGS`) e la tabella `src/swtab.inc`. Per altri frame basta aggiungere segmenti liberi (34-62) a `SEGS`, a

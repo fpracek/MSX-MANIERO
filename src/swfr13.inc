@@ -4,13 +4,13 @@ h1_climb_a:
         ld hl,h1_climb_a_d
         ld a,e : add a,2 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
         ld a,e : add a,126 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi : outi : outi
@@ -19,7 +19,13 @@ h1_climb_a:
         ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
@@ -27,25 +33,19 @@ h1_climb_a:
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
+        outi : outi : outi
         ret
-h1_climb_a_d:   db 17,17,17,17,22,70,70,65,21,100,100,97,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,29,238,238,238,238,209,30,238,238,238,238,225,29,238,238,238,238,209,30,238,238,238,238,225,29,238,238,238,238,209,17,29,221,221,209,17,23,247,125,221,215,113,23,119,113,23,119,113,17,17,17,17,17,17
+h1_climb_a_d:   db 17,17,17,17,17,17,22,70,70,65,31,241,21,100,100,97,26,161,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,29,238,238,238,238,209,30,238,238,238,238,17,17,29,238,238,238,238,31,241,30,238,238,238,238,26,161,29,238,238,238,238,17,17,17,29,221,221,215,113,23,247,125,23,119,113,23,119,113,17,17,17,17,17,17
 h1_climb_b:
         ld hl,h1_climb_b_d
         ld a,e : add a,2 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi
         ld a,e : add a,126 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
@@ -54,35 +54,35 @@ h1_climb_b:
         outi : outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,131 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi
         ret
-h1_climb_b_d:   db 17,17,17,17,22,70,70,65,21,100,100,97,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,29,238,238,238,238,209,30,238,238,238,238,225,29,238,238,238,238,209,30,238,238,238,238,225,29,238,238,238,238,209,17,29,221,221,209,17,23,247,125,221,215,113,23,119,113,23,119,113,17,17,17,17,17,17
+h1_climb_b_d:   db 17,17,17,17,22,70,70,65,17,17,21,100,100,97,31,241,18,51,51,49,26,161,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,29,238,238,238,238,209,17,17,238,238,238,238,225,31,241,238,238,238,238,209,26,161,238,238,238,238,225,17,17,238,238,238,238,209,23,247,125,221,209,17,23,119,113,221,215,113,17,17,17,23,119,113,17,17,17
 h2_climb_a:
         ld hl,h2_climb_a_d
         ld a,e : add a,2 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
         ld a,e : add a,126 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi : outi : outi
@@ -91,7 +91,13 @@ h2_climb_a:
         ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
@@ -99,25 +105,19 @@ h2_climb_a:
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
+        outi : outi : outi
         ret
-h2_climb_a_d:   db 17,17,17,17,22,70,70,65,21,100,100,97,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,21,204,204,204,204,81,28,204,204,204,204,193,21,204,204,204,204,81,28,204,204,204,204,193,21,204,204,204,204,81,17,21,85,85,81,17,23,247,117,85,87,113,23,119,113,23,119,113,17,17,17,17,17,17
+h2_climb_a_d:   db 17,17,17,17,17,17,22,70,70,65,31,241,21,100,100,97,26,161,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,21,204,204,204,204,81,28,204,204,204,204,17,17,21,204,204,204,204,31,241,28,204,204,204,204,26,161,21,204,204,204,204,17,17,17,21,85,85,87,113,23,247,117,23,119,113,23,119,113,17,17,17,17,17,17
 h2_climb_b:
         ld hl,h2_climb_b_d
         ld a,e : add a,2 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi
+        outi : outi : outi : outi : outi : outi
         ld a,e : add a,126 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
@@ -126,24 +126,24 @@ h2_climb_b:
         outi : outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,129 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
         ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
         outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
-        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
-        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,131 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi
         ret
-h2_climb_b_d:   db 17,17,17,17,22,70,70,65,21,100,100,97,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,21,204,204,204,204,81,28,204,204,204,204,193,21,204,204,204,204,81,28,204,204,204,204,193,21,204,204,204,204,81,17,21,85,85,81,17,23,247,117,85,87,113,23,119,113,23,119,113,17,17,17,17,17,17
+h2_climb_b_d:   db 17,17,17,17,22,70,70,65,17,17,21,100,100,97,31,241,18,51,51,49,26,161,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,21,204,204,204,204,81,17,17,204,204,204,204,193,31,241,204,204,204,204,81,26,161,204,204,204,204,193,17,17,204,204,204,204,81,23,247,117,85,81,17,23,119,113,85,87,113,17,17,17,23,119,113,17,17,17
 coin0:
         ld hl,coin0_d
         ld a,e : add a,2 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a

@@ -54,9 +54,9 @@ for i in range(6):
     FRAMES.append(("pol_r%d" % i, 80 + i, None))                                # id 40-45: poliziotto a destra
 for i in range(6):
     FRAMES.append(("pol_l%d" % i, 88 + i, None))                                # id 46-51: a sinistra
-for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 52-55: eroe che sale/scende le scale (di schiena)
-    for k, n in (("a", 128), ("b", 132)):
-        FRAMES.append(("%s_climb_%s" % (who, k), n, remap))
+for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 52-55: eroe che sale/scende le scale (di schiena,
+    for k in ("a", "b"):                                                        # disegnato da synth_climb: a = mano sinistra su, b = destra)
+        FRAMES.append(("%s_climb_%s" % (who, k), None, remap))
 FRAMES.append(("bul", 16, None))                                                # id 56: proiettile (palla bianca, cella 16 della tavola)
 for i in range(4):
     FRAMES.append(("coin%d" % i, 21 + i, None))                                 # id 57-60: moneta bonus che gira (celle 21-24)
@@ -73,6 +73,30 @@ for who in ("gob", "bat", "pol"):                                               
     for side in ("r", "l"):                                                     # sulla testa), 4 frame per tipo: destra A/B, sinistra A/B
         for k in range(2):
             FRAMES.append(("%s_s%s%d" % (who, side, k), None, None))
+for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 87-88: scala, posa di mezzo (mani alle spalle)
+    FRAMES.append(("%s_climb_m" % who, None, remap))
+
+# eroe di schiena sulla scala: la cella 128 della tavola (le celle 128-135 cambiano solo i piedi, 128 e 132 sono uguali) con due
+# guanti bianchi che si aggrappano. Ciclo nel gioco (ogni 4 px di y): a, m, b, m. a = mano sinistra in alto (sopra la tesa),
+# destra in basso, piede destro sollevato; b = il contrario; m = mani alle spalle, piedi a terra.
+CLIMB_CELL = 128
+GLOVE = ["1111", "1FF1", "1AA1", "1111"]
+CLIMB = {"a": [(0, 1, GLOVE[:3]), (12, 8, GLOVE)], "b": [(12, 1, GLOVE[:3]), (0, 8, GLOVE)],
+         "m": [(0, 6, GLOVE), (12, 6, GLOVE)]}
+CLIMB_FOOT = {"a": slice(8, 14), "b": slice(2, 8), "m": None}
+
+
+def synth_climb(base, k):
+    a = np.array(base, dtype=np.uint8).copy()
+    for x, y, rows in CLIMB[k]:
+        for j, r in enumerate(rows):
+            for i, ch in enumerate(r):
+                a[y + j, x + i] = int(ch, 16)
+    xs = CLIMB_FOOT[k]
+    if xs is not None:                          # piede sollevato di una riga
+        a[12:15, xs] = a[13:16, xs].copy()
+        a[15, xs] = 0
+    return a
 
 # stordito: il frame 0 del nemico schiacciato a 12 righe (appoggiato in basso) e due stelline gialle col centro bianco in alto,
 # che cambiano posto tra la posa 0 e la 1
@@ -145,6 +169,13 @@ def load_frames():
     for name, n, remap in FRAMES:
         if name in edits:
             out.append((name, pad_rows(edits[name])))
+            continue
+        if n is None and "_climb_" in name:
+            _, c, op = cells[(CLIMB_CELL % 16, CLIMB_CELL // 16)]
+            idx = synth_climb(GM.quantize(c, op, pal, cache), name[-1])
+            for a, b in (remap or {}).items():
+                idx[idx == a] = b
+            out.append((name, pad_rows(idx)))
             continue
         if n is None and name[3:5] in ("_s",):
             base = dict(out)["%s_%s0" % (name[:3], name[5])]       # il frame 0 del passo, come compilato (modifiche comprese)
@@ -240,7 +271,7 @@ def main():
            "SWF_COUNT equ %d" % len(frames)]
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
                   ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63),
-                  ("SWF_WHIP", 71), ("SWF_STUN", 75)):
+                  ("SWF_WHIP", 71), ("SWF_STUN", 75), ("SWF_CLIMBM", 87)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))
