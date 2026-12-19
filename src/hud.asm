@@ -522,8 +522,19 @@ hd_life:                        ; cuori nelle 5 caselle (vuote = spazi)
         ld de,'`'*256+' '
         ld bc,0x0601
         jr hd_cells
-hd_ammo:                        ; munizioni: caselle piene / vuote
-        ld a,(bl_ammo)
+hd_ammo:                        ; munizioni: caselle piene / vuote; con la frusta in mano (etichetta WHIP) il disegno della frusta
+        ld hl,(wp_lbl)
+        ld de,s_wwhp
+        or a
+        sbc hl,de
+        jr nz,ha_gun
+        ld hl,h_dirty
+        set 4,(hl)
+        ld hl,s_whpic
+        ld bc,0x1101
+        ld d,0
+        jp hud_str
+ha_gun: ld a,(bl_ammo)
         ld de,'c'*256+'b'
         ld bc,0x1101
 ; A = quante caselle piene (su 5), D = glifo pieno, E = vuoto, B/C = colonna/fascia
@@ -818,6 +829,7 @@ s_hi:   db "HI",0
 s_life: db "LIFE",0
 s_key:  db "KEY",0
 s_keyi: db "a",0
+s_whpic: db "#$%&@",0           ; i 5 glifi del disegno della frusta (tools/gen_hudfont.py, WHIP_HUD)
 
 
 ; copia la fascia bassa (256x8: pagina 0 righe 196-203) nelle pagine 1 e 2: l'HUD basso si vede nella pagina mostrata, senza cambiare pagina a meta' schermo

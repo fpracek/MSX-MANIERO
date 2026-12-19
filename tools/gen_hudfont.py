@@ -2,7 +2,9 @@
 + 4 icone (64 cuore, 65 chiave, 66 casella munizioni vuota, 67 piena) in SCREEN 5 (4 byte per riga, 8 righe = 32 byte per
 glifo). Lettere: riempimento = indice 15, contorno nero = indice 1; il trasparente diventa nero (le fasce dell'HUD sono su
 fondo nero). Il motore (src/tall.asm, hud) sostituisce l'indice 15 con il colore dello schema; le icone (64-67) hanno i
-loro colori. Uscita: src/hudfont.inc (dentro il segmento ROM 3, finestra A000)."""
+loro colori. I glifi di '#', '$', '%', '&', '@' (mai usati nei testi dell'HUD) sono i 5 pezzi del disegno della frusta (WHIP_HUD),
+che la fascia bassa mostra al posto delle caselle delle munizioni quando l'eroe impugna la frusta (hd_ammo in src/hud.asm): non
+usano l'indice 15, quindi il colore dello schema non li cambia. Uscita: src/hudfont.inc (dentro il segmento ROM 3, finestra A000)."""
 import os
 from PIL import Image
 import fontedits
@@ -13,6 +15,23 @@ im = Image.open(os.path.join(ROOT, "assets", "maniero", "src", "font1.png")).con
 lines = ["; generato da tools/gen_hudfont.py - NON modificare a mano: font dell'HUD (ASCII 32-95 + 4 icone), 32 byte per glifo",
          "hudfont:"]
 ED = fontedits.load("hudfont")                   # glifi ridisegnati con il Creator
+
+# frusta nella fascia bassa: 40x8 px = 5 glifi. Manico (6 marrone, 7 arancione, pomolo giallo B) a sinistra, frusta arancione (7) ondulata,
+# punta gialla (B); '.' = nero (fondo dell'HUD)
+WHIP_CHARS = "#$%&@"
+WHIP_HUD = [
+    "........................................",
+    "...........................777.......BB.",
+    "..........................7...7.....7BB.",
+    ".6666666665...............7....7...7....",
+    ".B7676767657.....7777...77......7.7.....",
+    ".6666666665.7...7....777.........7......",
+    "............77.7........................",
+    "..............7.........................",
+]
+assert len(WHIP_HUD) == 8 and all(len(r) == 8 * len(WHIP_CHARS) for r in WHIP_HUD)
+WHIP_COL = {".": 1, "5": 5, "6": 6, "7": 7, "B": 11}
+WHIP_GLYPH = {ord(ch) - 32: [[WHIP_COL[c] for c in row[k * 8:k * 8 + 8]] for row in WHIP_HUD] for k, ch in enumerate(WHIP_CHARS)}
 for g in range(64):
     gx, gy = (g % 32) * 8, (g // 32) * 8
     rows = []
@@ -26,6 +45,8 @@ for g in range(64):
                 px.append(15)
             else:
                 px.append(1)
+        if g in WHIP_GLYPH:
+            px = WHIP_GLYPH[g][y]
         if g in ED:
             px = ED[g][y]
         rows += [(px[i] << 4) | px[i + 1] for i in range(0, 8, 2)]

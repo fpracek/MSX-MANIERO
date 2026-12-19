@@ -122,6 +122,8 @@ namespace IlManiero.Creator.Model
             if (Key == "hudfont" && g >= 64)
                 return new[] { "icona cuore", "icona chiave", "icona munizioni vuote", "icona munizioni piene" }.ElementAtOrDefault(g - 64) ?? "icona " + (g - 64);
             int c = First + g;
+            if (Key == "hudfont" && "#$%&@".IndexOf((char)c) >= 0)        // WHIP_HUD di tools/gen_hudfont.py
+                return (char)c + " (frusta nell'HUD, pezzo " + ("#$%&@".IndexOf((char)c) + 1) + " di 5)";
             if (c == 32) return "spazio";
             if (c == 127) return "DEL (127)";
             if (Key == "arcfont" && c == '{') return "{ (cuore)";
