@@ -75,7 +75,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | Punto | Stato | Note |
 |---|---|---|
 | 7.1 Struttura oggetti/tile dinamiche | PARZ | Tile dinamiche (`settile`/`cell_changed`) ok; niente tabella oggetti generica |
-| 7.2 Checkpoint | OK | `T_CHKPT`: si riparte da li' |
+| 7.2 Checkpoint | OK | `T_CHKPT`: si riparte da li'. Toccato, lo stendardo diventa il tile 53 "Checkpoint selezionato" (`T_CHKON` = `T_M02` in `play.asm`, ridisegnato col Creator, classe decorazione), cosi' si vede che e' stato raggiunto (test `t_chkon.tcl`) |
 | 7.3 Leve e cancelli | PARZ | Tile `T_LEVER`/`T_LEVERON`/`T_GATE` (119-121, nella palette editor). Toccare la leva la sposta e apre TUTTI i cancelli del livello (un solo gruppo, niente indice). Nessun livello della campagna li usa ancora. Il controllo C del gioco (`rc_scan` in `swreach.asm`, segmento 32) e la verifica del Creator li conoscono: con una leva raggiungibile i cancelli contano come aperti (seconda passata). Test: `t_lever.tcl` |
 | 7.4 Piattaforme che crollano | OK | `T_CRUMB` con timer (`blocks.asm`) |
 | 7.5 Spuntoni | OK | `T_SPIKES` (e lava) = pericolo che uccide al contatto |

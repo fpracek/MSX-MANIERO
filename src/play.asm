@@ -6,6 +6,7 @@ GRAV    equ 0x0030
 MAXFALL equ 0x0400
 JUMPV   equ 0xFC60              ; -0x03A0: salto pieno ~33 px (poco piu' di 2 blocchi: si sale su un gradino di 2, non di 3)
 SPRINGV equ 0xF900              ; -0x0700
+T_CHKON equ T_M02               ; tile 53 "Checkpoint selezionato" (ridisegnato col Creator): lo stendardo T_CHKPT raggiunto
 ACC     equ 0x0030
 VMAX    equ 0x0180
 HEROSEG equ 4                   ; segmento con hero.bin (finestra A000, registro B000)
@@ -947,7 +948,12 @@ touch:  cp 3
         add hl,hl
         add hl,hl
         ld (p_sy),hl
-        ret
+        ld a,(p_tcol)           ; lo stendardo diventa "Checkpoint selezionato" (tile 53, decorazione: non si tocca piu')
+        ld (bo_col),a
+        ld a,(p_trow)
+        ld (bo_row),a
+        ld a,T_CHKON
+        jp settile
 t_lever: ld bc,lever_i         ; leva: apre i cancelli (bullets.asm)
         jr t_sw3
 t_win:  ld bc,door_try_i        ; uscita: tasto azione e chiave (hud.asm, segmento 3)

@@ -53,7 +53,7 @@ tile_names:
         db "Dragon statue",0,0,0,0,0,0,0,0,0,0,0
         db "Goblin",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
         db "Bat",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-        db "Stone block B",0,0,0,0,0,0,0,0,0,0,0
+        db "Checkpoint selezionato",0,0
         db "Stone block C",0,0,0,0,0,0,0,0,0,0,0
         db "Red banner top",0,0,0,0,0,0,0,0,0,0
         db "Iron grate",0,0,0,0,0,0,0,0,0,0,0,0,0,0

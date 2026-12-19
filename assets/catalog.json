@@ -426,9 +426,9 @@
  {
   "id": 53,
   "key": "M02",
-  "nome": "Stone block B",
-  "categoria": "castle",
-  "classe": "solido",
+  "nome": "Checkpoint selezionato",
+  "categoria": "markers",
+  "classe": "decorazione",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
