@@ -326,7 +326,7 @@ namespace IlManiero.Creator.UI
                 "   Scegli un frame e ridisegnalo (colore T = trasparente); l'anteprima anima i frame dello stesso movimento.\n" +
                 "   'Aggiorna anche il giocatore 2' ricolora i frame del secondo giocatore; 'Copia specchiato' fa l'altro verso.\n" +
                 " - Un byte (2 pixel) con un solo pixel opaco: l'altro diventa nero nel gioco (segnato con un punto).\n" +
-                " - 'Salva tutto' rigenera src/swfr10..13.inc e swtab.inc, scrive assets/swsprite_edits.json (riapplicato\n" +
+                " - 'Salva tutto' rigenera src/swfr*.inc e swtab.inc, scrive assets/swsprite_edits.json (riapplicato\n" +
                 "   da gen_swsprites.py) e aggiorna dist/manor.rom se contiene i frame di prima; altrimenti Gioco > Compila.\n\n" +
                 "CAMPAGNA (assets/campaign.bin, segmento 6)\n" +
                 " - Ordine dei livelli, spazio (8 KB). Con lo stesso numero di livelli si aggiorna anche\n" +

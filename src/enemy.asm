@@ -3,9 +3,15 @@
 ; dalla copia in VRAM). Ogni nemico = 2 sprite hardware (contorno nero + riempimento colorato).
 ;   Goblin (tipo 1): cammina 1 px ogni 2 frame, si gira davanti a muri e bordi, cade se non ha terreno.
 ;   Pipistrello (tipo 2): vola 1 px/frame in orizzontale, ondeggia (tabella seno), si gira contro i muri o a fine pattuglia.
-; Contatto: schiacciato dall'alto (eroe in discesa) = muore e l'eroe rimbalza; altrimenti l'eroe muore.
+; Contatto: il primo balzo dall'alto (eroe in discesa) STORDISCE il nemico per ST_TIME fotogrammi e l'eroe rimbalza; un balzo
+; sul nemico gia' stordito (passati ST_GRACE fotogrammi, cosi' il rimbalzo non lo colpisce subito) gli toglie una vita e alla fine
+; lo uccide. Il nemico stordito sta fermo (il pipistrello ondeggia sul posto) e non fa male; ogni altro contatto uccide l'eroe.
 E_MAX   equ 8
-ENT     equ 0xCA00              ; E_MAX entita' da 8 byte: tipo, x(2), y, direzione, -, y base, contatore pattuglia
+ENT     equ 0xCA00              ; E_MAX entita' da 8 byte: tipo, x(2), y, direzione (bit 0) + stordimento (bit 1-7), sprite,
+                                ; y base, contatore pattuglia
+ST_TIME equ 120                 ; fotogrammi di stordimento (~2 s); nel byte 4: ST_TIME*2 | direzione, -2 a fotogramma
+ST_GRACE equ 40                 ; primi fotogrammi dello stordimento in cui un balzo non conta (il rimbalzo dura ~37 fotogrammi)
+ST_WAKE equ 32                  ; ultimi fotogrammi: lo sprite lampeggia col passo normale (sta per svegliarsi)
 p_tick  equ V+0xE8
 p_kills equ V+0xE9
 p_ne    equ V+0xEA
@@ -114,6 +120,9 @@ es_mk:  ld a,(p_ne)
         ld (ix+3),a
         ld (ix+6),a
         ld (ix+7),96
+        ld a,(ix+4)             ; la voce puo' essere stata usata (livelli alti): niente stordimento rimasto
+        and 1
+        ld (ix+4),a
         call ep_spawn           ; proprieta' dal record della bozza/livello (props.asm)
         pop bc
         pop hl
@@ -162,13 +171,29 @@ ent_update:
         ld ix,ENT
         ld b,E_MAX
 eu_l:   push bc
+        ld a,(ix+0)             ; solo nemici (tipo 1-2): stordito = fermo, conta alla rovescia
+        dec a
+        cp 2
+        jr nc,eu_go
+        ld a,(ix+4)
+        cp 2
+        jr c,eu_go
+        sub 2
+        ld (ix+4),a
         ld a,(ix+0)
+        cp 1
+        call z,gb_grav
+        ld a,(ix+0)
+        cp 2
+        call z,bt_y
+        jr eu_nx
+eu_go:  ld a,(ix+0)
         cp 1
         call z,gob_update
         ld a,(ix+0)
         cp 2
         call z,bat_update
-        pop bc
+eu_nx:  pop bc
         ld de,8
         add ix,de
         djnz eu_l
@@ -519,18 +544,28 @@ eh_p:   ld a,h
         call neg_hl
 eh_q:   ld a,h
         or a
-        jr nz,eh_n
+        jp nz,eh_n
         ld a,l
         cp 13
-        jr nc,eh_n
-        ld hl,(p_vy)            ; schiacciato: eroe in discesa e sopra il nemico
+        jp nc,eh_n
+        ld c,(ix+4)             ; C = direzione + stordimento
+        ld hl,(p_vy)            ; balzo: eroe in discesa e sopra il nemico
         bit 7,h
-        jr nz,eh_hurt
+        jr nz,eh_up
         ld hl,(e_fx)
         ld de,5
         add hl,de
         bit 7,h
-        jr z,eh_hurt
+        jr z,eh_up
+        ld a,c
+        cp 2
+        jr nc,eh_st
+        or ST_TIME*2            ; primo balzo: stordito
+        ld (ix+4),a
+        jr eh_wd
+eh_st:  and 0xFE                ; gia' stordito: appena colpito l'eroe ci passa attraverso
+        cp 2*(ST_TIME-ST_GRACE)+1
+        jp nc,eh_n
         push ix                 ; vita del nemico (ENP+3): con piu' vite serve piu' di un balzo
         pop hl
         ld de,ENP-ENT
@@ -538,13 +573,18 @@ eh_q:   ld a,h
         push hl
         pop iy
         dec (iy+3)
-        jr nz,eh_wd
+        jr nz,eh_rs
         ld (tpk_ep),ix          ; (seg3_tr non conserva DE)
         call tpk_kill_p         ; il nemico muore: non rinasce quando la sua riga rientra nella finestra (tpark.asm) e lascia una moneta
         ld a,(p_kills)
         inc a
         ld (p_kills),a
         call hud_kill
+        jr eh_wd
+eh_rs:  ld a,(ix+4)             ; vite rimaste: di nuovo stordito da capo
+        and 1
+        or ST_TIME*2
+        ld (ix+4),a
 eh_wd:  ld a,SFX_STOMP
         call sfx_a
         ld hl,0xFC80            ; rimbalzo
@@ -555,6 +595,9 @@ eh_wd:  ld a,SFX_STOMP
         call play_status
         pop ix
         jr eh_n
+eh_up:  ld a,c                  ; stordito: non fa male
+        cp 2
+        jr nc,eh_n
 eh_hurt:
         ld a,(p_dead)
         or a
@@ -646,6 +689,7 @@ es_w:   ld e,c
         cp 1
         jr nz,es_bat
         ld a,(ix+4)             ; goblin: frame = direzione*2 + passo
+        and 1
         add a,a
         ld b,a
         ld a,(p_tick)

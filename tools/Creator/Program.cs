@@ -172,7 +172,7 @@ namespace IlManiero.Creator
             {
                 string bad;
                 bool same = sw.RoundTrip(p.Root, out bad);
-                sb.AppendLine(string.Format("Sprite software: {0} frame, swfr10..13.inc e swtab.inc rigenerati identici: {1}{2}, in dist/manor.rom: {3}, modificati: {4}",
+                sb.AppendLine(string.Format("Sprite software: {0} frame, swfr*.inc e swtab.inc rigenerati identici: {1}{2}, in dist/manor.rom: {3}, modificati: {4}",
                     sw.Frames.Count, same ? "SI" : "NO", same ? "" : " (" + bad + ")", gameRom.Length > 0 && sw.RomMatches(gameRom) >= 0 ? "SI" : "NO (da ricompilare)",
                     sw.Edited.Count()));
                 if (!same) ok = false;
@@ -192,7 +192,7 @@ namespace IlManiero.Creator
                                         Path.Combine("src", "editor.asm"), Path.Combine("src", "campaign.asm"), Path.Combine("dist", "manor.rom"),
                                         Path.Combine("src", "textfont.inc"), Path.Combine("src", "arcfont.inc"), Path.Combine("src", "hudfont.inc"),
                                         Path.Combine("src", "swfr10.inc"), Path.Combine("src", "swfr11.inc"), Path.Combine("src", "swfr12.inc"),
-                                        Path.Combine("src", "swfr13.inc"), Path.Combine("src", "swtab.inc") })
+                                        Path.Combine("src", "swfr13.inc"), Path.Combine("src", "swfr33.inc"), Path.Combine("src", "swtab.inc") })
             {
                 // i file del progetto vero si cercano anche con la struttura vecchia (editor/, dist/maniero.rom)
                 string from = Path.Combine(root, rel);
@@ -337,14 +337,14 @@ namespace IlManiero.Creator
                 }
             }
             // Sprite software: un frame modificato (e il gemello del giocatore 2) finisce nei .inc, in swsprite_edits.json e nei
-            // segmenti 10-13 della ROM; ripristinato, tutto torna com'era
+            // segmenti dei frame nella ROM; ripristinato, tutto torna com'era
             {
                 var ps = Project.Open(tmp);
                 var romPath = Path.Combine(tmp, "dist", "manor.rom");
                 var romBefore = File.ReadAllBytes(romPath);
                 if (ps.Sprites.Loaded && ps.Sprites.RomMatches(romBefore) >= 0)
                 {
-                    var incBefore = Enumerable.Range(10, 4).Select(k => File.ReadAllBytes(Path.Combine(tmp, "src", "swfr" + k + ".inc"))).ToList();
+                    var incBefore = SwSpriteSet.Segs.Select(k => File.ReadAllBytes(Path.Combine(tmp, "src", "swfr" + k + ".inc"))).ToList();
                     var tabBefore = File.ReadAllBytes(Path.Combine(tmp, "src", "swtab.inc"));
                     var g = ps.Sprites["gob_r0"];
                     var px = (byte[])g.Px.Clone();
@@ -357,9 +357,9 @@ namespace IlManiero.Creator
                     sb.AppendLine("  " + ps.Sprites.Save(tmp));
                     var rom2 = File.ReadAllBytes(romPath);
                     var segs = ps.Sprites.Segments();
-                    chk(Enumerable.Range(0, 4).All(k => rom2.Skip((10 + k) * 8192).Take(8192).SequenceEqual(segs[k])), "sprite: segmenti 10-13 di dist/manor.rom rigenerati");
+                    chk(Enumerable.Range(0, SwSpriteSet.Segs.Length).All(k => rom2.Skip(SwSpriteSet.Segs[k] * 8192).Take(8192).SequenceEqual(segs[k])), "sprite: segmenti dei frame di dist/manor.rom rigenerati");
                     chk(ps.Sprites.RomMatches(rom2) >= 0, "sprite: tabella swf_adr/swf_seg aggiornata nella ROM");
-                    chk(Enumerable.Range(0, rom2.Length / 8192).Where(s => s < 10 || s > 13).All(s => s == 3 ||
+                    chk(Enumerable.Range(0, rom2.Length / 8192).Where(s => !SwSpriteSet.Segs.Contains(s)).All(s => s == 3 ||
                         rom2.Skip(s * 8192).Take(8192).SequenceEqual(romBefore.Skip(s * 8192).Take(8192))), "sprite: gli altri segmenti (tranne il 3, tabella) non cambiano");
                     var pr = Project.Open(tmp);
                     chk(pr.Sprites["gob_r0"].Px.SequenceEqual(px) && pr.Sprites["h1r_jump"].Px.SequenceEqual(hx) && pr.Sprites["h1r_jump"].Disk[1] == 1 &&
@@ -367,7 +367,7 @@ namespace IlManiero.Creator
                         "sprite: modifiche rilette da swfr*.inc e swsprite_edits.json (contorno nero aggiunto)");
                     foreach (var f in pr.Sprites.Frames) pr.Sprites.SetPixels(f, f.Orig);
                     pr.Sprites.Save(tmp);
-                    chk(Enumerable.Range(10, 4).All(k => File.ReadAllBytes(Path.Combine(tmp, "src", "swfr" + k + ".inc")).SequenceEqual(incBefore[k - 10])) &&
+                    chk(Enumerable.Range(0, SwSpriteSet.Segs.Length).All(k => File.ReadAllBytes(Path.Combine(tmp, "src", "swfr" + SwSpriteSet.Segs[k] + ".inc")).SequenceEqual(incBefore[k])) &&
                         File.ReadAllBytes(Path.Combine(tmp, "src", "swtab.inc")).SequenceEqual(tabBefore) && !File.Exists(SwSpriteSet.EditsFile(tmp)) &&
                         File.ReadAllBytes(romPath).SequenceEqual(romBefore), "sprite: ripristino = .inc, swtab.inc e ROM identici");
                 }

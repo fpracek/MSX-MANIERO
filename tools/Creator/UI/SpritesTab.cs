@@ -9,7 +9,7 @@ using IlManiero.Creator.Model;
 namespace IlManiero.Creator.UI
 {
     /// <summary>
-    /// Scheda "Sprite": i frame degli sprite software (eroe, giocatore 2, nemici, oggetti, boss) letti da src/swfr10..13.inc,
+    /// Scheda "Sprite": i frame degli sprite software (eroe, giocatore 2, nemici, oggetti, boss) letti da src/swfr*.inc,
     /// con l'editor dei pixel del Tile Studio (colore 0 = trasparente) e l'anteprima animata. "Salva tutto" rigenera il codice
     /// dei frame e aggiorna le ROM compilate (SwSpriteSet.Save).
     /// </summary>
@@ -111,7 +111,7 @@ namespace IlManiero.Creator.UI
                 Text = "Sinistro = colore primario, destro = secondario (di serie T = trasparente). Ctrl+clic = contagocce.\r\n" +
                        "Il motore scrive byte interi (2 pixel affiancati, colonne 0-1, 2-3...): in un byte con un solo pixel opaco l'altro diventa nero " +
                        "(segnato con un punto). L'anteprima mostra il frame come nel gioco.\r\n" +
-                       "'Salva tutto' (Ctrl+S) rigenera src/swfr10..13.inc e swtab.inc, scrive assets/swsprite_edits.json (gen_swsprites.py lo riapplica) " +
+                       "'Salva tutto' (Ctrl+S) rigenera src/swfr*.inc e swtab.inc, scrive assets/swsprite_edits.json (gen_swsprites.py lo riapplica) " +
                        "e aggiorna dist/manor.rom se e' stata compilata con i frame di prima; altrimenti Gioco > Compila.\r\n" +
                        "Solo MSX2+/turbo R (V9958): sul V9938 il gioco usa ancora gli sprite hardware (assets/sprites.bin)."
             });
@@ -132,7 +132,7 @@ namespace IlManiero.Creator.UI
             {
                 Dock = DockStyle.Top, Height = 40, Padding = new Padding(6),
                 Text = "Sprite software (V9958): eroe, giocatore 2, soldato, medico, poliziotto, colonnello e oggetti. Scegli un frame dall'elenco e ridisegnalo a destra;\r\n" +
-                       "l'anteprima anima i frame dello stesso movimento. I frame sono codice Z80 compilato: piu' pixel opachi = piu' spazio nei segmenti 10-13."
+                       "l'anteprima anima i frame dello stesso movimento. I frame sono codice Z80 compilato: piu' pixel opachi = piu' spazio nei segmenti 10-13 e 33."
             });
             HandleCreated += (s, e) => BeginInvoke((Action)(() => { try { split.SplitterDistance = Math.Max(200, split.Width - 860); } catch { } }));
             SetTool(PixTool.Matita);

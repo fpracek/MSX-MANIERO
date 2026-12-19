@@ -24,9 +24,12 @@ della VRAM (riga 128 di una pagina) si disegna nell'area di lavoro e si copia co
 interamente dentro lo schermo non si disegnano.
 
 ## Dati
-`tools/gen_swsprites.py` legge `assets/maniero/src/sprite.png` (palette `assets/maniero/palette.json`) e genera 56 frame
-(eroe a destra/sinistra x4 stati e di schiena sulle scale, giocatore 2 con abiti rossi, soldato, medico e poliziotto con 6+6 frame ciascuno) in
-`src/swfr10..13.inc` (segmenti ROM 10-13, finestra 8000) e la tabella `src/swtab.inc`. I frame si ridisegnano con il Creator
+`tools/gen_swsprites.py` legge `assets/maniero/src/sprite.png` (palette `assets/maniero/palette.json`) e genera 87 frame
+(eroe a destra/sinistra x4 stati e di schiena sulle scale, giocatore 2 con abiti rossi, soldato, medico e poliziotto con 6+6 frame ciascuno,
+proiettile, moneta bonus, piattaforme, boss, frusta e, da `SWF_STUN`, i nemici storditi: 4 frame per tipo, sintetizzati dal frame 0
+schiacciato a 12 righe con due stelline) in `src/swfr10..13.inc` e `src/swfr33.inc` (segmenti ROM 10-13 e 33, finestra 8000, riempiti
+in ordine: lista `SEGS`) e la tabella `src/swtab.inc`. Per altri frame basta aggiungere segmenti liberi (34-62) a `SEGS`, a
+`Segs` in `tools/Creator/Model/SwSprites.cs` e agli `include` di `src/editor.asm`. I frame si ridisegnano con il Creator
 (scheda Sprite): le modifiche stanno in `assets/swsprite_edits.json`, che `gen_swsprites.py` riapplica per nome. Il motore sta nel segmento 3
 (finestra A000, con trampolini in `swspr.asm`); durante il disegno la finestra 8000 mappa il frame e poi torna all'SCC.
 

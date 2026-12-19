@@ -30,15 +30,18 @@ namespace IlManiero.Creator.Model
 
     /// <summary>
     /// Sprite software del motore V9958 (docs/SWSPRITES.md): eroe, giocatore 2, nemici, proiettile, moneta, piattaforme, boss.
-    /// Ogni frame e' codice Z80 compilato (src/swfr10..13.inc, segmenti ROM 10-13) che scrive in VRAM solo i byte opachi;
+    /// Ogni frame e' codice Z80 compilato (src/swfr10..13.inc e swfr33.inc, segmenti ROM 10-13 e 33) che scrive in VRAM solo i byte opachi;
     /// la tabella id -> (segmento, indirizzo) e' in src/swtab.inc (swf_adr, swf_seg, nel segmento 3).
     /// I pixel si leggono decodificando quel codice; il salvataggio lo rigenera come tools/gen_swsprites.py, riscrive
-    /// swtab.inc e, se le ROM compilate contengono i frame di prima, ne aggiorna i segmenti 10-13 e la tabella (niente
+    /// swtab.inc e, se le ROM compilate contengono i frame di prima, ne aggiorna i segmenti dei frame e la tabella (niente
     /// ricompilazione). Le modifiche restano in assets/swsprite_edits.json, che gen_swsprites.py riapplica.
     /// </summary>
     public class SwSpriteSet
     {
-        public const int SegFirst = 10, SegCount = 4, SegMax = 8120, SegSize = 8192, Org = 0x8000;
+        public const int SegMax = 8120, SegSize = 8192, Org = 0x8000;
+        /// <summary>Segmenti ROM dei frame, riempiti in ordine (SEGS di tools/gen_swsprites.py).</summary>
+        public static readonly int[] Segs = { 10, 11, 12, 13, 33 };
+        static int SegCount { get { return Segs.Length; } }
         /// <summary>Giocatore 2: stesso eroe con gli abiti rossi (P2_MAP di gen_swsprites.py).</summary>
         public static readonly Dictionary<byte, byte> P2Map = new Dictionary<byte, byte> { { 14, 12 }, { 13, 5 } };
 
@@ -49,7 +52,7 @@ namespace IlManiero.Creator.Model
         string _nl = "\r\n";
 
         public static string EditsFile(string root) { return Path.Combine(root, "assets", "swsprite_edits.json"); }
-        static string IncPath(string root, int k) { return Path.Combine(Project.SrcDir(root), "swfr" + (SegFirst + k) + ".inc"); }
+        static string IncPath(string root, int k) { return Path.Combine(Project.SrcDir(root), "swfr" + Segs[k] + ".inc"); }
         static string TabPath(string root) { return Path.Combine(Project.SrcDir(root), "swtab.inc"); }
 
         public SwFrame this[string name] { get { return Frames.FirstOrDefault(f => f.Name == name); } }
@@ -107,7 +110,7 @@ namespace IlManiero.Creator.Model
             for (int i = 0; i < names.Count; i++)
             {
                 string n = names[i];
-                if (!runs.ContainsKey(n) || !data.ContainsKey(n)) throw new InvalidDataException("frame " + n + " non trovato in src/swfr10..13.inc");
+                if (!runs.ContainsKey(n) || !data.ContainsKey(n)) throw new InvalidDataException("frame " + n + " non trovato in src/swfr*.inc");
                 var px = new byte[256];
                 int pos = 0, at = 0;
                 var d = data[n];
@@ -174,6 +177,12 @@ namespace IlManiero.Creator.Model
                 f.Anim = m.Groups[1].Value + "_" + m.Groups[2].Value;
                 f.Description = "passo " + (int.Parse(m.Groups[3].Value) + 1) + Side(m.Groups[2].Value);
             }
+            else if ((m = Regex.Match(n, @"^(gob|bat|pol)_s([rl])(\d)$")).Success)
+            {
+                f.Group = m.Groups[1].Value == "gob" ? "Soldato (goblin)" : m.Groups[1].Value == "bat" ? "Medico (pipistrello)" : "Poliziotto";
+                f.Anim = m.Groups[1].Value + "_s" + m.Groups[2].Value;
+                f.Description = "stordito " + (m.Groups[3].Value == "0" ? "A" : "B") + Side(m.Groups[2].Value);
+            }
             else if ((m = Regex.Match(n, @"^bs([rl])(\d)$")).Success)
             {
                 f.Group = "Colonnello (boss)";
@@ -197,6 +206,7 @@ namespace IlManiero.Creator.Model
             string r = null;
             if ((m = Regex.Match(n, @"^(h[12])([rl])(_\w+)$")).Success) r = m.Groups[1].Value + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
             else if ((m = Regex.Match(n, @"^(gob|bat|pol)_([rl])(\d)$")).Success) r = m.Groups[1].Value + "_" + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
+            else if ((m = Regex.Match(n, @"^(gob|bat|pol)_s([rl])(\d)$")).Success) r = m.Groups[1].Value + "_s" + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
             else if ((m = Regex.Match(n, @"^bs([rl])(\d)$")).Success) r = "bs" + (m.Groups[1].Value == "r" ? "l" : "r") + (int.Parse(m.Groups[2].Value) ^ 1);
             else if ((m = Regex.Match(n, @"^(wh[ab]_)([rl])$")).Success) r = m.Groups[1].Value + (m.Groups[2].Value == "r" ? "l" : "r");
             else if (n == "plL") r = "plR";
@@ -286,7 +296,7 @@ namespace IlManiero.Creator.Model
             public byte[] Table;
         }
 
-        /// <summary>Codice e dati di ogni frame, assegnati ai segmenti 10-13 (il primo in cui c'e' posto).</summary>
+        /// <summary>Codice e dati di ogni frame, assegnati ai segmenti Segs (il primo in cui c'e' posto).</summary>
         static Built Build(IList<string> names, IList<byte[]> padded)
         {
             var b = new Built { Adr = new int[names.Count], SegOf = new int[names.Count] };
@@ -308,7 +318,7 @@ namespace IlManiero.Creator.Model
                 int nd = runs.Sum(r => r.Item2.Count);
                 int size = 4 + runs.Sum(r => 12 + 2 * r.Item2.Count) + nd;
                 int seg = Enumerable.Range(0, SegCount).FirstOrDefault(j => b.Used[j] + size <= SegMax);
-                if (b.Used[seg] + size > SegMax) throw new InvalidOperationException("i frame non stanno nei segmenti 10-13 (troppi pixel opachi): semplificare i disegni");
+                if (b.Used[seg] + size > SegMax) throw new InvalidOperationException("i frame non stanno nei segmenti " + string.Join(", ", Segs) + " (troppi pixel opachi): semplificare i disegni");
                 int at = b.Used[seg], adr = Org + at, dataAdr = adr + size - nd;
                 var code = new List<byte> { 0x21, (byte)dataAdr, (byte)(dataAdr >> 8) };
                 var lines = new List<string> { n + ":", "        ld hl," + n + "_d" };
@@ -337,7 +347,7 @@ namespace IlManiero.Creator.Model
             }
             var t = new List<byte>();
             foreach (var a in b.Adr) { t.Add((byte)a); t.Add((byte)(a >> 8)); }
-            foreach (var s in b.SegOf) t.Add((byte)(SegFirst + s));
+            foreach (var s in b.SegOf) t.Add((byte)Segs[s]);
             b.Table = t.ToArray();
             return b;
         }
@@ -347,8 +357,8 @@ namespace IlManiero.Creator.Model
 
         string IncText(Built b, int k)
         {
-            string t = "; generato da tools/gen_swsprites.py - NON modificare a mano (segmento ROM " + (SegFirst + k) + ", finestra 8000)\n" +
-                       "        disp 0x8000\n" + string.Join("\n", b.Body[k]) + "\nswfr" + (SegFirst + k) + "_end:\n        ent\n";
+            string t = "; generato da tools/gen_swsprites.py - NON modificare a mano (segmento ROM " + Segs[k] + ", finestra 8000)\n" +
+                       "        disp 0x8000\n" + string.Join("\n", b.Body[k]) + "\nswfr" + Segs[k] + "_end:\n        ent\n";
             return t.Replace("\n", _nl);
         }
 
@@ -356,7 +366,7 @@ namespace IlManiero.Creator.Model
         string TabText(string tab, Built b)
         {
             tab = Regex.Replace(tab, @"^swf_adr:.*?(?=\r?$)", "swf_adr: dw " + string.Join(",", Frames.Select(f => f.Name)), RegexOptions.Multiline);
-            return Regex.Replace(tab, @"^swf_seg:.*?(?=\r?$)", "swf_seg: db " + string.Join(",", b.SegOf.Select(s => (SegFirst + s).ToString())), RegexOptions.Multiline);
+            return Regex.Replace(tab, @"^swf_seg:.*?(?=\r?$)", "swf_seg: db " + string.Join(",", b.SegOf.Select(s => Segs[s].ToString())), RegexOptions.Multiline);
         }
 
         /// <summary>Per la verifica: i file .inc rigenerati dai pixel letti sono identici a quelli su disco.</summary>
@@ -365,23 +375,23 @@ namespace IlManiero.Creator.Model
             var b = BuildDisk();
             var bad = new List<string>();
             for (int k = 0; k < SegCount; k++)
-                if (File.Exists(IncPath(root, k)) && IncText(b, k) != File.ReadAllText(IncPath(root, k))) bad.Add("swfr" + (SegFirst + k) + ".inc");
+                if (File.Exists(IncPath(root, k)) && IncText(b, k) != File.ReadAllText(IncPath(root, k))) bad.Add("swfr" + Segs[k] + ".inc");
             string tab = File.ReadAllText(TabPath(root));
             if (TabText(tab, b) != tab) bad.Add("swtab.inc");
             detail = bad.Count == 0 ? "" : string.Join(", ", bad);
             return bad.Count == 0;
         }
 
-        /// <summary>La ROM contiene i frame di src/swfr*.inc (segmenti 10-13 e una sola copia della tabella): -1 se no,
+        /// <summary>La ROM contiene i frame di src/swfr*.inc (segmenti Segs e una sola copia della tabella): -1 se no,
         /// altrimenti la posizione della tabella.</summary>
         public int RomMatches(byte[] rom) { return RomMatches(rom, BuildDisk()); }
 
         static int RomMatches(byte[] rom, Built b)
         {
-            if (rom.Length < (SegFirst + SegCount) * SegSize) return -1;
+            if (rom.Length < (Segs.Max() + 1) * SegSize) return -1;
             for (int k = 0; k < SegCount; k++)
                 for (int i = 0; i < SegSize; i++)
-                    if (rom[(SegFirst + k) * SegSize + i] != b.Seg[k][i]) return -1;
+                    if (rom[Segs[k] * SegSize + i] != b.Seg[k][i]) return -1;
             int hit = -1;
             for (int i = 0; i + b.Table.Length <= rom.Length; i++)
             {
@@ -395,12 +405,12 @@ namespace IlManiero.Creator.Model
             return hit;
         }
 
-        /// <summary>Byte dei segmenti 10-13 per i pixel attuali (per la verifica).</summary>
+        /// <summary>Byte dei segmenti Segs per i pixel attuali (per la verifica).</summary>
         public byte[][] Segments() { return BuildCurrent().Seg; }
 
         /// <summary>
-        /// Salva: src/swfr10..13.inc, src/swtab.inc, assets/swsprite_edits.json e, nelle ROM compilate con i frame di prima
-        /// (dist/manor.rom, src/editor.rom, src/editor_test.rom), i segmenti 10-13 e la tabella swf_adr/swf_seg.
+        /// Salva: src/swfr*.inc, src/swtab.inc, assets/swsprite_edits.json e, nelle ROM compilate con i frame di prima
+        /// (dist/manor.rom, src/editor.rom, src/editor_test.rom), i segmenti dei frame e la tabella swf_adr/swf_seg.
         /// Restituisce il resoconto.
         /// </summary>
         public string Save(string root)
@@ -421,7 +431,7 @@ namespace IlManiero.Creator.Model
                 string rel = rom.Substring(root.Length).TrimStart('\\', '/');
                 int at = RomMatches(data, oldB);
                 if (at < 0) { stale.Add(rel); continue; }
-                for (int k = 0; k < SegCount; k++) Array.Copy(newB.Seg[k], 0, data, (SegFirst + k) * SegSize, SegSize);
+                for (int k = 0; k < SegCount; k++) Array.Copy(newB.Seg[k], 0, data, Segs[k] * SegSize, SegSize);
                 Array.Copy(newB.Table, 0, data, at, newB.Table.Length);
                 File.WriteAllBytes(rom, data);
                 done.Add(rel);

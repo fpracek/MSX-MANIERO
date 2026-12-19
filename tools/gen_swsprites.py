@@ -4,7 +4,7 @@ solo i pixel opachi (SCREEN 5: 2 pixel per byte, quindi lo sprite sta su x pari)
 Ingressi: assets/maniero/src/sprite.png (Il Maniero, N. Brogelli) quantizzato con la palette di assets/maniero/palette.json
 (vedi tools/gen_maniero.py). I frame si scelgono in FRAMES sotto (id di frame -> indice nella tavola 16 per riga).
 I frame ridisegnati con il Creator (scheda Sprite) stanno in assets/swsprite_edits.json e si riapplicano per nome.
-Uscite (editor/): swfr10.inc, swfr11.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
+Uscite (editor/): swfr10..13.inc, swfr33.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
                   swtab.inc = tabelle id -> (segmento, indirizzo), incluso nel segmento 3.
 
 Convenzione di chiamata di ogni frame (variante A: lo sprite non attraversa il confine di 16 KB della VRAM):
@@ -26,7 +26,7 @@ import gen_maniero as GM  # noqa: E402
 
 ROOT = os.path.join(HERE, "..")
 OUTD = os.path.join(ROOT, "src")
-SEG_FIRST = 10                 # primo segmento ROM dei frame
+SEGS = [10, 11, 12, 13, 33]    # segmenti ROM dei frame (riempiti in ordine; 33-62 sono liberi, vedi docs/TECHNICAL.md)
 SEG_MAX = 8120                 # byte utili per segmento (codice + dati)
 
 # eroe: frame di camminata a destra / sinistra nella tavola (0-7 destra, 8-15 sinistra)
@@ -69,6 +69,28 @@ for side, n in (("r", 80), ("l", 88)):                                          
 for k in ("a", "b"):                                                           # id 71-74: frusta (a = caricamento, b = tesa), destra / sinistra
     for side in ("r", "l"):
         FRAMES.append(("wh%s_%s" % (k, side), None, None))
+for who in ("gob", "bat", "pol"):                                               # id 75-86: nemico stordito dal balzo (schiacciato, stelline
+    for side in ("r", "l"):                                                     # sulla testa), 4 frame per tipo: destra A/B, sinistra A/B
+        for k in range(2):
+            FRAMES.append(("%s_s%s%d" % (who, side, k), None, None))
+
+# stordito: il frame 0 del nemico schiacciato a 12 righe (appoggiato in basso) e due stelline gialle col centro bianco in alto,
+# che cambiano posto tra la posa 0 e la 1
+STUN_H = 12
+STUN_STARS = ([(3, 1), (12, 2)], [(7, 1), (2, 2)])
+
+
+def synth_stun(base, k):
+    a = np.array(base, dtype=np.uint8)
+    ys = [y for y in range(16) if a[y].any()]
+    body = a[ys[0]:ys[-1] + 1]
+    out = np.zeros((16, 16), dtype=np.uint8)
+    out[16 - STUN_H:] = body[[i * len(body) // STUN_H for i in range(STUN_H)]]
+    for cx, cy in STUN_STARS[k]:
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            out[cy + dy, cx + dx] = 11
+        out[cy, cx] = 15
+    return out
 
 # frusta: cella accanto all'eroe, la mano sta sul bordo sinistro (verso destra); indici di palette, '.' = trasparente
 WHIP = {
@@ -123,6 +145,10 @@ def load_frames():
     for name, n, remap in FRAMES:
         if name in edits:
             out.append((name, pad_rows(edits[name])))
+            continue
+        if n is None and name[3:5] in ("_s",):
+            base = dict(out)["%s_%s0" % (name[:3], name[5])]       # il frame 0 del passo, come compilato (modifiche comprese)
+            out.append((name, pad_rows(synth_stun(base, int(name[6])))))
             continue
         if n is None:
             out.append((name, pad_rows(synth_whip(name) if name.startswith("wh") else synth(name))))
@@ -195,38 +221,34 @@ def emit_frame(name, rows):
 
 def main():
     frames = load_frames()
-    segs = [[], [], [], []]
-    used = [0, 0, 0, 0]
+    segs = [[] for _ in SEGS]
+    used = [0 for _ in SEGS]
     where = []
     for i, (name, rows) in enumerate(frames):
         lines, size = emit_frame(name, rows)
-        k = next((j for j in range(4) if used[j] + size <= SEG_MAX), None)
-        assert k is not None, "i frame non stanno nei segmenti 10-13"
+        k = next((j for j in range(len(SEGS)) if used[j] + size <= SEG_MAX), None)
+        assert k is not None, "i frame non stanno nei segmenti %s" % SEGS
         segs[k].append(chr(10).join(lines))
         used[k] += size
         where.append(k)
-    assert len(segs) <= 4, "i frame non stanno nei segmenti 10-13"
-    while len(segs) < 4:
-        segs.append([])
-        used.append(0)
     for k, body in enumerate(segs):
-        path = os.path.join(OUTD, "swfr%d.inc" % (SEG_FIRST + k))
-        text = "; generato da tools/gen_swsprites.py - NON modificare a mano (segmento ROM %d, finestra 8000)\n" % (SEG_FIRST + k)
-        text += "        disp 0x8000\n" + "\n".join(body) + "\nswfr%d_end:\n        ent\n" % (SEG_FIRST + k)
+        path = os.path.join(OUTD, "swfr%d.inc" % SEGS[k])
+        text = "; generato da tools/gen_swsprites.py - NON modificare a mano (segmento ROM %d, finestra 8000)\n" % SEGS[k]
+        text += "        disp 0x8000\n" + "\n".join(body) + "\nswfr%d_end:\n        ent\n" % SEGS[k]
         open(path, "w", encoding="utf-8").write(text)
     tab = ["; generato da tools/gen_swsprites.py - NON modificare a mano: id di frame -> segmento e indirizzo (finestra 8000)",
            "SWF_COUNT equ %d" % len(frames)]
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
                   ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63),
-                  ("SWF_WHIP", 71)):
+                  ("SWF_WHIP", 71), ("SWF_STUN", 75)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))
-    tab.append("swf_seg: db " + ",".join(str(SEG_FIRST + w) for w in where))
+    tab.append("swf_seg: db " + ",".join(str(SEGS[w]) for w in where))
     open(os.path.join(OUTD, "swtab.inc"), "w", encoding="utf-8").write("\n".join(tab) + "\n")
     if os.path.exists(EDITS):
         print("frame ridisegnati (assets/swsprite_edits.json): %d" % len(load_edits()))
-    print("frame: %d, segmenti: %s (byte per segmento: %s)" % (len(frames), [SEG_FIRST + k for k in range(len(segs))], used))
+    print("frame: %d, segmenti: %s (byte per segmento: %s)" % (len(frames), SEGS, used))
 
 
 if __name__ == "__main__":

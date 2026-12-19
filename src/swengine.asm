@@ -517,6 +517,29 @@ so_e:   ld a,(ix+0)
         ld a,(ix+0)
 so_k:   dec a                   ; 0 soldato, 1 medico, 2 poliziotto
         ld e,a
+        ld a,(ix+4)             ; stordito (enemy.asm): SWF_STUN + 4*sprite + 2*verso + posa (cambia ogni 16 fotogrammi)
+        cp 2
+        jr c,so_wk
+        cp 2*ST_WAKE            ; negli ultimi ST_WAKE fotogrammi si alterna col passo normale (sta per svegliarsi)
+        jr nc,so_st
+        ld a,(p_tick)
+        and 4
+        jr z,so_wk
+so_st:  ld a,e
+        add a,a
+        add a,a
+        add a,SWF_STUN
+        bit 0,(ix+4)
+        jr z,so_s1
+        add a,2
+so_s1:  ld c,a
+        ld a,(p_tick)
+        and 16
+        ld a,c
+        jr z,so_r
+        inc a
+        jr so_r
+so_wk:  ld a,e
         ld d,3                  ; un frame di animazione ogni 8 fotogrammi (medico: ogni 4)
         cp 1
         jr nz,so_s
@@ -560,7 +583,8 @@ so_off: ld (hl),0xFF
         inc hl
 so_n:   ld de,8
         add ix,de
-        djnz so_e
+        dec b
+        jp nz,so_e
         ld a,(p_two)
         or a
         jr nz,so_2p
