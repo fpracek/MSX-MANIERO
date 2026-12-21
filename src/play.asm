@@ -490,6 +490,9 @@ pp_nw:  ld (p_water),a
 pp_nc:  ld (p_cavail),a
         or a
         jr nz,pp_cl
+        ld a,(p_climb)          ; si stava arrampicando: in cima alla corda?
+        or a
+        call nz,rope_top
         xor a
         ld (p_climb),a
 pp_cl:  call bul_fire           ; limite di velocita' sul terreno (p_vlim) e sparo (bullets.asm)
@@ -834,6 +837,31 @@ la_y:   pop af
         scf
         ret
 la_n:   or a
+        ret
+
+; il punto centrale ha appena lasciato la classe 5 arrampicandosi: se i piedi sono nella cima della corda (T_M05, a filo del piano,
+; senza il tile in piu' sopra che hanno le scale) l'eroe si appoggia sopra di essa invece di ricadere e risalire a meta' tile
+rope_top:
+        ld bc,0x080F
+        call probe
+        ld a,e
+        cp T_M05
+        ret nz
+        ld hl,(p_y)
+        ld de,15
+        add hl,de
+        ld a,l
+        and 0xF0
+        ld l,a
+        ld de,-16
+        add hl,de
+        ld (p_y),hl
+        ld hl,0
+        ld (p_vy),hl
+        xor a
+        ld (p_yf),a
+        inc a
+        ld (p_ground),a
         ret
 
 ; scala (classe 5) sotto i piedi: e' un appoggio (come una piattaforma) se non ci si sta arrampicando e non si preme GIU' -> A = 2, altrimenti A = 5

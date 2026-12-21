@@ -452,7 +452,7 @@
   "key": "M05",
   "nome": "Iron grate",
   "categoria": "castle",
-  "classe": "decorazione",
+  "classe": "scalabile",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -484,7 +484,7 @@
   "key": "M11",
   "nome": "Chain A",
   "categoria": "castle",
-  "classe": "decorazione",
+  "classe": "scalabile",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
@@ -524,7 +524,7 @@
   "key": "M17",
   "nome": "Chain B",
   "categoria": "castle",
-  "classe": "decorazione",
+  "classe": "scalabile",
   "descrizione": "Il Maniero (N. Brogelli)"
  },
  {
