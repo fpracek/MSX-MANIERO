@@ -25,7 +25,7 @@ valori predefiniti. Nell'editor si modificano con INVIO sul nemico (`src/props.a
 |---|---|---|
 | 0 | colonna | 0-127 |
 | 1 | riga | 0-11 |
-| 2 | comportamento | 0 pattuglia, 1 dormiglione (si muove solo se l'eroe e' vicino), 2 inseguitore, 3 pauroso (pattuglia; se l'eroe si avvicina fugge dalla parte opposta; al limite del raggio per ~2 s va verso l'eroe, poi torna a fuggire; ~5 s senza eroe vicino e torna alla partenza), 4 sentinella (ferma; se vede l'eroe da' l'allarme: pattuglie e dormiglioni diventano inseguitori), 5 scalatore (pattuglia e percorre le scale), 6 capo (come l'inseguitore), 7 seguace (segue il capo; senza capo diventa inseguitore) |
+| 2 | comportamento | 0 pattuglia, 1 dormiglione (si muove solo se l'eroe e' vicino), 2 inseguitore (pattuglia; se avvista l'eroe entra in allerta e lo insegue a velocita' doppia entro il raggio, senza mai fermarsi: se lo perde di vista prosegue lungo il tragitto; l'allerta finisce dopo ~5 s senza vederlo), 3 pauroso (pattuglia; se l'eroe si avvicina fugge dalla parte opposta; al limite del raggio per ~2 s va verso l'eroe, poi torna a fuggire; ~5 s senza eroe vicino e torna alla partenza), 4 sentinella (ferma; se vede l'eroe da' l'allarme: pattuglie e dormiglioni diventano inseguitori), 5 scalatore (pattuglia e percorre le scale), 6 capo (come l'inseguitore), 7 seguace (segue il capo; senza capo diventa inseguitore) |
 | 3 | velocita' | 1 = un passo ogni 2 fotogrammi, 2 = un passo, 3 = due passi |
 | 4 | raggio di pattuglia in tile | 0 = illimitato; dopo il raggio dalla posizione di partenza torna indietro (pipistrelli: durata dell'andata) |
 | 5 | vita | 1-3 balzi sulla testa per ucciderlo |

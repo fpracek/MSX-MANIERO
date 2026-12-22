@@ -1,5 +1,5 @@
 ; ai.asm - IA estese dei nemici (ALLINEAMENTO 6.2 / 6.3). Incluso da bullets.asm: coda del segmento 14 (finestra 8000).
-; gob_update (enemy.asm) lo chiama per tutte le IA tranne pattuglia (0) e inseguitore (2) attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
+; gob_update (enemy.asm) lo chiama per tutte le IA tranne la pattuglia (0) attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
 ; proprieta' (ENP). L'esito va in ai_r: 0 = il goblin cammina come pattuglia (con la direzione scelta qui), 1 = resta fermo (solo gravita'),
 ; 2 = nessuna gravita' (il nemico si muove da se', sulle scale).
 ;   4 SENTRY   sentinella: sta ferma e guarda l'eroe; quando lo vede (stessa fila, entro il rilevamento) da' l'allarme: suona (SFX_ALARM) e tutti i
@@ -7,7 +7,7 @@
 ;   5 CLIMBER  percorso fisso: pattuglia, a una scala la sale (si ferma coi piedi sulla cima, come l'eroe), pattuglia sul piano di sopra e,
 ;              ripassando sopra la cima della scala, la scende; poi riprende sul piano di sotto. A meta' scala sceglie su/giu' a caso.
 ;              Stato in ix+7 (1 su, 2 giu'), pausa dopo la scala: stato 3, contatore in ix+6. La cima di una scala regge i nemici (enemy.asm)
-;   6 LEADER   come l'inseguitore: segue l'eroe se e' entro il rilevamento, altrimenti pattuglia
+;   6 LEADER   segue l'eroe se e' entro il rilevamento, altrimenti pattuglia
 ;   7 FOLLOWER segue il primo LEADER vivo (si ferma a meno di 24 px); senza capo diventa inseguitore
 ; Dal segmento 14 non si chiamano routine che cambiano BANKW: il suono dell'allarme resta in bl_snd.
 
@@ -25,6 +25,8 @@ ai_x:
         jr z,ax_slp
         cp 3
         jp z,ax_cow
+        cp 2
+        jp z,ax_chs
         cp 4
         ret nz                  ; valore ignoto: pattuglia
 ; ---- sentinella
@@ -54,10 +56,13 @@ ax_w:   ld a,(de)
         inc hl
         inc hl
         ld (hl),240             ; rilevamento 15 tile
-        dec hl
-        dec hl
-        dec hl
-        dec hl
+        inc hl
+        inc hl
+        inc hl
+        ld (hl),GC_WAIT         ; gia' in allerta
+        ld a,l
+        sub 7
+        ld l,a
 ax_wn:  ld a,l
         add a,8
         ld l,a
@@ -213,6 +218,82 @@ axw_dc: ld a,(p_tick)           ; conto alla rovescia: -2 ogni 4 fotogrammi
         ret nz
         dec (iy+7)
         dec (iy+7)
+        ret
+
+; ---- inseguitore: pattuglia finche' non avvista l'eroe (entro il rilevamento e sulla stessa fila: non attraverso il pavimento, per
+; esempio mentre sale una scala); allora entra in allerta e cammina a velocita' doppia, sempre entro il tragitto e SENZA MAI FERMARSI: se vede l'eroe gli va incontro, se non lo vede prosegue
+; lungo il tragitto (agli estremi si gira). L'allerta finisce dopo ~5 s di fila senza vedere l'eroe: torna la pattuglia normale.
+; Stato in IY+7: pari = pattuglia; dispari = allerta: fino a GC_WAIT conto alla rovescia (ricaricato finche' l'eroe si vede), oltre GC_WAIT
+; "tira dritto": eroe visibile ma non raggiungibile (oltre il limite o un muro, o proprio sopra), per un po' non ci si gira verso di lui
+GC_BNC  equ GC_WAIT+30          ; dopo un estremo: ~1 s
+GC_PAS  equ GC_WAIT+14          ; passando sotto / sopra l'eroe: ~0,5 s
+ax_chs: call ep_near            ; C = 1 se l'eroe e' vicino, B = 1 se e' a sinistra, HL = |dx|
+        ld a,c
+        or a
+        jr z,axh_no
+        push hl
+        call ax_dy
+        pop hl
+        cp 20                   ; stessa fila, come ax_see; un salto lo nasconde un attimo, ma l'allerta resta
+        jr nc,axh_no
+        ld a,(iy+7)             ; eroe visibile
+        rrca
+        jr nc,axh_st
+        rlca
+        cp GC_WAIT+1
+        jr c,axh_st
+        ld a,(ix+4)             ; tira dritto, a meno che l'eroe non sia gia' da quella parte
+        cp b
+        jr z,axh_st
+        call axw_dc
+        jr axh_w
+axh_st: ld a,h
+        or a
+        jr nz,axh_1
+        ld a,l
+        cp 8
+        jr nc,axh_1
+        ld (iy+7),GC_PAS        ; proprio sopra o sotto: prosegue
+        jr axh_w
+axh_1:  ld (iy+7),GC_WAIT
+        ld (ix+4),b             ; verso l'eroe
+        jr axh_w
+axh_no: bit 0,(iy+7)
+        ret z                   ; ai_r = 0: pattuglia
+        call axw_dc
+        ld c,0                  ; non visibile
+        ld a,(iy+7)
+        dec a
+        jr nz,axh_w
+        ld (iy+7),a             ; allerta finita (0): pattuglia
+        ret
+axh_w:  ld a,1                  ; cammina a velocita' doppia: 1, 2 o 4 px a fotogramma (pattuglia: 1/2, 1, 2)
+        ld (ai_r),a             ; al resto pensa solo la gravita'
+        push bc
+        ld a,(ix+1)
+        push af
+        ld a,(iy+1)
+        ld b,4
+        cp 3
+        jr z,axh_l
+        ld b,2
+        cp 2
+        jr z,axh_l
+        ld b,1
+axh_l:  push bc
+        call axg_s
+        pop bc
+        djnz axh_l
+        pop af
+        pop bc
+        cp (ix+1)
+        ret nz
+        ld a,(ix+4)             ; non si e' mosso: e' a un estremo (limite, muro, bordo) e si gira
+        xor 1
+        ld (ix+4),a
+        bit 0,c
+        ret z
+        ld (iy+7),GC_BNC        ; l'eroe si vede ma di la' non si passa
         ret
 
 ; ---- capo

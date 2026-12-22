@@ -12,7 +12,7 @@ ENT     equ 0xCA00              ; E_MAX entita' da 8 byte: tipo, x(2), y, direzi
 ST_TIME equ 120                 ; fotogrammi di stordimento (~2 s); nel byte 4: ST_TIME*2 | direzione, -2 a fotogramma
 ST_GRACE equ 40                 ; primi fotogrammi dello stordimento in cui un balzo non conta (il rimbalzo dura ~37 fotogrammi)
 GS_WAIT equ 150                 ; dormiglione: attesa prima di tornare a casa, in coppie di fotogrammi (~5 s)
-GC_WAIT equ 151                 ; pauroso: attesa prima di tornare a casa (DISPARI: -2 ogni 4 fotogrammi fino a 1, ~5 s)
+GC_WAIT equ 151                 ; inseguitore: durata dell'allerta senza vedere l'eroe; pauroso: attesa prima di tornare a casa (DISPARI: -2 ogni 4 fotogrammi fino a 1, ~5 s)
 GC_CHG  equ GC_WAIT+60          ; pauroso: carica verso l'eroe quando e' alle strette (stesso conteggio: 30 passi da 4 fotogrammi, ~2 s)
 ST_WAKE equ 32                 ; ultimi fotogrammi: lo sprite lampeggia col passo normale (sta per svegliarsi)
 p_tick  equ V+0xE8
@@ -211,14 +211,7 @@ gob_update:
         pop iy
         ld a,(iy+0)
         or a
-        jr z,gb_mv              ; pattuglia
-        cp 2
-        jp nz,gb_ext            ; tutte le altre IA stanno in ai.asm (pagina 1 quasi piena)
-        call ep_near            ; inseguitore: C = 1 se l'eroe e' entro il raggio di rilevamento, B = 1 se e' a sinistra
-        ld a,c
-        or a
-        jr z,gb_mv              ; lontano = pattuglia normale
-        ld (ix+4),b             ; verso l'eroe
+        jp nz,gb_ext            ; tutte le IA tranne la pattuglia stanno in ai.asm (pagina 1 quasi piena)
 gb_mv:  ld a,(iy+1)
         cp 1
         jr nz,gb_ng             ; velocita' 1: un passo ogni 2 fotogrammi

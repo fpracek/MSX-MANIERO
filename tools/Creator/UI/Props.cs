@@ -69,7 +69,7 @@ namespace IlManiero.Creator.UI
         public int Riga { get { return _e.Row; } }
 
         [Category("2 Comportamento"), DisplayName("Comportamento"),
-         Description("Pattuglia; Dormiglione = si muove solo se l'eroe e' vicino; Inseguitore; Pauroso = fugge.")]
+         Description("Pattuglia; Dormiglione = si muove solo se l'eroe e' vicino; Inseguitore = se avvista l'eroe lo insegue a velocita' doppia, finche' non lo perde di vista per 5 secondi; Pauroso = fugge.")]
         public Comportamento Comportamento { get { return (Comportamento)Clamp(_e.Ai, 0, 7); } set { Set(() => _e.Ai = (int)value); } }
 
         [Category("2 Comportamento"), DisplayName("Velocita'"), Description("Lenta = un passo ogni 2 fotogrammi, Normale = un passo, Veloce = due passi.")]
