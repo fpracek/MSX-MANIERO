@@ -142,6 +142,9 @@ tpk_kill:
         ld a,(p_tall)
         or a
         jr nz,tkl_t
+        ld a,(sw_on)            ; livelli piatti: solo l'animazione, senza moneta
+        or a
+        jp nz,cn_new
         ld (hl),a
         ret
 tkl_t:  push hl

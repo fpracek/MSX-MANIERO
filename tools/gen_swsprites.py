@@ -4,7 +4,7 @@ solo i pixel opachi (SCREEN 5: 2 pixel per byte, quindi lo sprite sta su x pari)
 Ingressi: assets/maniero/src/sprite.png (Il Maniero, N. Brogelli) quantizzato con la palette di assets/maniero/palette.json
 (vedi tools/gen_maniero.py). I frame si scelgono in FRAMES sotto (id di frame -> indice nella tavola 16 per riga).
 I frame ridisegnati con il Creator (scheda Sprite) stanno in assets/swsprite_edits.json e si riapplicano per nome.
-Uscite (editor/): swfr10..13.inc, swfr33.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
+Uscite (editor/): swfr10..13.inc, swfr33..34.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
                   swtab.inc = tabelle id -> (segmento, indirizzo), incluso nel segmento 3.
 
 Convenzione di chiamata di ogni frame (variante A: lo sprite non attraversa il confine di 16 KB della VRAM):
@@ -26,7 +26,7 @@ import gen_maniero as GM  # noqa: E402
 
 ROOT = os.path.join(HERE, "..")
 OUTD = os.path.join(ROOT, "src")
-SEGS = [10, 11, 12, 13, 33]    # segmenti ROM dei frame (riempiti in ordine; 33-62 sono liberi, vedi docs/TECHNICAL.md)
+SEGS = [10, 11, 12, 13, 33, 34]  # segmenti ROM dei frame (riempiti in ordine; 35-62 sono liberi, vedi docs/TECHNICAL.md)
 SEG_MAX = 8120                 # byte utili per segmento (codice + dati)
 
 # eroe: frame di camminata a destra / sinistra nella tavola (0-7 destra, 8-15 sinistra)
@@ -75,6 +75,11 @@ for who in ("gob", "bat", "pol"):                                               
             FRAMES.append(("%s_s%s%d" % (who, side, k), None, None))
 for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 87-88: scala, posa di mezzo (mani alle spalle)
     FRAMES.append(("%s_climb_m" % who, None, remap))
+for who in ("gob", "bat", "pol"):                                               # id 89-94: nemico abbattuto (schiacciato a terra, occhi
+    for side in ("r", "l"):                                                     # chiusi): destra, sinistra per tipo
+        FRAMES.append(("%s_d%s" % (who, side), None, None))
+for i in range(3):                                                              # id 95-97: e poi nuvola, sbuffo, schegge (celle 17-19)
+    FRAMES.append(("puff%d" % i, 17 + i, None))
 
 # eroe di schiena sulla scala: la cella 128 della tavola (le celle 128-135 cambiano solo i piedi, 128 e 132 sono uguali) con due
 # guanti bianchi che si aggrappano. Ciclo nel gioco (ogni 4 px di y): a, m, b, m. a = mano sinistra in alto (sopra la tesa),
@@ -115,6 +120,23 @@ def synth_stun(base, k):
             out[cy + dy, cx + dx] = 11
         out[cy, cx] = 15
     return out
+
+# abbattuto: schiacciato a terra (righe 9-15), cappello con lo stemma e occhi chiusi; verso destra, l'altro e' specchiato
+DIE = {
+    "gob": ["....11111111....", "..115566fcf611..", "1155555555555511", "1666666666666661", "1661116666111661", "1aa5666666665331",
+            "1111111111111111"],
+    "bat": ["....11111111....", "..11aaff6f6f11..", "11aaaaaaaaaaaa11", "1999999999999991", "1991119999111991", "1aa8999999998331",
+            "1111111111111111"],
+    "pol": ["....11111111....", "..11dd227f7211..", "11dddddddddddd11", "1ffffffffffffff1", "1ff111ffff111ff1", "1ddaffffffffa221",
+            "1111111111111111"],
+}
+
+
+def synth_die(name):
+    out = np.zeros((16, 16), dtype=np.uint8)
+    for j, row in enumerate(DIE[name[:3]]):
+        out[9 + j] = [0 if ch == "." else int(ch, 16) for ch in row]
+    return out[:, ::-1] if name.endswith("l") else out
 
 # frusta: cella accanto all'eroe, la mano sta sul bordo sinistro (verso destra); indici di palette, '.' = trasparente
 WHIP = {
@@ -180,6 +202,9 @@ def load_frames():
         if n is None and name[3:5] in ("_s",):
             base = dict(out)["%s_%s0" % (name[:3], name[5])]       # il frame 0 del passo, come compilato (modifiche comprese)
             out.append((name, pad_rows(synth_stun(base, int(name[6])))))
+            continue
+        if n is None and name[3:5] == "_d":
+            out.append((name, pad_rows(synth_die(name))))
             continue
         if n is None:
             out.append((name, pad_rows(synth_whip(name) if name.startswith("wh") else synth(name))))
@@ -271,7 +296,8 @@ def main():
            "SWF_COUNT equ %d" % len(frames)]
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
                   ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63),
-                  ("SWF_WHIP", 71), ("SWF_STUN", 75), ("SWF_CLIMBM", 87)):
+                  ("SWF_WHIP", 71), ("SWF_STUN", 75), ("SWF_CLIMBM", 87),
+                  ("SWF_DIE", 89), ("SWF_PUFF", 95)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))

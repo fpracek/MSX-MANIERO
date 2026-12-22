@@ -552,5 +552,113 @@ h2_climb_m:
         outi : outi : outi : outi : outi : outi
         ret
 h2_climb_m_d:   db 17,17,17,17,22,70,70,65,21,100,100,97,18,51,51,49,17,17,34,35,51,34,17,17,21,101,101,100,100,100,100,97,17,17,22,102,102,97,17,17,31,241,204,204,204,204,31,241,26,161,204,204,204,204,26,161,17,17,204,204,204,204,17,17,28,204,204,204,204,193,21,204,204,204,204,81,17,21,85,85,81,17,23,247,117,85,87,113,23,119,113,23,119,113,17,17,17,17,17,17
+gob_dr:
+        ld hl,gob_dr_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,4 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+gob_dr_d:   db 17,17,17,17,17,85,102,252,246,17,17,85,85,85,85,85,85,17,22,102,102,102,102,102,102,97,22,97,17,102,102,17,22,97,26,165,102,102,102,102,83,49,17,17,17,17,17,17,17,17
+gob_dl:
+        ld hl,gob_dl_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,4 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+gob_dl_d:   db 17,17,17,17,17,111,207,102,85,17,17,85,85,85,85,85,85,17,22,102,102,102,102,102,102,97,22,97,17,102,102,17,22,97,19,53,102,102,102,102,90,161,17,17,17,17,17,17,17,17
+bat_dr:
+        ld hl,bat_dr_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,4 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+bat_dr_d:   db 17,17,17,17,17,170,255,111,111,17,17,170,170,170,170,170,170,17,25,153,153,153,153,153,153,145,25,145,17,153,153,17,25,145,26,168,153,153,153,153,131,49,17,17,17,17,17,17,17,17
+bat_dl:
+        ld hl,bat_dl_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,4 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+bat_dl_d:   db 17,17,17,17,17,246,246,255,170,17,17,170,170,170,170,170,170,17,25,153,153,153,153,153,153,145,25,145,17,153,153,17,25,145,19,56,153,153,153,153,138,161,17,17,17,17,17,17,17,17
+pol_dr:
+        ld hl,pol_dr_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,4 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+pol_dr_d:   db 17,17,17,17,17,221,34,127,114,17,17,221,221,221,221,221,221,17,31,255,255,255,255,255,255,241,31,241,17,255,255,17,31,241,29,218,255,255,255,255,162,33,17,17,17,17,17,17,17,17
+pol_dl:
+        ld hl,pol_dl_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,4 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+pol_dl_d:   db 17,17,17,17,17,39,247,34,221,17,17,221,221,221,221,221,221,17,31,255,255,255,255,255,255,241,31,241,17,255,255,17,31,241,18,42,255,255,255,255,173,209,17,17,17,17,17,17,17,17
 swfr33_end:
         ent

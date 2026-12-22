@@ -1274,6 +1274,9 @@ sum_end:
         include "swfr33.inc"                    ; segmento 33: altri frame compilati degli sprite software (nemici storditi)
         ASSERT swfr33_end <= 0xA000
         ds 0x2000-(swfr33_end-0x8000),0xFF
-        ds 0x40000-0x4000,0xFF                  ; segmenti 34..63
+        include "swfr34.inc"                    ; segmento 34: altri frame compilati (nemici abbattuti)
+        ASSERT swfr34_end <= 0xA000
+        ds 0x2000-(swfr34_end-0x8000),0xFF
+        ds 0x40000-0x6000,0xFF                  ; segmenti 35..63
 rom_end:
         ASSERT rom_end == 0x4000+0x80000
