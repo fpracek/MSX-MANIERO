@@ -80,6 +80,9 @@ for who in ("gob", "bat", "pol"):                                               
         FRAMES.append(("%s_d%s" % (who, side), None, None))
 for i in range(3):                                                              # id 95-97: e poi nuvola, sbuffo, schegge (celle 17-19)
     FRAMES.append(("puff%d" % i, 17 + i, None))
+for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 98-103: eroe colpito (a), che si accascia (b), a terra (c);
+    for k in ("a", "b", "c"):                                                   # poi la stessa nuvola dei nemici
+        FRAMES.append(("%s_die_%s" % (who, k), None, remap))
 
 # eroe di schiena sulla scala: la cella 128 della tavola (le celle 128-135 cambiano solo i piedi, 128 e 132 sono uguali) con due
 # guanti bianchi che si aggrappano. Ciclo nel gioco (ogni 4 px di y): a, m, b, m. a = mano sinistra in alto (sopra la tesa),
@@ -138,6 +141,26 @@ def synth_die(name):
         out[9 + j] = [0 if ch == "." else int(ch, 16) for ch in row]
     return out[:, ::-1] if name.endswith("l") else out
 
+# morte dell'eroe (HERO_DIE, appoggiate in basso): a = colpito, braccia in alto, occhi a X e bocca aperta; b = si accascia col cappello
+# storto; c = a terra sotto il cappello. Giocatore 2: stessi disegni con P2_MAP
+HERO_DIE = {
+    "a": ["....11111111....", "....16464641....", "....15646461....", "....12333331....", "1111222333221111", "1565656464646461",
+          "1111111111111111", "1FF11E1EE1E11FF1", "1AA1E1EEEE1E1AA1", "11111E1EE1E11111", "..1EEEE11EEEE1..", "..1DEEE11EEED1..",
+          "..111DDDDDD111..", "..17F77DDDD771..", "..177771177771..", "..111111111111.."],
+    "b": ["......11111111..", "......15646461..", "......12333331..", "1111222333221111", "1565656464646461", "1111111111111111",
+          "1FF11E1EE1E11FF1", "1AA1E1EEEE1E1AA1", "11111E1EE1E11111", "17F77DDDDDD77F71", "1111111111111111"],
+    "c": ["....11111111....", "....15646461....", "1565656464646461", "1111111111111111", "1EE111EEEE111EE1", "177DDEEEEEEDD771",
+          "1111111111111111"],
+}
+
+
+def synth_hero_die(k):
+    out = np.zeros((16, 16), dtype=np.uint8)
+    rows = HERO_DIE[k]
+    for j, row in enumerate(rows):
+        out[16 - len(rows) + j] = [0 if ch == "." else int(ch, 16) for ch in row]
+    return out
+
 # frusta: cella accanto all'eroe, la mano sta sul bordo sinistro (verso destra); indici di palette, '.' = trasparente
 WHIP = {
     "a": {1: "......6677......", 2: "....66....77....", 3: "....66......77..", 4: "..66............",
@@ -195,6 +218,12 @@ def load_frames():
         if n is None and "_climb_" in name:
             _, c, op = cells[(CLIMB_CELL % 16, CLIMB_CELL // 16)]
             idx = synth_climb(GM.quantize(c, op, pal, cache), name[-1])
+            for a, b in (remap or {}).items():
+                idx[idx == a] = b
+            out.append((name, pad_rows(idx)))
+            continue
+        if n is None and "_die_" in name:
+            idx = synth_hero_die(name[-1])
             for a, b in (remap or {}).items():
                 idx[idx == a] = b
             out.append((name, pad_rows(idx)))
@@ -297,7 +326,7 @@ def main():
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
                   ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63),
                   ("SWF_WHIP", 71), ("SWF_STUN", 75), ("SWF_CLIMBM", 87),
-                  ("SWF_DIE", 89), ("SWF_PUFF", 95)):
+                  ("SWF_DIE", 89), ("SWF_PUFF", 95), ("SWF_HDIE", 98)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))

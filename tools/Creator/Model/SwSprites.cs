@@ -171,6 +171,12 @@ namespace IlManiero.Creator.Model
                 f.Anim = "h" + m.Groups[1].Value + "_climb";
                 f.Description = "sulla scala, di schiena (" + (m.Groups[2].Value == "a" ? "mano sinistra su" : m.Groups[2].Value == "b" ? "mano destra su" : "mani alle spalle") + ")";
             }
+            else if ((m = Regex.Match(n, @"^h([12])_die_(\w)$")).Success)
+            {
+                f.Group = m.Groups[1].Value == "1" ? "Eroe (giocatore 1)" : "Giocatore 2";
+                f.Anim = "h" + m.Groups[1].Value + "_die";
+                f.Description = "morte: " + (m.Groups[2].Value == "a" ? "colpito" : m.Groups[2].Value == "b" ? "si accascia" : "a terra");
+            }
             else if ((m = Regex.Match(n, @"^(gob|bat|pol)_([rl])(\d)$")).Success)
             {
                 f.Group = m.Groups[1].Value == "gob" ? "Soldato (goblin)" : m.Groups[1].Value == "bat" ? "Medico (pipistrello)" : "Poliziotto";
@@ -189,7 +195,7 @@ namespace IlManiero.Creator.Model
                 f.Anim = n;
                 f.Description = "abbattuto" + Side(m.Groups[2].Value);
             }
-            else if ((m = Regex.Match(n, @"^puff(\d)$")).Success) { f.Group = "Oggetti"; f.Anim = "puff"; f.Description = "nemico abbattuto: nuvola " + (int.Parse(m.Groups[1].Value) + 1); }
+            else if ((m = Regex.Match(n, @"^puff(\d)$")).Success) { f.Group = "Oggetti"; f.Anim = "puff"; f.Description = "nemico abbattuto / morte dell'eroe: nuvola " + (int.Parse(m.Groups[1].Value) + 1); }
             else if ((m = Regex.Match(n, @"^bs([rl])(\d)$")).Success)
             {
                 f.Group = "Colonnello (boss)";

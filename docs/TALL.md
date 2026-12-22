@@ -45,7 +45,7 @@ passo 1..6, 2 giocatori: punto medio, nessuno sopra il bordo alto); la vista mos
 - Schermo da 192 righe: 8 righe di HUD in alto, 176 di gioco (11 righe di tile) e 8 di HUD in basso (fuori dall'area di gioco):
   `1UP 000000 HI 000500 2UP 000000` / `LIFE ♥♥♥ AMMO □□□□□ KEY ⚷00`. Font ridefinito (`tools/gen_hudfont.py`, nel segmento 14).
 - Punteggi (BCD): moneta 10, gemma 50, chiave 100, nemico schiacciato 50, livello 1000; il cuore da' una vita (max 5). Tre vite
-  per livello; a zero vite game over (menu, punteggi azzerati). HI resta per tutta la sessione. Munizioni: caselle vuote.
+  per livello; a zero vite game over (menu, punteggi azzerati) alla fine dell'animazione della morte. HI resta per tutta la sessione. Munizioni: caselle vuote.
 - Aggiornamento parziale: solo i glifi cambiati (`hud_upd_i`).
 
 ## Memoria

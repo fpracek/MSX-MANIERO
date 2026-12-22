@@ -620,7 +620,9 @@ so_n:   ld de,8
         inc hl
         ld a,(p_dead)           ; 9: giocatore 1 (blocco attivo)
         or a
-        jr nz,so_h1
+        ld e,SWF_HDIE
+        call nz,hd_fr
+        jr nz,so_f1
         ld a,(p_climb)
         or a
         jr z,so_n1
@@ -641,8 +643,6 @@ so_f1:  ld (hl),a
         ld a,(p_y)
         ld (hl),a
         ret
-so_h1:  ld (hl),0xFF
-        ret
 so_2p:  ld iy,HS1               ; 8: giocatore 2
         ld c,SWF_HERO2
         ld b,SWF_CLIMB2
@@ -653,8 +653,14 @@ so_2p:  ld iy,HS1               ; 8: giocatore 2
 so_hero:
         ld a,(iy+HO_DEAD)
         or a
-        jr nz,so_hx
-        ld a,(iy+20)            ; p_climb salvato
+        jr z,so_hv
+        ld e,SWF_HDIE           ; morto: C = SWF_HERO1 (0) / SWF_HERO2 (8)
+        bit 3,c
+        jr z,so_hd
+        ld e,SWF_HDIE+3
+so_hd:  call hd_fr
+        jr so_fc
+so_hv:  ld a,(iy+20)            ; p_climb salvato
         or a
         ld a,(iy+15)            ; p_frame salvato
         jr z,so_nc
@@ -674,11 +680,24 @@ so_fc:  ld (hl),a
         ld (hl),a
         inc hl
         ret
-so_hx:  ld (hl),0xFF
-        inc hl
-        inc hl
-        inc hl
-        inc hl
+; frame dell'eroe morto. A = fotogrammi che mancano (40..1), E = sua prima posa -> A, NZ: colpito, si accascia, a terra, poi nuvola
+hd_fr:  cp 23
+        jr nc,hdf_e
+        inc e
+        cp 20
+        jr nc,hdf_e
+        inc e
+        cp 12
+        jr nc,hdf_e
+        ld e,SWF_PUFF
+        cp 8
+        jr nc,hdf_e
+        inc e
+        cp 4
+        jr nc,hdf_e
+        inc e
+hdf_e:  ld a,e
+        or a
         ret
 
 ; frame dell'eroe sulla scala. A = y, B = SWF_CLIMB1 / SWF_CLIMB2 -> A: ciclo a, m, b, m (un passo ogni 4 px), m = SWF_CLIMBM + giocatore

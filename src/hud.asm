@@ -306,14 +306,127 @@ hdi_c:  ld a,(p_tall)
         ret z
         ld a,(h_life)
         or a
-        jr z,hdi_o
-        dec a
+        ret z
+        dec a                   ; a zero: game over, ma dopo l'animazione della morte (hero_die_i)
         ld (h_life),a
-        call hd_b
+        jp hd_b
+
+; ---- animazione della morte dell'eroe (blocco attivo), da play_physics a ogni fotogramma con p_dead gia' scalato (39..0): un saltello,
+; poi cade fino al terreno. Le pose le sceglie hd_fr (swengine.asm). Il punto della morte resta in p_oy (win_shift lo sposta con la
+; finestra) e torna in p_y alla fine: li' gun_drop lascia la pistola.
+HD_VY   equ -0x1A0              ; saltello: ~7 px
+hero_die_i:
+        ld a,(p_dead)
+        or a
+        jp z,hdy_z
+        cp 39
+        jr nz,hdy_m
+        ld hl,(p_y)
+        ld (p_oy),hl
+        ld hl,HD_VY
+        ld (p_vy),hl
+        xor a
+        ld (p_yf),a
+hdy_m:  ld a,(sw_on)            ; sprite hardware: l'eroe morto non si vede
+        or a
+        ret z
+        ld a,(p_y+1)            ; sopra o sotto la finestra: fermo
+        or a
+        ret nz
+        ld a,(p_y)
+        cp MAPH*16
+        ret nc
+        ld d,a
+        ld a,(p_yf)
+        ld e,a
+        ld hl,(p_vy)
+        ld bc,GRAV
+        add hl,bc
+        bit 7,h
+        jr z,hdy_d
+        ld (p_vy),hl            ; ---- sale: si ferma contro i soffitti
+        add hl,de
+        jr nc,hdy_0
+        ld b,h
+        ld c,3
+        call hdy_c
+        call blocks
+        jr c,hdy_0
+        ld c,12
+        call hdy_c
+        call blocks
+        jr nc,hdy_s
+hdy_0:  ld hl,0
+        ld (p_vy),hl
+        ret
+hdy_d:  ld a,h                  ; ---- scende
+        cp MAXFALL >> 8
+        jr c,hdy_v
+        ld hl,MAXFALL
+hdy_v:  ld (p_vy),hl
+        add hl,de
+        ld a,h
+        add a,16
+        ld b,a
+        ld c,3
+        call hdy_f
+        jr c,hdy_l
+        ld c,12
+        call hdy_f
+        jr nc,hdy_s
+hdy_l:  ld a,h                  ; a terra
+        and 0xF0
+        ld h,a
+        ld l,0
+        push hl
+        call hdy_0
+        pop hl
+hdy_s:  ld a,h
+        ld (p_y),a
+        ld a,l
+        ld (p_yf),a
+        ret
+; B = y, C = scarto x -> classe del tile (HL, BC conservati)
+hdy_c:  push hl
+        push bc
+        ld e,b
+        ld d,0
+        ld b,d
+        ld hl,(p_x)
+        add hl,bc
+        call tclass
+        pop bc
+        pop hl
+        ret
+; come hdy_c per i piedi (H = y nuova): CF = 1 se il tile regge; piani attraversabili e scale solo se i piedi erano sopra
+; (spuntoni e lava no: ci cade dentro)
+hdy_f:  call hdy_c
+        call blocks
+        ret c
+        cp 2
+        jr z,hdy_p
+        cp 5
+        jr z,hdy_p
+        or a
+        ret
+hdy_p:  ld a,(p_y)
+        ld e,a
+        ld a,h
+        and 0xF0
+        cp e
+        ccf
+        ret
+hdy_z:  ld hl,(p_oy)
+        ld (p_y),hl
+        ld a,(p_tall)
+        or a
+        ret z
         ld a,(h_life)
         or a
         ret nz
-hdi_o:  ld a,AMMO0              ; game over: si torna al menu e punteggi e munizioni ripartono da zero
+        inc a                   ; game over: l'eroe resta morto (niente rinascita ne' altri colpi) finche' il ciclo di gioco finisce
+        ld (p_dead),a
+        ld a,AMMO0              ; game over: si torna al menu e punteggi e munizioni ripartono da zero
         ld (bl_ammo),a
         ld a,1
         ld (p_exit),a

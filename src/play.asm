@@ -469,6 +469,10 @@ play_physics:
         jr z,pp_alive
         dec a
         ld (p_dead),a
+        ld bc,hero_die_i        ; animazione della morte; alla fine, senza piu' vite, game over (hud.asm)
+        call seg3_tr
+        ld a,(p_dead)
+        or a
         ret nz
         call gun_drop           ; la pistola resta dove e' morto (gun.asm)
         jp respawn_hero

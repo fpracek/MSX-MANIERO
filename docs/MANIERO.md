@@ -34,7 +34,7 @@ sopravvivono a una nuova esecuzione. `preview.png` confronta originale e convert
 Eroe, giocatore 2 (abiti rossi), soldato, medico e poliziotto usano i frame del Maniero come sprite software su V9958 (`docs/SWSPRITES.md`). Lo sprite di ogni nemico si sceglie nelle proprieta' (campo SPRITE). L'eroe sulle scale usa i frame di schiena; il controllo delle monete irraggiungibili tiene conto delle scale (la cima di una scala raggiungibile dall'eroe e' un appoggio).
 
 ## Cosa manca
-1. L'operaio e l'animazione di morte dell'eroe (quella dei nemici c'e': `killcoin.asm`).
+1. L'operaio.
 2. Ridisegnare con la nuova palette i tile funzionali che l'arte non ha (molla, spuntoni, acqua, lava, checkpoint, blocchi).
 3. Ricostruiti i 7 livelli originali (`tools/import_maniero_levels.py`, `docs/CAMPAIGN.md`).
 4. Le IA: oggi pattuglia, dormiglione, inseguitore, pauroso, sentinella, scalatore, capo e seguace (goblin); il pipistrello usa raggio e vita. Mancano JUMPER e TELEPORTER (disattivi anche nell'originale).
