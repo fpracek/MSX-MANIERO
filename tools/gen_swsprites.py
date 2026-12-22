@@ -4,7 +4,7 @@ solo i pixel opachi (SCREEN 5: 2 pixel per byte, quindi lo sprite sta su x pari)
 Ingressi: assets/maniero/src/sprite.png (Il Maniero, N. Brogelli) quantizzato con la palette di assets/maniero/palette.json
 (vedi tools/gen_maniero.py). I frame si scelgono in FRAMES sotto (id di frame -> indice nella tavola 16 per riga).
 I frame ridisegnati con il Creator (scheda Sprite) stanno in assets/swsprite_edits.json e si riapplicano per nome.
-Uscite (editor/): swfr10..13.inc, swfr33..34.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
+Uscite (editor/): swfr10..13.inc, swfr33..35.inc = codice dei frame, uno per segmento ROM (finestra 8000, `disp 0x8000`);
                   swtab.inc = tabelle id -> (segmento, indirizzo), incluso nel segmento 3.
 
 Convenzione di chiamata di ogni frame (variante A: lo sprite non attraversa il confine di 16 KB della VRAM):
@@ -27,7 +27,7 @@ import gen_maniero as GM  # noqa: E402
 
 ROOT = os.path.join(HERE, "..")
 OUTD = os.path.join(ROOT, "src")
-SEGS = [10, 11, 12, 13, 33, 34]  # segmenti ROM dei frame (riempiti in ordine; 35-62 sono liberi, vedi docs/TECHNICAL.md)
+SEGS = [10, 11, 12, 13, 33, 34, 35]  # segmenti ROM dei frame (riempiti in ordine; 36-62 sono liberi, vedi docs/TECHNICAL.md)
 SEG_MAX = 8120                 # byte utili per segmento (codice + dati)
 
 # eroe: frame di camminata a destra / sinistra nella tavola (0-7 destra, 8-15 sinistra)
@@ -86,6 +86,13 @@ for who, remap in (("h1", None), ("h2", P2_MAP)):                               
         FRAMES.append(("%s_die_%s" % (who, k), None, remap))
 for i in range(3):                                                              # id 104-106: lapide che spunta da terra (il tile T_TOMB)
     FRAMES.append(("tomb%d" % i, None, None))
+for who in "12":                                                                # id 107-122: eroe travestito da poliziotto (tile T_UNIF),
+    for side in "rl":                                                           # nello stesso ordine di 0-15; 123-125: sulle scale, di
+        for k in ("idle", "runa", "runb", "jump"):                              # schiena, uguali per i due giocatori
+            FRAMES.append(("p%s%s_%s" % (who, side, k), None, None))
+for k in "abm":
+    FRAMES.append(("p1_climb_" + k, None, None))
+assert len(FRAMES) <= 128, "sjasmplus: al massimo 128 valori per riga in swtab.inc (il Creator legge le tabelle su una riga sola)"
 
 # eroe di schiena sulla scala: la cella 128 della tavola (le celle 128-135 cambiano solo i piedi, 128 e 132 sono uguali) con due
 # guanti bianchi che si aggrappano. Ciclo nel gioco (ogni 4 px di y): a, m, b, m. a = mano sinistra in alto (sopra la tesa),
@@ -171,6 +178,36 @@ def synth_tomb(k):
     return out
 
 
+# travestimento: berretto da poliziotto al posto del cappello (7 righe; nel salto 6, senza quella vuota), la faccia resta quella
+# dell'eroe, sotto la giacca blu con il distintivo dorato
+CAP = ["................", "....11111111....", "..11DDDBBDDD11..", "1122DDDBBDDDD211", "122DDDDDDDDDD221", "1122222222222211",
+       "..111111111111.."]
+JACKET = {14: 13, 13: 2, 12: 13, 5: 2}
+
+
+def synth_cop(base, name):
+    """base = lo stesso frame dell'eroe (o la cella di schiena, per le scale)"""
+    out = np.array(base, dtype=np.uint8).copy()
+    cap = np.array([[0 if ch == "." else int(ch, 16) for ch in r] for r in CAP], dtype=np.uint8)
+    climb = "_climb_" in name
+    if climb:
+        cap[cap == 11] = 13
+    elif name[2] == "l":
+        cap = cap[:, ::-1]
+    n = 7
+    if name.endswith("jump"):
+        cap, n = cap[1:], 6
+    out[:n] = cap
+    body = out[n if climb else n + 4:]
+    src = body.copy()
+    for a, b in JACKET.items():
+        body[src == a] = b
+    if climb:
+        return synth_climb(out, name[-1])
+    body[0, 6 if name[2] == "r" else 9] = 11
+    return out
+
+
 def synth_hero_die(k):
     out = np.zeros((16, 16), dtype=np.uint8)
     rows = HERO_DIE[k]
@@ -232,12 +269,20 @@ def load_frames():
         if name in edits:
             out.append((name, pad_rows(edits[name])))
             continue
-        if n is None and "_climb_" in name:
+        if n is None and name[0] == "h" and "_climb_" in name:
             _, c, op = cells[(CLIMB_CELL % 16, CLIMB_CELL // 16)]
             idx = synth_climb(GM.quantize(c, op, pal, cache), name[-1])
             for a, b in (remap or {}).items():
                 idx[idx == a] = b
             out.append((name, pad_rows(idx)))
+            continue
+        if n is None and name[0] == "p" and name[1] in "12":
+            if "_climb_" in name:
+                _, c, op = cells[(CLIMB_CELL % 16, CLIMB_CELL // 16)]
+                base = GM.quantize(c, op, pal, cache)
+            else:
+                base = dict(out)["h" + name[1:]]                # come compilato (modifiche del Creator comprese)
+            out.append((name, pad_rows(synth_cop(base, name))))
             continue
         if n is None and name.startswith("tomb"):
             out.append((name, pad_rows(synth_tomb(int(name[4])))))
@@ -346,7 +391,7 @@ def main():
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
                   ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63),
                   ("SWF_WHIP", 71), ("SWF_STUN", 75), ("SWF_CLIMBM", 87),
-                  ("SWF_DIE", 89), ("SWF_PUFF", 95), ("SWF_HDIE", 98), ("SWF_TOMB", 104)):
+                  ("SWF_DIE", 89), ("SWF_PUFF", 95), ("SWF_HDIE", 98), ("SWF_TOMB", 104), ("SWF_COP", 107)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))

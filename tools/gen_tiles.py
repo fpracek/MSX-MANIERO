@@ -1077,6 +1077,15 @@ def add_extra(tiles):
     i47 = [c[0] for c in CATALOG].index("M47")
     CATALOG[i47] = ("CHGUN", "Chest: gun", "items", DECOR, None, "Action key: the gun (ammo refill if you already have it); left half, put Chest right on its right")
     tiles[i47] = cg
+    # divisa da poliziotto (sostituisce M75, non usato dai livelli): giacca blu coi bottoni dorati e, sopra, il berretto
+    un = Tile(0)
+    for y, row in enumerate(UNIFORM):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                un.px(x, y, int(ch, 16))
+    i75 = [c[0] for c in CATALOG].index("M75")
+    CATALOG[i75] = ("UNIF", "Police uniform", "items", PICKUP, None, "Touch: disguise, for 10 s the enemies ignore the player")
+    tiles[i75] = un
     # i tile che si possono mettere nei livelli devono avere id < 128 (nella mappa RLE il bit 7 segna una ripetizione): quelli che
     # nascono solo in gioco (leva tirata, forzieri aperti) vanno in fondo
     perm = [0, 2, 3, 4, 5, 6, 7, 8, 12, 1, 9, 10, 11]
@@ -1125,6 +1134,25 @@ def add_extra(tiles):
     CATALOG.append(("TOMB", "Tombstone", "decorations", DECOR, None, "R.I.P. stone where a player died: runtime only"))
     tiles.append(tb)
 
+
+UNIFORM = [
+    "................",
+    "....11111111....",
+    "...1DDDBBDDD1...",
+    "..12DDDBBDDD21..",
+    "..122222222221..",
+    "...1111111111...",
+    "................",
+    "..111111111111..",
+    ".1DDDD1FF1DDDD1.",
+    "1DDDDDD11DDBBDD1",
+    "1D11DDDB2DDBD1D1",
+    "1D11DDDD2DDDD1D1",
+    "1D11DDDB2DDDD1D1",
+    "1FF1111771111FF1",
+    ".111DDDB2DDDD11.",
+    "...1111111111...",
+]
 
 TOMB = [
     "................",

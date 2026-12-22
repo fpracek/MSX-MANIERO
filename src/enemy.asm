@@ -328,6 +328,13 @@ epn_p:  ld a,h
         ld a,l
         cp (iy+4)
         jr nc,epn_f
+        push hl
+        call hero_inv
+        set 1,l
+        ld a,(hl)
+        or a
+        pop hl
+        jr nz,epn_f             ; travestito da poliziotto: nessuna IA lo vede
         ld c,1
         ret
 epn_f:  ld c,0

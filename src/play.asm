@@ -491,7 +491,7 @@ pp_nt:  call gun_drop           ; la pistola resta dove e' morto (gun.asm)
         ld (hl),INV_T
         ret
 
-; HL = p_inv dell'eroe, NZ = invulnerabile. hero_inv: eroe del blocco attivo; inv_iy: IY = suo "morto" (p_dead / HS0 / HS1)
+; HL = p_inv dell'eroe, NZ = invulnerabile (appena rinato o travestito). hero_inv: eroe del blocco attivo; inv_iy: IY = suo "morto" (p_dead / HS0 / HS1)
 hero_inv:
         ld a,(p_two)
         or a
@@ -507,7 +507,9 @@ hi_0:   ld hl,p_inv
         jr z,hi_1
         inc hl
 hi_1:   ld a,(hl)
-        or a
+        set 1,l                 ; p_cst: anche travestito
+        or (hl)
+        res 1,l
         ret
 
 pp_alive:
@@ -1044,6 +1046,8 @@ t_die:  ld a,(p_dead)
 t_pick: ld a,e
         cp T_GUN                ; pistola lasciata da chi e' morto (gun.asm)
         jp z,gun_pick
+        cp T_UNIF
+        jr z,tpk_d              ; divisa da poliziotto (hud_item_i)
         cp T_KEY
         jr nz,tpk_c
         ld a,(p_keys)           ; la chiave non e' una moneta

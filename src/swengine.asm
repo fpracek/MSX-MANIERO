@@ -689,7 +689,8 @@ so_fc:  ld (hl),a
         ld (hl),a
         inc hl
         ret
-; eroe vivo: A = frame, DE = suo p_inv -> A = frame, o 0xFF (nascosto) nei tratti spenti del lampeggio; scala il contatore
+; eroe vivo: A = frame, DE = suo p_inv -> A = frame, o 0xFF (nascosto) nei tratti spenti del lampeggio; scala il contatore.
+; Travestito (p_cst): lo stesso frame in divisa; alla fine si alterna con quello normale
 bk_fr:  ld c,a
         ld a,(de)
         or a
@@ -699,7 +700,28 @@ bk_fr:  ld c,a
         and 4
         jr z,bk_e
         ld c,0xFF
-bk_e:   ld a,c
+bk_e:   set 1,e                 ; p_cst
+        ld a,(de)
+        or a
+        jr z,bk_n
+        cp CST_END
+        jr nc,bk_c
+        and 2
+        jr z,bk_n
+bk_c:   ld a,c
+        cp 0xFF
+        ret z
+        cp SWF_HERO2+8          ; 0-15 a terra
+        jr c,bk_a
+        cp SWF_CLIMBM
+        jr nc,bk_m
+        and 1                   ; sulle scale (SWF_CLIMB1 e SWF_CLIMB2 sono pari): pose a, b
+        add a,16
+        jr bk_a
+bk_m:   ld a,18                 ; posa di mezzo
+bk_a:   add a,SWF_COP
+        ret
+bk_n:   ld a,c
         ret
 
 ; frame dell'eroe morto. A = fotogrammi che mancano (DEAD_T..1), E = sua prima posa, C = p_climb (da morto: 1 = ha la

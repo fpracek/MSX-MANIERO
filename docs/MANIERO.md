@@ -33,6 +33,11 @@ sopravvivono a una nuova esecuzione. `preview.png` confronta originale e convert
 ## Sprite
 Eroe, giocatore 2 (abiti rossi), soldato, medico e poliziotto usano i frame del Maniero come sprite software su V9958 (`docs/SWSPRITES.md`). Lo sprite di ogni nemico si sceglie nelle proprieta' (campo SPRITE). L'eroe sulle scale usa i frame di schiena; il controllo delle monete irraggiungibili tiene conto delle scale (la cima di una scala raggiungibile dall'eroe e' un appoggio).
 
+## Travestimento da poliziotto
+Tile `T_UNIF` (114, al posto di `M75`; si mette nei livelli dall'editor o dal Creator): chi lo tocca e' travestito per ~10 s (`CST_T`, contatore `p_cst`
+per eroe). Nessuna IA lo vede (`ep_near`), chi era in allerta torna alla pattuglia, nemici, boss e colpo del boss non gli fanno male (`hero_inv`);
+pericoli e vuoto si'. Negli ultimi ~2 s (`CST_END`) lampeggia. Si perde morendo o a fine livello. In prova nel livello 1 (La Torre: colonna 9, riga 7).
+
 ## Cosa manca
 1. L'operaio.
 2. Ridisegnare con la nuova palette i tile funzionali che l'arte non ha (molla, spuntoni, acqua, lava, checkpoint, blocchi).

@@ -30,7 +30,7 @@ namespace IlManiero.Creator.Model
 
     /// <summary>
     /// Sprite software del motore V9958 (docs/SWSPRITES.md): eroe, giocatore 2, nemici, proiettile, moneta, piattaforme, boss.
-    /// Ogni frame e' codice Z80 compilato (src/swfr10..13.inc e swfr33..34.inc, segmenti ROM 10-13 e 33-34) che scrive in VRAM solo i byte opachi;
+    /// Ogni frame e' codice Z80 compilato (src/swfr10..13.inc e swfr33..35.inc, segmenti ROM 10-13 e 33-35) che scrive in VRAM solo i byte opachi;
     /// la tabella id -> (segmento, indirizzo) e' in src/swtab.inc (swf_adr, swf_seg, nel segmento 3).
     /// I pixel si leggono decodificando quel codice; il salvataggio lo rigenera come tools/gen_swsprites.py, riscrive
     /// swtab.inc e, se le ROM compilate contengono i frame di prima, ne aggiorna i segmenti dei frame e la tabella (niente
@@ -40,7 +40,7 @@ namespace IlManiero.Creator.Model
     {
         public const int SegMax = 8120, SegSize = 8192, Org = 0x8000;
         /// <summary>Segmenti ROM dei frame, riempiti in ordine (SEGS di tools/gen_swsprites.py).</summary>
-        public static readonly int[] Segs = { 10, 11, 12, 13, 33, 34 };
+        public static readonly int[] Segs = { 10, 11, 12, 13, 33, 34, 35 };
         static int SegCount { get { return Segs.Length; } }
         /// <summary>Giocatore 2: stesso eroe con gli abiti rossi (P2_MAP di gen_swsprites.py).</summary>
         public static readonly Dictionary<byte, byte> P2Map = new Dictionary<byte, byte> { { 14, 12 }, { 13, 5 } };
@@ -165,6 +165,19 @@ namespace IlManiero.Creator.Model
                 var st = new Dictionary<string, string> { { "idle", "fermo" }, { "runa", "corsa A" }, { "runb", "corsa B" }, { "jump", "salto" } };
                 f.Description = (st.ContainsKey(m.Groups[3].Value) ? st[m.Groups[3].Value] : m.Groups[3].Value) + Side(m.Groups[2].Value);
             }
+            else if ((m = Regex.Match(n, @"^p([12])([rl])_(\w+)$")).Success)
+            {
+                f.Group = m.Groups[1].Value == "1" ? "Eroe (giocatore 1)" : "Giocatore 2";
+                f.Anim = "p" + m.Groups[1].Value + m.Groups[2].Value;
+                string k = m.Groups[3].Value;
+                f.Description = "in divisa, " + (k == "idle" ? "fermo" : k == "runa" ? "corsa A" : k == "runb" ? "corsa B" : "salto") + Side(m.Groups[2].Value);
+            }
+            else if ((m = Regex.Match(n, @"^p([12])_climb_(\w)$")).Success)
+            {
+                f.Group = m.Groups[1].Value == "1" ? "Eroe (giocatore 1)" : "Giocatore 2";
+                f.Anim = "p" + m.Groups[1].Value + "_climb";
+                f.Description = "in divisa sulla scala, posa " + m.Groups[2].Value;
+            }
             else if ((m = Regex.Match(n, @"^h([12])_climb_(\w)$")).Success)
             {
                 f.Group = m.Groups[1].Value == "1" ? "Eroe (giocatore 1)" : "Giocatore 2";
@@ -218,7 +231,7 @@ namespace IlManiero.Creator.Model
         {
             Match m;
             string r = null;
-            if ((m = Regex.Match(n, @"^(h[12])([rl])(_\w+)$")).Success) r = m.Groups[1].Value + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
+            if ((m = Regex.Match(n, @"^([hp][12])([rl])(_\w+)$")).Success) r = m.Groups[1].Value + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
             else if ((m = Regex.Match(n, @"^(gob|bat|pol)_([rl])(\d)$")).Success) r = m.Groups[1].Value + "_" + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
             else if ((m = Regex.Match(n, @"^(gob|bat|pol)_s([rl])(\d)$")).Success) r = m.Groups[1].Value + "_s" + (m.Groups[2].Value == "r" ? "l" : "r") + m.Groups[3].Value;
             else if ((m = Regex.Match(n, @"^(gob|bat|pol)_d([rl])$")).Success) r = m.Groups[1].Value + "_d" + (m.Groups[2].Value == "r" ? "l" : "r");

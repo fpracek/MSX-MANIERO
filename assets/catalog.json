@@ -913,11 +913,11 @@
  },
  {
   "id": 114,
-  "key": "M75",
-  "nome": "Detail C",
-  "categoria": "castle",
-  "classe": "decorazione",
-  "descrizione": "Il Maniero (N. Brogelli)"
+  "key": "UNIF",
+  "nome": "Police uniform",
+  "categoria": "items",
+  "classe": "oggetto",
+  "descrizione": "Touch: disguise, for 10 s the enemies ignore the player"
  },
  {
   "id": 115,

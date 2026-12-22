@@ -226,6 +226,9 @@ bs_draw:
 
 ; la carica: il boss si gira verso il primo eroe (B si conserva)
 bs_aim:
+        ld a,(p_cst)            ; travestito: non lo cerca
+        or a
+        ret nz
         ld a,(p_two)
         or a
         ld hl,(p_x)

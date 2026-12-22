@@ -32,6 +32,8 @@ view_geo_i:
         ld (dr_lat),a
         ld (p_inv),a
         ld (p_inv+1),a
+        ld (p_cst),a
+        ld (p_cst+1),a
         ld (BUL),a              ; nessun proiettile in volo
         ld (BUL+5),a
         ld (bl_prev),a
@@ -99,7 +101,10 @@ hud_item_i:
         inc (hl)
         jr nz,hud_ic
         dec (hl)                ; (satura a 255)
-hud_ic: ld a,(p_tall)
+hud_ic: ld a,b
+        cp T_UNIF
+        jr z,cst_on
+        ld a,(p_tall)
         or a
         ret z
         ld a,b
@@ -174,6 +179,25 @@ hd_b:   ld hl,h_dirty
         set 1,(hl)
         ret
 
+; divisa da poliziotto raccolta dall'eroe attivo: per ~10 s i nemici non lo vedono (ep_near) e non gli fanno male (hero_inv)
+cst_on: call hero_inv
+        set 1,l
+        ld (hl),CST_T
+        ld a,SFX_CHEST+1
+        ld (bl_snd),a
+        ld hl,ENP               ; chi era in allerta (ENP+7 dispari: inseguitori, capi, paurosi) torna subito alla pattuglia
+        ld de,7
+        ld b,E_MAX
+cst_l:  ld a,(hl)
+        add hl,de
+        cp 4                    ; sentinella: 0xFF = allarme gia' dato
+        jr z,cst_n
+        res 0,(hl)
+cst_n:  inc hl
+        djnz cst_l
+        ld hl,s_unif
+        jr ban_hl
+
 ; porta d'uscita (da t_win in pagina 1): nei livelli alti si esce solo con il tasto azione (bit 2 di v_k8) e, se il livello ha
 ; una chiave, a chiave raccolta; altrimenti compare "THE DOOR IS LOCKED!" per 100 fotogrammi, una volta per pressione.
 ; Nei livelli piatti (senza HUD) l'uscita resta al contatto.
@@ -196,7 +220,7 @@ door_try_i:
         inc a
         ld (dr_lat),a
         ld hl,s_lock
-        ld (bn_s),hl
+ban_hl: ld (bn_s),hl
         ld a,100
         ld (bn_t),a
         ld hl,h_dirty
@@ -212,6 +236,18 @@ dt_go:  call hud_win_i
 
 ; ogni fotogramma (da read_inputs, che ha gia' letto tutti i tasti: KMAP / KMAP2, keys.asm): avviso della porta e v_k8
 act_read_i:
+        ld a,(p_tick)           ; travestimenti: contatori in unita' di 4 fotogrammi
+        and 3
+        jr nz,ar_t
+        ld hl,p_cst
+        ld b,2
+ar_l:   ld a,(hl)
+        or a
+        jr z,ar_n
+        dec (hl)
+ar_n:   inc hl
+        djnz ar_l
+ar_t:
         ld a,(p_two)
         or a
         ld a,(p_in1)
@@ -334,6 +370,9 @@ hero_die_i:
         xor a
         ld (p_yf),a
         ld (p_climb),a
+        call hero_inv           ; perde il travestimento
+        set 1,l
+        ld (hl),0
 hdy_m:  ld a,(sw_on)            ; sprite hardware: l'eroe morto non si vede
         or a
         ret z

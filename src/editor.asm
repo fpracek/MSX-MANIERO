@@ -1277,6 +1277,9 @@ sum_end:
         include "swfr34.inc"                    ; segmento 34: altri frame compilati (nemici abbattuti)
         ASSERT swfr34_end <= 0xA000
         ds 0x2000-(swfr34_end-0x8000),0xFF
-        ds 0x40000-0x6000,0xFF                  ; segmenti 35..63
+        include "swfr35.inc"                    ; segmento 35: altri frame compilati (eroe travestito)
+        ASSERT swfr35_end <= 0xA000
+        ds 0x2000-(swfr35_end-0x8000),0xFF
+        ds 0x40000-0x8000,0xFF                  ; segmenti 36..63
 rom_end:
         ASSERT rom_end == 0x4000+0x80000

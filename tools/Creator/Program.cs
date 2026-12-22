@@ -192,7 +192,7 @@ namespace IlManiero.Creator
                                         Path.Combine("src", "editor.asm"), Path.Combine("src", "campaign.asm"), Path.Combine("dist", "manor.rom"),
                                         Path.Combine("src", "textfont.inc"), Path.Combine("src", "arcfont.inc"), Path.Combine("src", "hudfont.inc"),
                                         Path.Combine("src", "swfr10.inc"), Path.Combine("src", "swfr11.inc"), Path.Combine("src", "swfr12.inc"),
-                                        Path.Combine("src", "swfr13.inc"), Path.Combine("src", "swfr33.inc"), Path.Combine("src", "swfr34.inc"), Path.Combine("src", "swtab.inc") })
+                                        Path.Combine("src", "swfr13.inc"), Path.Combine("src", "swfr33.inc"), Path.Combine("src", "swfr34.inc"), Path.Combine("src", "swfr35.inc"), Path.Combine("src", "swtab.inc") })
             {
                 // i file del progetto vero si cercano anche con la struttura vecchia (editor/, dist/maniero.rom)
                 string from = Path.Combine(root, rel);
