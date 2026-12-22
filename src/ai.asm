@@ -1,5 +1,5 @@
 ; ai.asm - IA estese dei nemici (ALLINEAMENTO 6.2 / 6.3). Incluso da bullets.asm: coda del segmento 14 (finestra 8000).
-; gob_update (enemy.asm) lo chiama per i comportamenti >= 4 attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
+; gob_update (enemy.asm) lo chiama per il dormiglione (1) e i comportamenti >= 4 attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
 ; proprieta' (ENP). L'esito va in ai_r: 0 = il goblin cammina come pattuglia (con la direzione scelta qui), 1 = resta fermo (solo gravita'),
 ; 2 = nessuna gravita' (il nemico si muove da se', sulle scale).
 ;   4 SENTRY   sentinella: sta ferma e guarda l'eroe; quando lo vede (stessa fila, entro il rilevamento) da' l'allarme: suona (SFX_ALARM) e tutti i
@@ -18,9 +18,11 @@ ai_x:
         cp 5
         jp z,ax_clm
         cp 6
-        jr z,ax_lead
+        jp z,ax_lead
         cp 7
-        jr z,ax_fol
+        jp z,ax_fol
+        cp 1
+        jr z,ax_slp
         cp 4
         ret nz                  ; valore ignoto: pattuglia
 ; ---- sentinella
@@ -61,6 +63,54 @@ ax_wn:  ld a,l
         add a,8
         ld e,a
         djnz ax_w
+        ret
+
+; ---- dormiglione: attacca solo se vede l'eroe (entro il rilevamento e sulla stessa fila, come la sentinella); altrimenti fermo.
+; Lontano da casa, dopo GS_WAIT (IY+7, contato ogni 2 fotogrammi: ~5 s) torna alla posizione di partenza e li' si riaddormenta.
+; Che non oltrepassi il limite del raggio lo garantisce gob_update (enemy.asm).
+ax_slp: call ax_see
+        jr nc,axz_far
+        ld (iy+7),GS_WAIT
+        ld (ix+4),b             ; verso l'eroe; ai_r = 0: cammina
+        ret
+axz_far:ld a,1
+        ld (ai_r),a             ; fermo (solo gravita')
+        ld l,(ix+1)             ; HL = x - partenza
+        ld h,(ix+2)
+        ld e,(iy+5)
+        ld d,(iy+6)
+        or a
+        sbc hl,de
+        ld a,h
+        or l
+        ret z                   ; a casa: dorme
+        ld a,(iy+7)
+        or a
+        jr z,axz_ret
+        ld a,(p_tick)           ; in attesa
+        and 1
+        ret nz
+        dec (iy+7)
+        ret
+axz_ret:ld b,1                  ; si torna a casa: a sinistra se e' a destra della partenza
+        bit 7,h
+        jr z,axz_p
+        call neg_hl
+        ld b,0
+axz_p:  ld a,h
+        or a
+        jr nz,axz_go
+        ld a,l
+        cp 3
+        jr nc,axz_go
+        ld a,(iy+5)             ; ormai a casa (velocita' 3 fa passi da 2 px): ci si mette esattamente
+        ld (ix+1),a
+        ld a,(iy+6)
+        ld (ix+2),a
+        ret
+axz_go: ld (ix+4),b
+        xor a
+        ld (ai_r),a             ; cammina verso casa
         ret
 
 ; ---- capo

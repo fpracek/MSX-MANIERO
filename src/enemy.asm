@@ -11,7 +11,8 @@ ENT     equ 0xCA00              ; E_MAX entita' da 8 byte: tipo, x(2), y, direzi
                                 ; y base, contatore pattuglia
 ST_TIME equ 120                 ; fotogrammi di stordimento (~2 s); nel byte 4: ST_TIME*2 | direzione, -2 a fotogramma
 ST_GRACE equ 40                 ; primi fotogrammi dello stordimento in cui un balzo non conta (il rimbalzo dura ~37 fotogrammi)
-ST_WAKE equ 32                  ; ultimi fotogrammi: lo sprite lampeggia col passo normale (sta per svegliarsi)
+GS_WAIT equ 150                 ; dormiglione: attesa prima di tornare a casa, in coppie di fotogrammi (~5 s)
+ST_WAKE equ 32                 ; ultimi fotogrammi: lo sprite lampeggia col passo normale (sta per svegliarsi)
 p_tick  equ V+0xE8
 p_kills equ V+0xE9
 p_ne    equ V+0xEA
@@ -208,18 +209,14 @@ gob_update:
         pop iy
         ld a,(iy+0)
         or a
-        jr z,gb_mv              ; pattuglia
+        jp z,gb_mv              ; pattuglia
         cp 4
-        jr nc,gb_ext            ; IA estese (ai.asm): sentinella, scalatore, capo, seguace
+        jp nc,gb_ext            ; IA estese (ai.asm): sentinella, scalatore, capo, seguace
+        cp 1
+        jp z,gb_ext             ; dormiglione: anche lui in ai.asm (pagina 1 piena)
         call ep_near            ; C = 1 se l'eroe e' entro il raggio di rilevamento, B = 1 se e' a sinistra
         ld a,(iy+0)
-        cp 1
-        jr nz,gb_ch
-        ld a,c
-        or a
-        jr nz,gb_mv             ; dormiglione: sveglio solo se l'eroe e' vicino
-        jp gb_grav
-gb_ch:  ld d,a
+        ld d,a
         ld a,c
         or a
         jr z,gb_mv              ; inseguitore / pauroso: lontano = pattuglia normale
@@ -235,14 +232,39 @@ gb_mv:  ld a,(iy+1)
         ld a,(p_tick)
         and 1
         jp nz,gb_grav
-gb_ng:  call gb_step
+gb_ng:  ld l,(ix+1)             ; x prima del passo (il dormiglione ci torna se supera il raggio)
+        ld h,(ix+2)
+        push hl
+        call gb_step
         ld a,(iy+1)
         cp 3
         call z,gb_step          ; velocita' 3: due passi per fotogramma
+        pop hl
+        ld a,(iy+0)
+        cp 1
+        jr nz,gb_rr
         ld a,(iy+2)
         or a
         jp z,gb_grav            ; raggio illimitato
-        ld l,(ix+1)             ; oltre il raggio dalla posizione di partenza: si torna indietro
+        push hl
+        call gb_out
+        pop hl
+        jp nc,gb_grav
+        ld (ix+1),l             ; dormiglione: al limite del tragitto si ferma (non lo oltrepassa, non si gira)
+        ld (ix+2),h
+        jp gb_grav
+gb_rr:  ld a,(iy+2)
+        or a
+        jp z,gb_grav            ; raggio illimitato
+        call gb_out
+        jp nc,gb_grav
+        ld a,c                  ; oltre il raggio: si torna indietro
+        xor 1
+        ld (ix+4),a
+        jp gb_grav
+
+; CF = 1 se il nemico IX e' oltre il raggio IY+2 dalla posizione di partenza; C = 1 se sta a sinistra della partenza
+gb_out: ld l,(ix+1)
         ld h,(ix+2)
         ld e,(iy+5)
         ld d,(iy+6)
@@ -258,18 +280,17 @@ gb_r1:  ld a,h
         jr nz,gb_ro
         ld a,l
         cp (iy+2)
-        jp c,gb_grav
-gb_ro:  ld a,c
-        xor 1
-        ld (ix+4),a
-        jp gb_grav
+        ccf
+        ret
+gb_ro:  scf
+        ret
 
 ; IA estese: ai_i (segmento 3 -> 14) decide e lascia in ai_r: 0 = cammina (pattuglia/direzione scelta), 1 = solo gravita', 2 = niente
 gb_ext: ld bc,ai_i
         call seg3_tr
         ld a,(ai_r)
         or a
-        jr z,gb_mv
+        jp z,gb_mv
         dec a
         jp z,gb_grav
         ret
@@ -692,8 +713,8 @@ es_w:   ld e,c
         and 1
         add a,a
         ld b,a
-        ld a,(p_tick)
-        rrca
+        ld a,(ix+1)             ; passo: segue lo spazio percorso (x + y), cosi' da fermo non si anima
+        add a,(ix+3)
         rrca
         rrca
         and 1
@@ -739,7 +760,7 @@ es_out: push bc
         inc c
         ld a,c
         cp 3
-        jr nz,es_w
+        jp nz,es_w
         ld a,(p_ring)
         or a
         jr z,es_term

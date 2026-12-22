@@ -510,7 +510,7 @@ sw_objs:
         ld b,E_MAX
 so_e:   ld a,(ix+0)
         or a
-        jr z,so_off
+        jp z,so_off
         ld a,(ix+5)             ; sprite scelto nelle proprieta' (0 = quello del tipo)
         or a
         jr nz,so_k
@@ -552,7 +552,16 @@ so_s:   ld a,e                  ; primo frame del tipo: 16 + 12 * tipo (SWF_GOB,
         add a,SWF_GOB
         ld c,a
         ld e,d
-        ld a,(p_tick)
+        ld a,(ix+0)             ; goblin: la posa segue lo spazio percorso (x + y), cosi' da fermo non si anima
+        cp 1
+        ld a,(p_tick)           ; pipistrello: vola sempre, segue il tempo
+        jr nz,so_sh
+        ld a,(ix+1)
+        add a,(ix+3)
+        bit 0,(ix+4)
+        jr z,so_px
+        neg                     ; verso sinistra x cala: si conta al contrario per non animare all'indietro
+so_px:  dec e                   ; 1 px ogni 2 fotogrammi: un passo di scorrimento in meno
 so_sh:  srl a
         dec e
         jr nz,so_sh
