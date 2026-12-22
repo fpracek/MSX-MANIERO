@@ -620,5 +620,19 @@ wha_l:
         outi
         ret
 wha_l_d:   db 119,102,119,102,119,102,102,102,102,102,85
+tomb0:
+        ld hl,tomb0_d
+        ld a,e : add a,130 : ld e,a : out (0x99),a : ld a,d : adc a,5 : ld d,a : out (0x99),a
+        outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi
+        ld a,e : add a,127 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ld a,e : add a,128 : ld e,a : out (0x99),a : ld a,d : adc a,0 : ld d,a : out (0x99),a
+        outi : outi : outi : outi : outi : outi : outi : outi
+        ret
+tomb0_d:   db 255,255,255,255,255,170,170,170,170,51,255,170,170,170,170,170,170,51,250,170,170,170,170,170,170,163,250,17,26,170,26,170,17,19
 swfr13_end:
         ent

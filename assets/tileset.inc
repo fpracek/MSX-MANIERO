@@ -134,7 +134,8 @@ T_CHOPR   equ 131
 T_TORCH2  equ 132
 T_TORCHOFF equ 133
 T_GUN     equ 134
-T_COUNT   equ 135
+T_TOMB    equ 135
+T_COUNT   equ 136
 
 C_VUOTO    equ 0
 C_SOLIDO   equ 1
@@ -157,4 +158,4 @@ tile_class:
         db 9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9
         db 5,9,2,9,2,2,2,1,9,9,9,9,9,9,9,1
         db 9,9,9,9,9,9,7,8,1,9,9,9,9,9,9,9
-        db 9,9,9,9,9,9,7
+        db 9,9,9,9,9,9,7,9

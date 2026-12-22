@@ -1116,7 +1116,34 @@ def add_extra(tiles):
     gn.px(9, 10, SKY)
     CATALOG.append(("GUN", "Gun (dropped)", "items", PICKUP, None, "Gun left where its owner died: runtime only"))
     tiles.append(gn)
+    # lapide (solo in gioco: hero_die_i in hud.asm la fa spuntare dove cade l'eroe morto; gen_swsprites.py ne ricava i frame tomb0-2)
+    tb = Tile(SKY)
+    for y, row in enumerate(TOMB):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                tb.px(x, y, int(ch, 16))
+    CATALOG.append(("TOMB", "Tombstone", "decorations", DECOR, None, "R.I.P. stone where a player died: runtime only"))
+    tiles.append(tb)
 
+
+TOMB = [
+    "................",
+    "....FFFFFFFF....",
+    "..FFAAAAAAAA33..",
+    "FFAAAAAAAAAAAA33",
+    "FAAAAAAAAAAAAAA3",
+    "FA111AAA1AAA1113",
+    "FA1A1AAA1AAA1A13",
+    "FA11AAAA1AAA1113",
+    "FA1A1AAA1AAA1AA3",
+    "FA1A1A3A1A3A1A33",
+    "FAAAAAAAAAAAAAA3",
+    "FAAAAAAAAAAAAAA3",
+    "FAAAAAAAAAAAAA33",
+    "FA3AAAAAAAAAA333",
+    "5566556655665566",
+    "1155555555555511",
+]
 
 META_IDX = {"key": 0, "name": 1, "category": 2, "description": 5}      # campi di "meta" -> posizione nella tupla di CATALOG
 

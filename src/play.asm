@@ -474,8 +474,42 @@ play_physics:
         ld a,(p_dead)
         or a
         ret nz
-        call gun_drop           ; la pistola resta dove e' morto (gun.asm)
-        jp respawn_hero
+        ld a,(p_climb)          ; la lapide (cella bo_col, bo_row: hero_die_i) resta sulla mappa, se la cella e' vuota
+        or a
+        jr z,pp_nt
+        call tile_ptr
+        ld a,(hl)
+        or a
+        ld a,T_TOMB
+        call z,settile
+pp_nt:  call gun_drop           ; la pistola resta dove e' morto (gun.asm)
+        call respawn_hero
+        ld a,(sw_on)            ; appena rinato: lampeggia e per INV_T fotogrammi nemici e boss non gli fanno male (pericoli e vuoto si')
+        or a
+        ret z
+        call hero_inv
+        ld (hl),INV_T
+        ret
+
+; HL = p_inv dell'eroe, NZ = invulnerabile. hero_inv: eroe del blocco attivo; inv_iy: IY = suo "morto" (p_dead / HS0 / HS1)
+hero_inv:
+        ld a,(p_two)
+        or a
+        jr z,hi_0
+        ld a,(p_cur)
+        or a
+        jr hi_0
+inv_iy: ld a,iyl
+        sub (HS1+HO_DEAD) & 255
+        sub 1
+        sbc a,a                 ; NZ solo per HS1
+hi_0:   ld hl,p_inv
+        jr z,hi_1
+        inc hl
+hi_1:   ld a,(hl)
+        or a
+        ret
+
 pp_alive:
         ; --- ambiente: acqua / scala (punto centrale) ---
         ld bc,0x0808
@@ -1002,7 +1036,7 @@ t_spring:
 t_die:  ld a,(p_dead)
         or a
         ret nz
-        ld a,40
+        ld a,DEAD_T
         ld (p_dead),a
         call hud_die
         ld a,SFX_DIE

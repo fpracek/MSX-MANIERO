@@ -30,6 +30,8 @@ view_geo_i:
         ld (r_dt),a
         ld (bn_t),a
         ld (dr_lat),a
+        ld (p_inv),a
+        ld (p_inv+1),a
         ld (BUL),a              ; nessun proiettile in volo
         ld (BUL+5),a
         ld (bl_prev),a
@@ -311,15 +313,19 @@ hdi_c:  ld a,(p_tall)
         ld (h_life),a
         jp hd_b
 
-; ---- animazione della morte dell'eroe (blocco attivo), da play_physics a ogni fotogramma con p_dead gia' scalato (39..0): un saltello,
+; ---- animazione della morte dell'eroe (blocco attivo), da play_physics a ogni fotogramma con p_dead gia' scalato (DEAD_T-1..0): un saltello,
 ; poi cade fino al terreno. Le pose le sceglie hd_fr (swengine.asm). Il punto della morte resta in p_oy (win_shift lo sposta con la
 ; finestra) e torna in p_y alla fine: li' gun_drop lascia la pistola.
+; Se e' arrivato a terra, sotto TOMB_T spunta la lapide, allineata alla cella: p_climb = 1; altrimenti (vuoto, V9938) si rinasce subito.
 HD_VY   equ -0x1A0              ; saltello: ~7 px
 hero_die_i:
         ld a,(p_dead)
         or a
         jp z,hdy_z
-        cp 39
+        cp TOMB_T-1
+        jp z,hdy_t
+        ret c                   ; lapide: fermo
+        cp DEAD_T-1
         jr nz,hdy_m
         ld hl,(p_y)
         ld (p_oy),hl
@@ -327,6 +333,7 @@ hero_die_i:
         ld (p_vy),hl
         xor a
         ld (p_yf),a
+        ld (p_climb),a
 hdy_m:  ld a,(sw_on)            ; sprite hardware: l'eroe morto non si vede
         or a
         ret z
@@ -416,15 +423,88 @@ hdy_p:  ld a,(p_y)
         cp e
         ccf
         ret
-hdy_z:  ld hl,(p_oy)
-        ld (p_y),hl
-        ld a,(p_tall)
+; ---- la lapide: serve un appoggio sotto la cella del centro o, sul ciglio, di uno dei due piedi
+hdy_t:  ld a,(sw_on)
         or a
-        ret z
+        jr z,hdy_nt
+        ld hl,(p_y)
+        ld a,l
+        and 15
+        or h
+        jr nz,hdy_nt            ; ancora in aria o fuori dalla finestra
+        ld a,l
+        cp MAPH*16
+        jr nc,hdy_nt
+        add a,16
+        ld b,a
+        ld c,8
+        call hdy_g
+        jr c,hdy_ok
+        ld c,3
+        call hdy_g
+        jr c,hdy_ok
+        ld c,12
+        call hdy_g
+        jr c,hdy_ok
+hdy_nt: ld a,1                  ; niente lapide
+        ld (p_dead),a
+        ret
+hdy_ok: ld b,0
+        ld hl,(p_x)
+        add hl,bc
+        ld a,l
+        and 0xF0
+        ld l,a
+        ld (p_x),hl
+        ld a,1
+        ld (p_climb),a
+        ret
+; CF = 1 se il tile a y = B, x = p_x + C regge la lapide
+hdy_g:  call hdy_c
+        call blocks
+        ret c
+        cp 2
+        jr z,hdy_gy
+        cp 5
+        jr z,hdy_gy
+        or a
+        ret
+hdy_gy: scf
+        ret
+; ---- fine
+hdy_z:  ld a,(p_tall)
+        or a
+        jr z,hdy_r
         ld a,(h_life)
         or a
-        ret nz
-        inc a                   ; game over: l'eroe resta morto (niente rinascita ne' altri colpi) finche' il ciclo di gioco finisce
+        jr z,hdi_o
+hdy_r:  ld hl,(p_y)             ; cella della lapide per play_physics; se la finestra si e' spostata e ne e' uscita, niente
+        ld a,h
+        or a
+        jr nz,hdy_rn
+        ld a,l
+        cp MAPH*16
+        jr nc,hdy_rn
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld (bo_row),a
+        ld hl,(p_x)
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld a,h
+        ld (bo_col),a
+        jr hdy_re
+hdy_rn: xor a
+        ld (p_climb),a
+hdy_re: ld hl,(p_oy)
+        ld (p_y),hl
+        ret
+hdi_o:  inc a                   ; game over: l'eroe resta morto (niente rinascita ne' altri colpi) finche' il ciclo di gioco finisce
         ld (p_dead),a
         ld a,AMMO0              ; game over: si torna al menu e punteggi e munizioni ripartono da zero
         ld (bl_ammo),a

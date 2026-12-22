@@ -295,7 +295,9 @@ bh_p:   ld a,h
         ret nz
         jp bs_hit
 bh_hurt:
-        ld (iy+0),40
+        call inv_iy             ; appena rinato
+        ret nz
+        ld (iy+0),DEAD_T
         ld a,1
         ld (bl_die),a
         ld a,SFX_DIE+1

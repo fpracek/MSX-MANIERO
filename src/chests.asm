@@ -216,7 +216,7 @@ cho_t:  ld a,SFX_DIE+1          ; esca: costa una vita come un pericolo
         ld (bl_snd),a
         ld a,1
         ld (bl_die),a
-        ld a,40
+        ld a,DEAD_T
         ld hl,p_dead
         ld b,a
         ld a,(p_two)

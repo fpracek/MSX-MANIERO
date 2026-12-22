@@ -34,6 +34,10 @@ ch_k    equ 0xE3C9               ; 3 byte: tipo di forziere aperto, eroe che l'h
 ch_n    equ 0xE3CD               ; forzieri aperti in questo livello (riepilogo)
 ai_r    equ 0xE3CF               ; esito dell'IA estesa (enemy.asm gb_ext): 0 cammina, 1 solo gravita', 2 niente
 lv_f    equ 0xE3CE               ; bit 0 pagina, bit 1 reliquiario trovati in questo livello (riepilogo)
+p_inv   equ 0xE3A6               ; 2 byte: fotogrammi di invulnerabilita' dopo la rinascita, per eroe (li scala bk_fr, swengine.asm)
+INV_T   equ 60
+DEAD_T  equ 76                  ; durata della morte dell'eroe in fotogrammi (p_dead): colpito, a terra, nuvola e, sotto TOMB_T, la lapide
+TOMB_T  equ 34
 rl_mask equ 0xE3CC               ; bit 0-3: reliquiari trovati, bit 4-7: pagine del diario (per livello della campagna 0-3); si azzera con i punteggi
 RB      equ 0xCE10               ; 33 byte: avviso con numero (reliquiario)
 PLW     equ 20                  ; passi di sosta agli estremi

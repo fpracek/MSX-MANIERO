@@ -589,10 +589,10 @@ eh_up:  ld a,c                  ; stordito: non fa male
         cp 2
         jr nc,eh_n
 eh_hurt:
-        ld a,(p_dead)
-        or a
-        call z,hud_die
-        ld a,40
+        call hero_inv           ; appena rinato
+        jr nz,eh_n
+        call hud_die
+        ld a,DEAD_T
         ld (p_dead),a
         ld a,SFX_DIE
         call sfx_a

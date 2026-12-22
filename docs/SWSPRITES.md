@@ -24,12 +24,13 @@ della VRAM (riga 128 di una pagina) si disegna nell'area di lavoro e si copia co
 interamente dentro lo schermo non si disegnano.
 
 ## Dati
-`tools/gen_swsprites.py` legge `assets/maniero/src/sprite.png` (palette `assets/maniero/palette.json`) e genera 104 frame
+`tools/gen_swsprites.py` legge `assets/maniero/src/sprite.png` (palette `assets/maniero/palette.json`) e genera 107 frame
 (eroe a destra/sinistra x4 stati e di schiena sulle scale: 3 pose disegnate da `synth_climb` con due guanti che si aggrappano,
 ciclo a, m, b, m ogni 4 px di y (`cl_fr` in `swengine.asm`; m sta in `SWF_CLIMBM`); giocatore 2 con abiti rossi, soldato, medico e poliziotto con 6+6 frame ciascuno,
 proiettile, moneta bonus, piattaforme, boss, frusta e, da `SWF_STUN`, i nemici storditi: 4 frame per tipo, sintetizzati dal frame 0
 schiacciato a 12 righe con due stelline; da `SWF_DIE` i nemici abbattuti, 2 frame per tipo disegnati in `DIE`, e da `SWF_PUFF` nuvola, sbuffo e
-schegge, celle 17-19 della tavola; da `SWF_HDIE` l'eroe che muore, 3 pose per giocatore disegnate in `HERO_DIE`: colpito, si accascia, a terra) in `src/swfr10..13.inc` e `src/swfr33..34.inc` (segmenti ROM 10-13 e 33-34, finestra 8000, riempiti
+schegge, celle 17-19 della tavola; da `SWF_HDIE` l'eroe che muore, 3 pose per giocatore disegnate in `HERO_DIE`: colpito, si accascia, a terra; da `SWF_TOMB` la lapide che spunta, 3 frame ricavati dal tile `T_TOMB` di
+`assets/tiles.bin`: se cambia, rilanciare `gen_swsprites.py` dopo `gen_tiles.py`) in `src/swfr10..13.inc` e `src/swfr33..34.inc` (segmenti ROM 10-13 e 33-34, finestra 8000, riempiti
 in ordine: lista `SEGS`) e la tabella `src/swtab.inc`. Per altri frame basta aggiungere segmenti liberi (35-62) a `SEGS`, a
 `Segs` in `tools/Creator/Model/SwSprites.cs` e agli `include` di `src/editor.asm`. I frame si ridisegnano con il Creator
 (scheda Sprite): le modifiche stanno in `assets/swsprite_edits.json`, che `gen_swsprites.py` riapplica per nome. Il motore sta nel segmento 3

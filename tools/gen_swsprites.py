@@ -16,6 +16,7 @@ diventano al massimo 1 px piu' spessi.
 """
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -83,6 +84,8 @@ for i in range(3):                                                              
 for who, remap in (("h1", None), ("h2", P2_MAP)):                               # id 98-103: eroe colpito (a), che si accascia (b), a terra (c);
     for k in ("a", "b", "c"):                                                   # poi la stessa nuvola dei nemici
         FRAMES.append(("%s_die_%s" % (who, k), None, remap))
+for i in range(3):                                                              # id 104-106: lapide che spunta da terra (il tile T_TOMB)
+    FRAMES.append(("tomb%d" % i, None, None))
 
 # eroe di schiena sulla scala: la cella 128 della tavola (le celle 128-135 cambiano solo i piedi, 128 e 132 sono uguali) con due
 # guanti bianchi che si aggrappano. Ciclo nel gioco (ogni 4 px di y): a, m, b, m. a = mano sinistra in alto (sopra la tesa),
@@ -154,6 +157,20 @@ HERO_DIE = {
 }
 
 
+TOMB_H = (6, 11, 16)            # righe fuori da terra nei tre frame
+
+
+def synth_tomb(k):
+    """il tile T_TOMB (assets/tiles.bin: prima gira gen_tiles.py), modifiche del Creator comprese, che sale dal bordo basso della cella"""
+    inc = open(os.path.join(ROOT, "assets", "tileset.inc"), encoding="utf-8").read()
+    n = int(re.search(r"^T_TOMB\s+equ\s+(\d+)", inc, re.M).group(1))
+    raw = np.frombuffer(open(os.path.join(ROOT, "assets", "tiles.bin"), "rb").read()[n * 128:n * 128 + 128], dtype=np.uint8)
+    tile = np.stack([raw >> 4, raw & 15], axis=1).reshape(16, 16)
+    out = np.zeros((16, 16), dtype=np.uint8)
+    out[16 - TOMB_H[k]:] = tile[:TOMB_H[k]]
+    return out
+
+
 def synth_hero_die(k):
     out = np.zeros((16, 16), dtype=np.uint8)
     rows = HERO_DIE[k]
@@ -221,6 +238,9 @@ def load_frames():
             for a, b in (remap or {}).items():
                 idx[idx == a] = b
             out.append((name, pad_rows(idx)))
+            continue
+        if n is None and name.startswith("tomb"):
+            out.append((name, pad_rows(synth_tomb(int(name[4])))))
             continue
         if n is None and "_die_" in name:
             idx = synth_hero_die(name[-1])
@@ -326,7 +346,7 @@ def main():
     for nm, v in (("SWF_HERO1", 0), ("SWF_HERO2", 8), ("SWF_GOB", 16), ("SWF_BAT", 28), ("SWF_POL", 40),
                   ("SWF_CLIMB1", 52), ("SWF_CLIMB2", 54), ("SWF_BUL", 56), ("SWF_COIN", 57), ("SWF_PLAT", 61), ("SWF_BOSS", 63),
                   ("SWF_WHIP", 71), ("SWF_STUN", 75), ("SWF_CLIMBM", 87),
-                  ("SWF_DIE", 89), ("SWF_PUFF", 95), ("SWF_HDIE", 98)):
+                  ("SWF_DIE", 89), ("SWF_PUFF", 95), ("SWF_HDIE", 98), ("SWF_TOMB", 104)):
         tab.append("%s equ %d" % (nm, v))
     tab.append("swf_kb: db SWF_GOB,SWF_BAT,SWF_POL          ; primo frame di ogni sprite nemico (soldato, medico, poliziotto)")
     tab.append("swf_adr: dw " + ",".join(f[0] for f in frames))

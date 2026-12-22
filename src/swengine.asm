@@ -621,6 +621,7 @@ so_n:   ld de,8
         ld a,(p_dead)           ; 9: giocatore 1 (blocco attivo)
         or a
         ld e,SWF_HDIE
+        ld bc,(p_climb)         ; (C)
         call nz,hd_fr
         jr nz,so_f1
         ld a,(p_climb)
@@ -629,9 +630,11 @@ so_n:   ld de,8
         ld a,(p_y)              ; sulla scala: di schiena, il frame cambia ogni 4 px
         ld b,SWF_CLIMB1
         call cl_fr
-        jr so_f1
+        jr so_i1
 so_n1:  ld a,(p_frame)
         add a,SWF_HERO1
+so_i1:  ld de,p_inv
+        call bk_fr
 so_f1:  ld (hl),a
         inc hl
         ld a,(p_x)
@@ -658,7 +661,8 @@ so_hero:
         bit 3,c
         jr z,so_hd
         ld e,SWF_HDIE+3
-so_hd:  call hd_fr
+so_hd:  ld c,(iy+20)
+        call hd_fr
         jr so_fc
 so_hv:  ld a,(iy+20)            ; p_climb salvato
         or a
@@ -666,8 +670,13 @@ so_hv:  ld a,(iy+20)            ; p_climb salvato
         jr z,so_nc
         ld a,(iy+HO_Y)
         call cl_fr
-        jr so_fc
+        jr so_iv
 so_nc:  add a,c
+so_iv:  ld de,p_inv
+        bit 3,c                 ; (SWF_HERO2)
+        jr z,so_ib
+        inc de
+so_ib:  call bk_fr
 so_fc:  ld (hl),a
         inc hl
         ld a,(iy+HO_X)
@@ -680,20 +689,47 @@ so_fc:  ld (hl),a
         ld (hl),a
         inc hl
         ret
-; frame dell'eroe morto. A = fotogrammi che mancano (40..1), E = sua prima posa -> A, NZ: colpito, si accascia, a terra, poi nuvola
-hd_fr:  cp 23
+; eroe vivo: A = frame, DE = suo p_inv -> A = frame, o 0xFF (nascosto) nei tratti spenti del lampeggio; scala il contatore
+bk_fr:  ld c,a
+        ld a,(de)
+        or a
+        jr z,bk_e
+        dec a
+        ld (de),a
+        and 4
+        jr z,bk_e
+        ld c,0xFF
+bk_e:   ld a,c
+        ret
+
+; frame dell'eroe morto. A = fotogrammi che mancano (DEAD_T..1), E = sua prima posa, C = p_climb (da morto: 1 = ha la
+; lapide) -> A, NZ: colpito, si accascia, a terra, nuvola, lapide che spunta e resta
+hd_fr:  cp TOMB_T
+        jr c,hdf_t
+        cp TOMB_T+25
         jr nc,hdf_e
         inc e
-        cp 20
+        cp TOMB_T+22
         jr nc,hdf_e
         inc e
-        cp 12
+        cp TOMB_T+12
         jr nc,hdf_e
         ld e,SWF_PUFF
-        cp 8
+        cp TOMB_T+8
         jr nc,hdf_e
         inc e
-        cp 4
+        cp TOMB_T+4
+        jr nc,hdf_e
+        inc e
+        jr hdf_e
+hdf_t:  ld e,0xFF
+        bit 0,c
+        jr z,hdf_e
+        ld e,SWF_TOMB
+        cp TOMB_T-4
+        jr nc,hdf_e
+        inc e
+        cp TOMB_T-8
         jr nc,hdf_e
         inc e
 hdf_e:  ld a,e

@@ -127,7 +127,9 @@ bsh_h:  ld a,(iy+0)
         ld a,l
         cp 24
         ret nc
-        ld (iy+0),40
+        call inv_iy             ; appena rinato: il colpo passa oltre
+        ret nz
+        ld (iy+0),DEAD_T
         ld a,1
         ld (bl_die),a
         ld a,SFX_DIE+1

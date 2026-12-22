@@ -196,6 +196,7 @@ namespace IlManiero.Creator.Model
                 f.Description = "abbattuto" + Side(m.Groups[2].Value);
             }
             else if ((m = Regex.Match(n, @"^puff(\d)$")).Success) { f.Group = "Oggetti"; f.Anim = "puff"; f.Description = "nemico abbattuto / morte dell'eroe: nuvola " + (int.Parse(m.Groups[1].Value) + 1); }
+            else if ((m = Regex.Match(n, @"^tomb(\d)$")).Success) { f.Group = "Oggetti"; f.Anim = "tomb"; f.Description = "lapide che spunta da terra " + (int.Parse(m.Groups[1].Value) + 1); }
             else if ((m = Regex.Match(n, @"^bs([rl])(\d)$")).Success)
             {
                 f.Group = "Colonnello (boss)";
