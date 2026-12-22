@@ -582,7 +582,8 @@ eh_rs:  ld a,(ix+4)             ; vite rimaste: di nuovo stordito da capo
         and 1
         or ST_TIME*2
         ld (ix+4),a
-eh_wd:  ld a,SFX_STOMP
+eh_wd:  call cst_off            ; un balzo e' un attacco: addio travestimento
+        ld a,SFX_STOMP
         call sfx_a
         ld hl,0xFC80            ; rimbalzo
         ld (p_vy),hl

@@ -293,6 +293,7 @@ bh_p:   ld a,h
         ld (hl),0x80
         inc hl
         ld (hl),0xFC
+        call cst_iy             ; (addio travestimento)
         ld a,(bs_inv)
         or a
         ret nz

@@ -370,9 +370,7 @@ hero_die_i:
         xor a
         ld (p_yf),a
         ld (p_climb),a
-        call hero_inv           ; perde il travestimento
-        set 1,l
-        ld (hl),0
+        call cst_off            ; perde il travestimento
 hdy_m:  ld a,(sw_on)            ; sprite hardware: l'eroe morto non si vede
         or a
         ret z

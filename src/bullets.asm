@@ -51,6 +51,7 @@ bf_s:   ld a,(ix+0)
         ld a,(hl)
         or a
         jr z,bf_g
+        call cst_off            ; attaccare fa cadere il travestimento
         ld (ix+0),WLIFE         ; frusta: posizione e verso li mette wh_x a ogni fotogramma
         ld (ix+4),2
         ld a,SFX_TALLY+1
@@ -59,6 +60,7 @@ bf_s:   ld a,(ix+0)
 bf_g:   ld a,(bl_ammo)
         or a
         ret z
+        call cst_off
         ld (ix+0),BLIFE
         ld a,(p_face)
         ld (ix+4),a

@@ -512,6 +512,22 @@ hi_1:   ld a,(hl)
         res 1,l
         ret
 
+; il travestimento cade: chi lo porta attacca (sparo, frusta, balzo) o muore; via anche l'avviso. cst_off: eroe attivo, cst_iy: come inv_iy
+cst_iy: call inv_iy
+        jr cst_z
+cst_off:
+        call hero_inv
+cst_z:  set 1,l                 ; p_cst
+        ld a,(hl)
+        or a
+        ret z
+        xor a
+        ld (hl),a
+        ld (bn_t),a
+        ld hl,h_dirty
+        set 6,(hl)
+        ret
+
 pp_alive:
         ; --- ambiente: acqua / scala (punto centrale) ---
         ld bc,0x0808
