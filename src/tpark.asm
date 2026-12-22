@@ -14,6 +14,7 @@ tpk_k   equ 0xCE82
 tpk_i   equ 0xCE83
 tpk_y   equ 0xCE84
 tpk_ep  equ 0xCE85              ; 2 byte: nemico abbattuto di balzo (enemy.asm, pagina 1)
+tpk_ld  equ 0xCE87              ; capi (IA 6) abbattuti in questo livello alto: per i seguaci (ai.asm)
 PK      equ 0xCE90              ; 4 x 20 byte: ENT (8), ENP (8), y del mondo (2), -
 PK_MAX  equ 4
 
@@ -25,6 +26,7 @@ tpk_init:
         ldir
         xor a
         ld (PKN),a
+        ld (tpk_ld),a
         ret
 
 ; B = riga di BIG, (vm_t2) = riga nella finestra: scrive in MAP il marcatore delle voci ENL di quella riga che devono comparire
@@ -143,6 +145,15 @@ tpk_kill:
         ld (hl),a
         ret
 tkl_t:  push hl
+        ld de,ENP-ENT
+        add hl,de
+        ld a,(hl)
+        cp 6
+        jr nz,tkl_l
+        ld hl,tpk_ld            ; un capo in meno
+        inc (hl)
+tkl_l:  pop hl
+        push hl
         call tpk_find
         jr c,tkl_c
         ld (hl),2

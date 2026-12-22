@@ -7,8 +7,9 @@
 ;   5 CLIMBER  percorso fisso: pattuglia, a una scala la sale (si ferma coi piedi sulla cima, come l'eroe), pattuglia sul piano di sopra e,
 ;              ripassando sopra la cima della scala, la scende; poi riprende sul piano di sotto. A meta' scala sceglie su/giu' a caso.
 ;              Stato in ix+7 (1 su, 2 giu'), pausa dopo la scala: stato 3, contatore in ix+6. La cima di una scala regge i nemici (enemy.asm)
-;   6 LEADER   segue l'eroe se e' entro il rilevamento, altrimenti pattuglia
-;   7 FOLLOWER segue il primo LEADER vivo (si ferma a meno di 24 px); senza capo diventa inseguitore
+;   6 LEADER   si comporta come l'inseguitore (ax_chs: allerta, velocita' doppia); i seguaci vanno con lui
+;   7 FOLLOWER segue il primo LEADER vivo (si ferma a meno di 24 px), a velocita' doppia se il capo e' in allerta; capo fuori dalla finestra
+;              (livelli alti): pattuglia; tutti i capi abbattuti: diventa inseguitore
 ; Dal segmento 14 non si chiamano routine che cambiano BANKW: il suono dell'allarme resta in bl_snd.
 
 ai_x:
@@ -18,7 +19,7 @@ ai_x:
         cp 5
         jp z,ax_clm
         cp 6
-        jp z,ax_lead
+        jp z,ax_chs             ; capo = inseguitore
         cp 7
         jp z,ax_fol
         cp 1
@@ -272,18 +273,7 @@ axh_w:  ld a,1                  ; cammina a velocita' doppia: 1, 2 o 4 px a foto
         push bc
         ld a,(ix+1)
         push af
-        ld a,(iy+1)
-        ld b,4
-        cp 3
-        jr z,axh_l
-        ld b,2
-        cp 2
-        jr z,axh_l
-        ld b,1
-axh_l:  push bc
-        call axg_s
-        pop bc
-        djnz axh_l
+        call ax_run
         pop af
         pop bc
         cp (ix+1)
@@ -296,13 +286,19 @@ axh_l:  push bc
         ld (iy+7),GC_BNC        ; l'eroe si vede ma di la' non si passa
         ret
 
-; ---- capo
-ax_lead:
-        call ep_near            ; C = 1 se l'eroe e' entro il rilevamento, B = 1 se e' a sinistra
-        ld a,c
-        or a
-        ret z
-        ld (ix+4),b
+; passi di un fotogramma a velocita' doppia, nella direzione gia' scelta (ax_go: velocita' normale)
+ax_run: ld a,(iy+1)
+        ld b,4
+        cp 3
+        jr z,axh_l
+        ld b,2
+        cp 2
+        jr z,axh_l
+        ld b,1
+axh_l:  push bc
+        call axg_s
+        pop bc
+        djnz axh_l
         ret
 
 ; ---- seguace
@@ -322,9 +318,35 @@ axf_n:  ld a,l
         add a,8
         ld e,a
         djnz axf_l
-        ld (iy+0),2             ; nessun capo: diventa inseguitore
+; nessun capo in ENT: nei livelli alti puo' essere solo fuori dalla finestra (parcheggiato o da far comparire)
+        ld a,(p_tall)
+        or a
+        jr z,axf_d
+        ld a,(ept_n)            ; capi del livello (record EPT) contro capi abbattuti (tpk_ld, tpark.asm)
+        or a
+        jr z,axf_d
+        ld b,a
+        ld c,0
+        ld hl,EPT+2
+        ld de,EP_LEN
+axf_c:  ld a,(hl)
+        cp 6
+        jr nz,axf_c1
+        inc c
+axf_c1: add hl,de
+        djnz axf_c
+        ld a,(tpk_ld)
+        cp c
+        ret c                   ; un capo e' ancora vivo: intanto pattuglia (ai_r = 0)
+axf_d:  ld (iy+0),2             ; capi tutti abbattuti: diventa inseguitore
         ret
-axf_f:  inc de                  ; x del capo
+axf_f:  ld a,l                  ; HL = ENP del capo: +7 dispari = in allerta
+        add a,7
+        ld l,a
+        ld a,(hl)
+        and 1
+        ld c,a
+        inc de                  ; x del capo
         ld a,(de)
         ld l,a
         inc de
@@ -345,8 +367,12 @@ axf_p:  ld a,h
         ld a,l
         cp 24
         jr c,axf_s
-axf_m:  ld (ix+4),b
-        ret
+axf_m:  ld (ix+4),b             ; verso il capo, senza girarsi ai limiti
+        bit 0,c
+        jp z,ax_go
+        ld a,1
+        ld (ai_r),a
+        jp ax_run               ; capo in allerta: velocita' doppia
 axf_s:  ld a,1                  ; vicino al capo: fermo
         ld (ai_r),a
         ret
