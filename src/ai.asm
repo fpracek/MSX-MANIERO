@@ -1,5 +1,5 @@
 ; ai.asm - IA estese dei nemici (ALLINEAMENTO 6.2 / 6.3). Incluso da bullets.asm: coda del segmento 14 (finestra 8000).
-; gob_update (enemy.asm) lo chiama per il dormiglione (1) e i comportamenti >= 4 attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
+; gob_update (enemy.asm) lo chiama per tutte le IA tranne pattuglia (0) e inseguitore (2) attraverso ai_i (swai.asm, segmento 3) e b14c; qui IX = entita' (ENT), IY = sue
 ; proprieta' (ENP). L'esito va in ai_r: 0 = il goblin cammina come pattuglia (con la direzione scelta qui), 1 = resta fermo (solo gravita'),
 ; 2 = nessuna gravita' (il nemico si muove da se', sulle scale).
 ;   4 SENTRY   sentinella: sta ferma e guarda l'eroe; quando lo vede (stessa fila, entro il rilevamento) da' l'allarme: suona (SFX_ALARM) e tutti i
@@ -23,6 +23,8 @@ ai_x:
         jp z,ax_fol
         cp 1
         jr z,ax_slp
+        cp 3
+        jp z,ax_cow
         cp 4
         ret nz                  ; valore ignoto: pattuglia
 ; ---- sentinella
@@ -67,20 +69,15 @@ ax_wn:  ld a,l
 
 ; ---- dormiglione: attacca solo se vede l'eroe (entro il rilevamento e sulla stessa fila, come la sentinella); altrimenti fermo.
 ; Lontano da casa, dopo GS_WAIT (IY+7, contato ogni 2 fotogrammi: ~5 s) torna alla posizione di partenza e li' si riaddormenta.
-; Che non oltrepassi il limite del raggio lo garantisce gob_update (enemy.asm).
+; Il limite del tragitto lo fa rispettare ax_go.
 ax_slp: call ax_see
         jr nc,axz_far
         ld (iy+7),GS_WAIT
-        ld (ix+4),b             ; verso l'eroe; ai_r = 0: cammina
-        ret
+        ld (ix+4),b             ; verso l'eroe
+        jp ax_go
 axz_far:ld a,1
         ld (ai_r),a             ; fermo (solo gravita')
-        ld l,(ix+1)             ; HL = x - partenza
-        ld h,(ix+2)
-        ld e,(iy+5)
-        ld d,(iy+6)
-        or a
-        sbc hl,de
+        call ax_hd
         ld a,h
         or l
         ret z                   ; a casa: dorme
@@ -92,7 +89,8 @@ axz_far:ld a,1
         ret nz
         dec (iy+7)
         ret
-axz_ret:ld b,1                  ; si torna a casa: a sinistra se e' a destra della partenza
+axz_ret:call ax_hd               ; si torna a casa: a sinistra se e' a destra della partenza
+        ld b,1
         bit 7,h
         jr z,axz_p
         call neg_hl
@@ -107,10 +105,114 @@ axz_p:  ld a,h
         ld (ix+1),a
         ld a,(iy+6)
         ld (ix+2),a
+        ld (iy+7),0             ; pauroso: riprende la pattuglia
         ret
-axz_go: ld (ix+4),b
-        xor a
-        ld (ai_r),a             ; cammina verso casa
+axz_go: ld (ix+4),b             ; cammina verso casa, poi ax_go
+; un movimento nella direzione gia' scelta, alla velocita' del nemico: davanti a muri, bordi e al limite del tragitto si ferma SENZA girarsi
+; (gb_step e la pattuglia invece girano il nemico: con l'IA che lo rigira subito, verso e posa cambierebbero a ogni fotogramma)
+ax_go:  ld a,1
+        ld (ai_r),a             ; al resto pensa solo la gravita'
+        ld a,(iy+1)
+        cp 1
+        jr nz,axg_1
+        ld a,(p_tick)           ; velocita' 1: un passo ogni 2 fotogrammi
+        rrca
+        ret c
+axg_1:  call axg_s
+        ld a,(iy+1)
+        cp 3
+        ret nz                  ; velocita' 3: due passi
+axg_s:  ld l,(ix+1)
+        ld h,(ix+2)
+        push hl
+        ld a,(ix+4)
+        push af
+        call gb_step
+        pop af
+        ld (ix+4),a
+        pop hl
+        ld a,(iy+2)
+        or a
+        ret z                   ; raggio illimitato
+        push hl
+        call gb_out
+        pop hl
+        ret nc
+        ld a,c                  ; oltre il limite: si annulla il passo, a meno che non stia rientrando
+        xor (ix+4)
+        rrca
+        ret c
+        ld (ix+1),l
+        ld (ix+2),h
+        ret
+
+; HL = x - partenza
+ax_hd:  ld l,(ix+1)
+        ld h,(ix+2)
+        ld e,(iy+5)
+        ld d,(iy+6)
+        or a
+        sbc hl,de
+        ret
+
+; ---- pauroso: pattuglia finche' l'eroe non si avvicina (distanza orizzontale entro il rilevamento, verticale sotto GC_DY); allora fugge dalla
+; parte opposta fino al limite del tragitto (o a un muro / bordo). Li' e' alle strette: per ~2 s ignora la paura e va verso l'eroe, poi, se e'
+; ancora vicino, torna a fuggire. Quando l'eroe e' fuori portata aspetta ~5 s, torna alla partenza e riprende la pattuglia.
+; Stato in IY+7: pari = pattuglia (i valori iniziali di ep_spawn sono pari), dispari > GC_WAIT = carica, altri dispari > 1 = attesa,
+; 1 = ritorno. La carica scende da GC_CHG a GC_WAIT, cioe' finisce da se' in fuga o attesa
+GC_DY   equ 48
+ax_cow: call ep_near            ; C = 1 se l'eroe e' vicino, B = 1 se e' a sinistra, HL = |dx|
+        ld a,(iy+7)
+        rrca
+        jr nc,axw_n             ; pattuglia
+        rlca
+        cp GC_WAIT+1
+        jr c,axw_n
+        ld a,h                  ; carica: verso l'eroe, ma se ce l'ha addosso (salta sopra) tiene il verso, senza tremolare
+        or a
+        jr nz,axw_t
+        ld a,l
+        cp 8
+        jr c,axw_c
+axw_t:  ld (ix+4),b
+axw_c:  call axw_dc
+        jp ax_go
+axw_n:  ld a,c
+        or a
+        jr z,axw_far
+        call ax_dy
+        cp GC_DY
+        jr nc,axw_far
+        ld (iy+7),GC_WAIT
+        ld a,b                  ; B = 1: eroe a sinistra -> si fugge a destra
+        xor 1
+        ld (ix+4),a
+        ld a,(ix+1)
+        push af
+        call ax_go
+        pop af
+        cp (ix+1)
+        ret nz                  ; si e' mosso: continua a fuggire
+        ld a,(iy+1)
+        dec a
+        jr nz,axw_k
+        ld a,(p_tick)           ; velocita' 1: nei fotogrammi dispari sta fermo comunque
+        rrca
+        ret c
+axw_k:  ld (iy+7),GC_CHG        ; alle strette: si carica l'eroe
+        ret
+axw_far:bit 0,(iy+7)
+        ret z                   ; ai_r = 0: pattuglia
+        ld a,1
+        ld (ai_r),a             ; fermo (solo gravita')
+        ld a,(iy+7)
+        dec a
+        jp z,axz_ret
+axw_dc: ld a,(p_tick)           ; conto alla rovescia: -2 ogni 4 fotogrammi
+        and 3
+        ret nz
+        dec (iy+7)
+        dec (iy+7)
         ret
 
 ; ---- capo
@@ -289,7 +391,12 @@ ax_see: call ep_near
         ld a,c
         or a
         ret z
-        ld hl,(p_y)
+        call ax_dy
+        cp 20
+        ret
+
+; A = |y eroe - y nemico| (al massimo 255); conserva B
+ax_dy:  ld hl,(p_y)
         ld e,(ix+3)
         ld d,0
         or a
@@ -299,11 +406,9 @@ ax_see: call ep_near
         call neg_hl
 axs_p:  ld a,h
         or a
-        jr nz,axs_n
         ld a,l
-        cp 20
-        ret
-axs_n:  or a
+        ret z
+        ld a,255
         ret
 
 ; ept_prune (props.asm): toglie i record EPT senza nemico sulla mappa. Spostata qui da swai.asm (segmento 3 pieno).

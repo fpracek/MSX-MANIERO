@@ -298,8 +298,8 @@ namespace IlManiero.Creator.UI
                 " - Selezione: trascina = sceglie un blocco; compaiono Copia, Taglia, Incolla (Ctrl+C / X / V).\n" +
                 "   Incolla: il blocco segue il mouse, clic = posa, destro o Esc = annulla; Canc = svuota la selezione.\n" +
                 "   I nemici si copiano con le loro proprieta'; la partenza non si copia. Si puo' incollare in un altro livello.\n" +
-                " - Nemici: clic sul vuoto = aggiunge (tipo/sprite/IA da 'Nuovi nemici'), clic = seleziona,\n" +
-                "   trascina = sposta, destro o Canc = elimina. Proprieta' nel pannello a destra.\n" +
+                " - Nemici: clic sul vuoto = aggiunge (valori dalla barra 'Nemico'), clic = seleziona (anche con la Matita),\n" +
+                "   trascina = sposta, destro o Canc = elimina. Proprieta' nella barra 'Nemico' o nel pannello a destra.\n" +
                 " - Partenza: clic sulla cella dove parte l'eroe: ci va il portale (PORTB, con PORTT sopra).\n" +
                 "   Uscita: la porta (DOORT sopra DOORB, pulsante 'Porta (uscita)').\n" +
                 " - Ctrl sinistro tenuto premuto: su ogni blocco della mappa compare il numero del suo tile (rosso = inesistente).\n" +

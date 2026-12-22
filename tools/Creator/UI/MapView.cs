@@ -55,6 +55,8 @@ namespace IlManiero.Creator.UI
         bool _selecting;
 
         public event EventHandler Edited, SelectionChanged, ClipStateChanged, PasteRequested;
+        /// <summary>Clic con la Matita su un nemico: si passa allo strumento Nemici (che lo seleziona) invece di coprirlo.</summary>
+        public event EventHandler EnemyToolRequested;
         public event EventHandler<Point> HoverCell, CellPicked;
         public event EventHandler<int> TilePicked;
 
@@ -317,6 +319,8 @@ namespace IlManiero.Creator.UI
                 Invalidate();
                 return;
             }
+
+            if (Tool == MapTool.Pencil && e.Button == MouseButtons.Left && _p.Tiles.IsEnemy(_l[cell.X, cell.Y])) Raise(EnemyToolRequested);
 
             _down = cell;
             _paintButton = e.Button == MouseButtons.Right ? 2 : 1;
@@ -714,8 +718,9 @@ namespace IlManiero.Creator.UI
                     }
                 if (sel)
                 {
-                    using (var pen = new Pen(Color.FromArgb(160, 255, 255, 0)) { DashStyle = DashStyle.Dot })
-                        g.DrawEllipse(pen, cx - en.Detect * cs, cy - en.Detect * cs, 2 * en.Detect * cs, 2 * en.Detect * cs);
+                    var det = new Rectangle(cx - en.Detect * cs, cy - en.Detect * cs, 2 * en.Detect * cs, 2 * en.Detect * cs);
+                    using (var fill = new SolidBrush(Color.FromArgb(28, 255, 255, 0))) g.FillEllipse(fill, det);
+                    using (var pen = new Pen(Color.Yellow, 2) { DashStyle = DashStyle.Dash }) g.DrawEllipse(pen, det);
                     using (var pen = new Pen(Color.Yellow, 2)) g.DrawRectangle(pen, rc.X + 1, rc.Y + 1, cs - 2, cs - 2);
                 }
             }

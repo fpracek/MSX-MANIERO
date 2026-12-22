@@ -41,6 +41,8 @@ namespace IlManiero.Creator.UI
         readonly ComboBox _newSprite = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
         readonly ComboBox _newAi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
         readonly NumericUpDown _newRange = new NumericUpDown { Minimum = 0, Maximum = 15, Value = 0, Width = 45, Margin = new Padding(0, 4, 3, 0) };
+        readonly NumericUpDown _newDetect = new NumericUpDown { Minimum = 1, Maximum = 15, Value = 6, Width = 45, Margin = new Padding(0, 4, 3, 0) };
+        bool _loadingBar;      // la barra dei nemici si sta riempiendo coi valori del nemico selezionato
         ToolStripButton _undoB, _redoB, _route, _copyB, _cutB, _pasteB;
         ToolStripSeparator _clipSep;
         CheckDialog _check;
@@ -121,21 +123,32 @@ namespace IlManiero.Creator.UI
             blocks.Controls.Add(new Label { Text = "Blocchi:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) });
             top.Controls.Add(blocks);
             var nw = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(_palette.Width, 0) };
-            nw.Controls.Add(new Label { Text = "Nuovi nemici:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) });
+            nw.Controls.Add(new Label { Text = "Nemico (nuovo o selezionato):", AutoSize = true, Margin = new Padding(0, 6, 4, 0) });
             nw.Controls.Add(_newType); nw.Controls.Add(_newSprite); nw.Controls.Add(_newAi);
             nw.Controls.Add(new Label { Text = "Raggio:", AutoSize = true, Margin = new Padding(6, 6, 2, 0) });
             nw.Controls.Add(_newRange);
-            new ToolTip().SetToolTip(_newRange, "Escursione dei nemici nuovi, 0-15 tile (0 = illimitata; pipistrello: 6 tile). " +
-                                                "Per un nemico gia' piazzato: selezionalo e cambia Raggio (tile) nel pannello sotto.");
+            nw.Controls.Add(new Label { Text = "Rilevamento:", AutoSize = true, Margin = new Padding(6, 6, 2, 0) });
+            nw.Controls.Add(_newDetect);
+            new ToolTip().SetToolTip(_newDetect, "Distanza a cui il nemico si accorge dell'eroe, 1-15 tile (cerchio giallo sul nemico selezionato).");
+            new ToolTip().SetToolTip(_newRange, "Escursione del nemico, 0-15 tile (0 = illimitata; pipistrello: 6 tile). " +
+                                                "Vale per il nemico selezionato e per i prossimi.");
             top.Controls.Add(nw);
             _newType.Items.AddRange(new object[] { TipoNemico.Goblin, TipoNemico.Pipistrello });
             foreach (var v in Enum.GetValues(typeof(SpriteNemico))) _newSprite.Items.Add(v);
             foreach (var v in Enum.GetValues(typeof(Comportamento))) _newAi.Items.Add(v);
             _newType.SelectedIndex = 0; _newSprite.SelectedIndex = 1; _newAi.SelectedIndex = 0;
-            _newType.SelectedIndexChanged += (s, e) => { _view.NewEnemyIsBat = _newType.SelectedIndex == 1; };
-            _newSprite.SelectedIndexChanged += (s, e) => _view.NewEnemy.Sprite = _newSprite.SelectedIndex;
-            _newAi.SelectedIndexChanged += (s, e) => _view.NewEnemy.Ai = _newAi.SelectedIndex;
-            _newRange.ValueChanged += (s, e) => _view.NewEnemy.Range = (int)_newRange.Value;
+            _newType.SelectedIndexChanged += (s, e) =>
+            {
+                _view.NewEnemyIsBat = _newType.SelectedIndex == 1;
+                if (_loadingBar || _view.Selected == null) return;
+                _view.PushUndo();
+                _view.SelectedTypeChanged(_view.NewEnemyIsBat);
+                _grid.Refresh();
+            };
+            _newSprite.SelectedIndexChanged += (s, e) => BarChanged(r => r.Sprite = _newSprite.SelectedIndex);
+            _newAi.SelectedIndexChanged += (s, e) => BarChanged(r => r.Ai = _newAi.SelectedIndex);
+            _newRange.ValueChanged += (s, e) => BarChanged(r => r.Range = (int)_newRange.Value);
+            _newDetect.ValueChanged += (s, e) => BarChanged(r => r.Detect = (int)_newDetect.Value);
             _view.NewEnemy.Sprite = 1;
             right.Controls.Add(_grid);
             right.Controls.Add(top);
@@ -152,6 +165,7 @@ namespace IlManiero.Creator.UI
             _view.HoverCell += (s, c) => ShowHover(c);
             _view.Edited += (s, e) => AfterEdit();
             _view.SelectionChanged += (s, e) => ShowProps();
+            _view.EnemyToolRequested += (s, e) => SetTool(MapTool.Enemies);
             _view.CellPicked += (s, c) => Test(c.X, c.Y);
             _view.ClipStateChanged += (s, e) => UpdateClipButtons();
             _view.PasteRequested += (s, e) => Paste();
@@ -320,18 +334,44 @@ namespace IlManiero.Creator.UI
             var e = _view.Selected;
             if (e != null)
             {
-                // i nemici nuovi copiano l'ultimo selezionato
-                _view.NewEnemy = e.Clone();
-                _newSprite.SelectedIndex = Math.Min(3, e.Sprite);
-                _newAi.SelectedIndex = Math.Min(7, e.Ai);
-                _newRange.Value = Math.Max(0, Math.Min(15, e.Range));
-                _newType.SelectedIndex = l[e.Col, e.Row] == _p.Tiles.Bat ? 1 : 0;
+                LoadBar(l, e);
                 _grid.SelectedObject = new EnemyProps(e, () => l[e.Col, e.Row] == _p.Tiles.Bat, bat => _view.SelectedTypeChanged(bat),
-                                                      () => _view.PushUndo(), () => { l.Dirty = true; _view.Invalidate(); AfterEdit(); });
+                                                      () => _view.PushUndo(), () => { l.Dirty = true; LoadBar(l, e); _view.Invalidate(); AfterEdit(); });
             }
             else
                 _grid.SelectedObject = new LevelProps(l, () => _view.PushUndo(), () => { _view.Invalidate(); AfterEdit(); },
                                                       (c, r) => { _view.SetStart(c, r); });
+        }
+
+        /// <summary>La barra mostra i valori del nemico selezionato, che valgono anche per i prossimi nemici.</summary>
+        void LoadBar(Level l, EnemyRec e)
+        {
+            _loadingBar = true;
+            try
+            {
+                _view.NewEnemy = e.Clone();
+                _newSprite.SelectedIndex = Math.Min(3, e.Sprite);
+                _newAi.SelectedIndex = Math.Min(7, e.Ai);
+                _newRange.Value = Math.Max(0, Math.Min(15, e.Range));
+                _newDetect.Value = Math.Max(1, Math.Min(15, e.Detect));
+                _newType.SelectedIndex = l[e.Col, e.Row] == _p.Tiles.Bat ? 1 : 0;
+            }
+            finally { _loadingBar = false; }
+        }
+
+        /// <summary>Un valore della barra e' cambiato: vale per i nemici nuovi e per quello selezionato.</summary>
+        void BarChanged(Action<EnemyRec> set)
+        {
+            if (_loadingBar) return;
+            set(_view.NewEnemy);
+            var e = _view.Selected;
+            if (e == null) return;
+            _view.PushUndo();
+            set(e);
+            _view.Level.Dirty = true;
+            _grid.Refresh();
+            _view.Invalidate();
+            AfterEdit();
         }
 
         void AfterEdit()

@@ -552,27 +552,43 @@ so_s:   ld a,e                  ; primo frame del tipo: 16 + 12 * tipo (SWF_GOB,
         add a,SWF_GOB
         ld c,a
         ld e,d
-        ld a,(ix+0)             ; goblin: la posa segue lo spazio percorso (x + y), cosi' da fermo non si anima
-        cp 1
-        ld a,(p_tick)           ; pipistrello: vola sempre, segue il tempo
-        jr nz,so_sh
-        ld a,(ix+1)
+        push hl                 ; la posa segue lo spazio percorso, cosi' da fermo non si anima
+        ld l,(ix+1)
+        ld h,(ix+2)
+        ld a,(ix+0)
+        dec a
+        jr nz,so_sh             ; pipistrello: 1 px a fotogramma, solo x (ondeggia)
+        dec e                   ; goblin: 1 px ogni 2 fotogrammi, un passo di scorrimento in meno
+        ld a,l                  ; x + y (sulle scale si muove solo y)
         add a,(ix+3)
-        bit 0,(ix+4)
-        jr z,so_px
-        neg                     ; verso sinistra x cala: si conta al contrario per non animare all'indietro
-so_px:  dec e                   ; 1 px ogni 2 fotogrammi: un passo di scorrimento in meno
-so_sh:  srl a
+        ld l,a
+        jr nc,so_sh
+        inc h
+so_sh:  srl h
+        rr l
         dec e
         jr nz,so_sh
-        and 7
-        cp 6
-        jr c,so_a
-        sub 6
-so_a:   add a,c
+        ld a,l                  ; HL mod 6 (16 e 256 valgono 4 modulo 6): ciclo 0-5 senza salti
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        add a,h
+        add a,a
+        add a,a
+        ld h,a
+        ld a,l
+        and 15
+        add a,h
+so_m6:  sub 6
+        jr nc,so_m6
+        add a,6
+        pop hl
+        add a,c
         bit 0,(ix+4)
         jr z,so_r
-        add a,6                 ; verso sinistra
+        add a,6                 ; verso sinistra: nella tavola le pose sono in ordine inverso, e infatti x cala
 so_r:   ld (hl),a
         inc hl
         ld a,(ix+1)
