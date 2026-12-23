@@ -148,7 +148,47 @@ def build():
     return bytes(out), len(rows)
 
 
+# musica del menu (assets/menumus.bin, segmento 36, src/menumus.asm): re minore, lenta, 24 battute x 8 righe (A A' B) in loop
+MENU_TEMPO = 11                                 # frame per riga
+MENU_CH = dict(CH, Gm=("G", ["G3", "Bb3", "D4"], "G1", "D2"))
+MENU = [  # (accordo, melodia della battuta)
+    ("Dm", [("D5", 3), ("E5", 1), ("F5", 4)]), ("A", [("E5", 3), ("D5", 1), ("C#5", 4)]),
+    ("Dm", [("D5", 2), ("A4", 2), ("F4", 4)]), ("Bb", [("Bb4", 2), ("C5", 2), ("D5", 4)]),
+    ("Gm", [("G4", 2), ("Bb4", 2), ("D5", 4)]), ("Dm", [("F5", 3), ("E5", 1), ("D5", 4)]),
+    ("A", [("C#5", 2), ("E5", 2), ("G5", 4)]), ("A", [("E5", 2), ("C#5", 2), ("A4", 3), (None, 1)]),
+    ("Dm", [("D5", 3), ("E5", 1), ("F5", 4)]), ("A", [("E5", 3), ("F5", 1), ("G5", 4)]),
+    ("Dm", [("A5", 4), ("F5", 2), ("D5", 2)]), ("Bb", [("Bb5", 3), ("A5", 1), ("F5", 4)]),
+    ("Gm", [("G5", 3), ("F5", 1), ("D5", 4)]), ("Dm", [("F5", 2), ("E5", 2), ("D5", 4)]),
+    ("A", [("E5", 2), ("G5", 2), ("C#5", 4)]), ("Dm", [("D5", 6), (None, 2)]),
+    ("F", [("C5", 2), ("F5", 2), ("A5", 4)]), ("C", [("G5", 3), ("F5", 1), ("E5", 4)]),
+    ("Gm", [("D5", 2), ("G5", 2), ("Bb5", 4)]), ("Dm", [("A5", 3), ("G5", 1), ("F5", 4)]),
+    ("Bb", [("D5", 2), ("F5", 2), ("Bb5", 2), ("A5", 2)]), ("Gm", [("G5", 4), ("D5", 2), ("Bb4", 2)]),
+    ("A", [("A4", 2), ("C#5", 2), ("E5", 2), ("G5", 2)]), ("A", [("E5", 3), ("C#5", 1), ("A4", 2), (None, 2)]),
+]
+
+
+def build_menu():
+    out = bytearray([MENU_TEMPO]) + b"".join(waves())
+    for n in range(96):
+        out += (period(23 + n) if n else 0).to_bytes(2, "little")
+    assert len(out) == 321
+    for chord, mel in MENU:
+        _, tones, bass, fifth = MENU_CH[chord]
+        lead = []
+        for n, ln in mel:
+            lead += [idx(n) if n else 0] + [0xFE] * (ln - 1)
+        assert len(lead) == 8, (chord, mel)
+        arp = [idx(tones[i]) for i in (0, 1, 2, 1, 0, 2, 1, 2)]
+        bs = [idx(bass), 0xFE, 0xFE, 0xFE, idx(fifth), 0xFE, idx(bass), 0xFE]
+        for r in zip(lead, bs, arp):
+            out += bytes(r)
+    return bytes(out + b"\xff")
+
+
 if __name__ == "__main__":
     blob, n = build()
     open(os.path.join(OUT, "audio.bin"), "wb").write(blob)
     print("audio.bin: %d byte, %d righe di brano, %d effetti" % (len(blob), n, len(SFX)))
+    blob = build_menu()
+    open(os.path.join(OUT, "menumus.bin"), "wb").write(blob)
+    print("menumus.bin: %d byte, %d righe" % (len(blob), 8 * len(MENU)))

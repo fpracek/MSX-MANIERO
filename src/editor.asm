@@ -1280,6 +1280,12 @@ sum_end:
         include "swfr35.inc"                    ; segmento 35: altri frame compilati (eroe travestito)
         ASSERT swfr35_end <= 0xA000
         ds 0x2000-(swfr35_end-0x8000),0xFF
-        ds 0x40000-0x8000,0xFF                  ; segmenti 36..63
+        disp 0xA000
+        include "menumus.asm"                   ; segmento 36: musica del menu (finestra A000: in 8000 c'e' l'SCC)
+mm_end:
+        ASSERT mm_end <= 0xC000
+        ent
+        ds 0x2000-(mm_end-0xA000),0xFF
+        ds 0x40000-0xA000,0xFF                  ; segmenti 37..63
 rom_end:
         ASSERT rom_end == 0x4000+0x80000

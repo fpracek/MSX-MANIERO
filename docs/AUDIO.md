@@ -9,6 +9,14 @@
   Si lanciano con `ld a,SFX_xxx / call sfx_a`.
 - `snd_tick` va chiamato una volta per frame (nel ciclo di prova, dopo il vblank).
 
+## Musica del menu
+- `src/menumus.asm`, segmento 36 (finestra A000, perche' in 8000 compare l'SCC); dati in `assets/menumus.bin`, generati da
+  `tools/gen_music.py` (`MENU`, `MENU_TEMPO`): re minore, 24 battute x 8 righe, 11 frame per riga, circa 35 s in loop.
+- Solo nella schermata iniziale e nei suoi sottomenu: `mn_step` (`menu2.asm`) la avvia e la aggiorna, e la azzittisce quando si
+  sceglie un'azione. Segue l'opzione MUSIC: ON / OFF.
+- Le stampe del menu durano piu' di un fotogramma: `mm_poll` (`menu2.asm`) e `mq_mus` (`marquee.asm`) leggono il flag di vblank
+  durante il disegno e fanno avanzare la musica, che cosi' tiene il tempo.
+
 ## Verifica
 `src/tests/t_audio.tcl` registra l'uscita emulata (`record start -audioonly`). L'analisi spettrale ha confermato le
 note del brano (basso D2 73 Hz, melodia A4 440 Hz ... A5 881 Hz) e il jingle di vittoria (1050, 1300, 1550, 2075 Hz).

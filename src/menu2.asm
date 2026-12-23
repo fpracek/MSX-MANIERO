@@ -41,9 +41,16 @@ mn_step:
         ld (pc_bk),a
         xor a
         ld (mn_act),a
+        ld a,(mn_rd)            ; disegno completo (avvio, ritorno da un'azione): la musica del menu parte dall'inizio
+        dec a
+        ld hl,mm_init
+        call z,mm_go
         ld a,(mn_rd)
         or a
         call nz,mn_draw
+        ld hl,mm_tick           ; musica (dopo il disegno, se no la prima nota resta appesa): il vblank atteso da vwait (menu.asm) ...
+        call mm_go
+        call mm_poll            ; ... e quello eventualmente passato durante il disegno o la riga che scorre
         ld a,8
         ld hl,v_prev8
         call edge
@@ -63,7 +70,11 @@ mn_step:
         jr nz,ms_up
         bit 6,a
         jr nz,ms_dn
-ms_x:   xor a
+ms_x:   ld a,(mn_act)           ; si esce verso un'azione: musica muta (altrimenti l'SCC tiene l'ultima nota)
+        or a
+        ld hl,mm_off
+        call nz,mm_go
+        xor a
         ld (pc_bk),a
         ld (pa_on),a
         ret
@@ -154,6 +165,25 @@ ms_bk:  ld a,(mn_id)            ; ESC / BACK: al menu di sopra (dal principale n
         ld a,6
         ld (mn_act),a
         jr mg_r2
+
+; musica del menu (menumus.asm, segmento 36 in A000). mm_poll: un tick se e' passato un vblank durante il disegno (nessun altro legge
+; S#0 in quel tratto). mm_go: HL = routine del segmento 36; conserva BC e DE, al ritorno 8000 = segmento 2, A000 = HEROSEG
+mm_poll:
+        in a,(0x99)
+        rlca
+        ret nc
+        ld hl,mm_tick
+mm_go:  push bc
+        push de
+        ld a,MUSSEG
+        ld (0xB000),a
+        ld c,2                  ; segmento da rimettere in 8000
+        call pc_j
+        ld a,HEROSEG
+        ld (0xB000),a
+        pop de
+        pop bc
+        ret
 
 ; HL = mn_sv + mn_id / 2 (solo i menu 0 e 2 hanno sottomenu)
 mn_svp: ld a,(mn_id)
@@ -282,6 +312,7 @@ mi_nt:  inc hl                  ; oltre il terminatore del titolo
         ld b,0                  ; B = voce, C = y
 mi_l:   push af
         push hl
+        call mm_poll            ; (il disegno delle voci dura piu' di un fotogramma)
         ld a,(mn_sel)           ; colori e cursore
         cp b
         ld a,PA_ICE

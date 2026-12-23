@@ -71,6 +71,7 @@ mq_l:   ld a,(hl)
         ld a,(hl)
 mq_c:   inc hl
         call print_char         ; (conserva BC, DE, HL; GRPACX avanza di 8)
+        call mq_mus
         djnz mq_l
         xor a
         ld (pc_bk),a
@@ -96,9 +97,27 @@ mp_s:   ld a,0x31               ; print_char deve lasciare mappato il segmento 1
         ld (GRPACY),hl
         pop hl
         call print_str
+        call mq_mus
         xor a
         ld (pc_bk),a
         ld (pa_on),a
+        ret
+
+; le stampe di qui durano piu' di un fotogramma: se intanto e' passato un vblank la musica del menu (menumus.asm) avanza lo stesso.
+; Conserva BC e HL (non DE); la finestra A000 torna al segmento 3 (mq_t3)
+mq_mus: in a,(0x99)
+        rlca
+        ret nc
+        push hl
+        push bc
+        ld a,MUSSEG
+        ld (0xB000),a
+        ld c,14
+        call mm_tick
+        ld a,3
+        ld (0xB000),a
+        pop bc
+        pop hl
         ret
 
 mq_ps:  db "PUSH SPACE KEY",0

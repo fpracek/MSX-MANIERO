@@ -52,6 +52,7 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 | `hud.asm`, `hudfont.inc` | arcade HUD strips, scores (BCD), lives |
 | `irq.asm` | line interrupt that keeps the HUD still (see 5.6) |
 | `audio.asm` | SCC music and effects |
+| `menumus.asm` | Menu music (SCC), segment 36 |
 | `reach.asm` | "C" check: are all coins/exit reachable |
 | `draft.asm`, `publish.asm`, `netset.asm`, `netui.asm`, `netpub.asm` | flash draft/settings, UNAPI client, publish/browse UI |
 | `swfr10..13.inc`, `swfr33..35.inc`, `swhero.inc`, `swtab.inc` | **generated** compiled sprite frames (do not edit; `tools/gen_swsprites.py`) |
