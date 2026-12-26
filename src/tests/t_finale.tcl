@@ -1,11 +1,12 @@
 # campagna a 5 livelli: titolo dell'elenco, cartello, brano e finale di ogni livello. Variabili d'ambiente:
 #   NETPORT (facoltativa) = porta di un levelserver.py di prova: con la scheda UNAPI, prova anche la classifica
+#   NOUSER (facoltativa) = prova senza utente; VIEW (facoltativa) = solo la classifica dall'elenco (TAB)
 #   MANOR_ROM = ROM da provare, OUT = cartella dei risultati, LEVEL = 0-4, STORY = indirizzo di stf_g (finale), SNDROW = snd_row
 # Tower (LEVEL 4): il boss si batte davvero (vita a 1, poi un proiettile); gli altri livelli: vittoria forzata.
 set throttle off
 if {[info exists env(NETPORT)]} {
   carta $env(UNAPI_ROM)
-  debug set_bp 0xD000 {} { wr16 0xE218 $::env(NETPORT) }
+  debug set_bp 0xD000 {} { wr16 0xE218 $::env(NETPORT); if {[info exists ::env(NOUSER)]} { wr 0xE236 0 }; L "modulo: azione [rd 0xE386]" }
 }
 cartb $env(MANOR_ROM) -romtype Yamanooto
 reset
@@ -32,7 +33,7 @@ debug set_bp $env(STORY) {} { if {!$::fin && [string match "MISSION*" [str [reg 
 after time 24 { tap 7 0x80 0.25 }
 after time 40 { tap 7 0x80 0.25 }
 after time 44 { shot elenco; wr 0xCCB2 0xFF; for {set i 0} {$i < $::LV} {incr i} { after time [expr {0.5*$i+0.1}] { tap 8 0x40 } } }
-after time 47 { L "scelto cp_sel=[rd 0xCCB1]"; tap 7 0x80 0.25 }
+after time 47 { if {[info exists env(VIEW)]} return; L "scelto cp_sel=[rd 0xCCB1]"; tap 7 0x80 0.25 }
 # livello 1: prima l'introduzione, poi il cartello
 if {$LV == 0} { after time 48 { set throttle on }; foreach t {49 50 51 52 53 54 55 56 57} { after time $t [list screenshot "$R/l$LV-cartello$t.png"] }; after time 57.5 { set throttle off } } else { after time 48 { set throttle on }; foreach t {49 49.7 50.4 51.1} { after time $t [list screenshot "$R/l$LV-cartello$t.png"] }; after time 51.5 { set throttle off } }
 after time 70 { L "in gioco: tall=[rd 0xC7AF] boss=[rd 0xCE40] vite=[rd 0xC8B1]"; noen }
@@ -43,15 +44,20 @@ after time 73 {
     wr 0xE3B8 50; wr 0xE3B9 108; wr 0xE3BA 0; wr 0xE3BB 120; wr 0xE3BC 0
   } else { wr 0xC8B6 1; wr 0xC8BE 1 } }
 after time 74 { L "vittoria: win=[rd 0xC8B6] boss=[rd 0xCE40]"; set won 1 }
-# in rete il riepilogo si chiude subito (SUMWAIT, secondi dopo la vittoria: predefinito 3): il risultato parte solo dopo, e il server
-# accetta al massimo ~8 s in piu' del tempo di gioco; con SUMWAIT=11 la corsa viene respinta
+# in rete: il risultato parte appena vinto, prima del riepilogo; SUMWAIT = secondi prima di chiudere il riepilogo (predefinito 3): la
+# corsa deve entrare in classifica anche con SUMWAIT=25
 if {[info exists env(NETPORT)]} {
+  if {[info exists env(VIEW)]} {
+    after time 46.8 { tap 7 0x08 0.25 }
+    after time 55 { screenshot "$R/l$LV-rete.png"; close $log; exit }
+  }
+  after time 75.5 { screenshot "$R/l$LV-riep.png" }
   set sw [expr {[info exists env(SUMWAIT)] ? $env(SUMWAIT) : 3}]
   after time [expr {73+$sw}] { tap 8 0x01 }
   after time [expr {75+$sw}] { tap 8 0x01 }
   after time [expr {82+$sw}] { screenshot "$R/l$LV-rete.png"; close $log; exit }
 }
-foreach t {84 88 92 96 100} { after time $t { tap 8 0x01 } }
+if {![info exists env(NETPORT)]} { foreach t {84 88 92 96 100} { after time $t { tap 8 0x01 } } }
 after time 104 { shot risultato }
 # schermata LEVEL CLEARED (INVIO) e poi il finale o l'elenco
 foreach t {106 112 118} { after time $t { if {!$::fin} { tap 7 0x80 0.25 } } }

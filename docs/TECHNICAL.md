@@ -118,12 +118,12 @@ patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.m
 - `screenshot` and `after time` jitter: take several samples for timing-sensitive checks.
 
 ## 9. Open items
-- **Leaderboard and the level summary.** The result is sent only after the player closes *LEVEL SUMMARY*; the server allows ~8 s more than the play time (`scores.py`), so staying longer on that screen gets the run rejected ("Time does not match the clock"). Reproduced with `t_finale.tcl` (`SUMWAIT=11`).
+- **Leaderboard and the level summary.** `lb_i` (`hud.asm`) calls the score module twice after a win: action 3 sends the run silently *before* the summary (the server allows only ~8 s more than the play time), action 0 shows the outcome after it. The module stays in `REC` (0xD000) in between and is **not** reloaded, because the outcome lives in its variables: nothing may write to `REC` during the summary. Checked with `t_finale.tcl` (`SUMWAIT=25`).
 - The scripted bot completed *Tower* only (before the levels were retouched with the Creator); the other levels were never completed by it. The planner said they are reachable, but `make_levels.py` no longer reproduces the current maps: **do not re-run it**, it overwrites them.
 - Gun and whip need software sprites (V9958); the ammo pool is shared by both players.
 - Tall levels: an enemy outside the window is parked and stands still until it comes back; only 4 can be parked, further ones respawn at their start position (`tpark.asm`).
 - Online play (lockstep over the server relay, `netonline.asm`) works between two openMSX on one PC; not tried over the internet. No automatic rejoin after a drop.
-- No complete test on real hardware is documented (Yamanooto flash timing, UNAPI cards, line-interrupt HUD). `issue/issue1.0.jpg` is a photo of the result screen at "Sending your score..."; the problem it reports still has to be described.
+- No complete test on real hardware is documented (Yamanooto flash timing, UNAPI cards, line-interrupt HUD). `issue/issue1.0.jpg` is a photo of the result screen at "Sending your score..." (that text no longer exists: the run is now sent before the summary, with a blank screen); the problem it reports still has to be described.
 - The ROM ships with development credentials (`assets/settings_dev.bin`, segment 16): replace them before a public release.
 - The gun chest is only in campaign levels 2, 4 and 5.
 - The level server has no replay validation and sends the key in clear text (`docs/VALIDATION.md`).

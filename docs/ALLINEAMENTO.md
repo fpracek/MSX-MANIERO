@@ -108,7 +108,7 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 | 10.1 HUD | OK | 1UP/HI/2UP in alto, LIFE/AMMO/KEY in basso, fisso via interrupt di riga (`irq.asm`); AMMO con le munizioni o WHIP con la frusta |
 | 10.2 Menu e attract | PARZ | Menu a sottomenu: PLAY, ONLINE, CREATE LEVELS, OPTIONS (tasti, musica, effetti); niente ciclo attract ne' MODE turni |
 | 10.3 Password di livello | N/A (scelta) | Niente password: i progressi (livelli superati, `cp_done`) stanno nel record impostazioni della flash Yamanooto (`cp_save` / `cp_load`). Campagna a sblocco (`cp_gate_x`, `msg32.asm`): un livello standard si gioca solo se il precedente e' superato, quelli gia' vinti si rigiocano sempre per migliorare il punteggio; i livelli del server sono sempre liberi |
-| 10.4 Classifica BEST 5 | PARZ | Classifica per livello **sul server** (punti da tempo, oggetti, vite perse; soli e coppie; tempi certificati). Chi resta piu' di ~8 s sul riepilogo si vede respingere la corsa (`TECHNICAL.md` 9). Niente BEST 5 locale a punteggio |
+| 10.4 Classifica BEST 5 | PARZ | Classifica per livello **sul server** (punti da tempo, oggetti, vite perse; soli e coppie; tempi certificati). La corsa parte appena vinto, prima del riepilogo. Niente BEST 5 locale a punteggio |
 | 10.5 Schermate di testo/avvisi | PARZ | Messaggi di rete/errore in inglese; avvisi in gioco nella fascia bassa (porta chiusa, forzieri, pagine, reliquiari, armi). Font del testo (menu, messaggi, risultati) proprio, stile castello: `tools/gen_textfont.py` -> `src/textfont.inc`, stampa in `src/textdraw.asm` (al posto del font del BIOS) |
 
 ## 11. Strumenti e collaudo
@@ -122,7 +122,6 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 - **Gia' funzionante**: fisica, scale e corde, raccolte e moneta bonus, checkpoint, pericoli, porta con tasto azione, pistola e frusta,
   forzieri a contenuto, pagine e reliquiari, leve/cancelli, piattaforme mobili, IA dei nemici, boss, terreni lenti, co-op (anche online), tasti
   ridefinibili, HUD fisso, dissolvenze, torce, riepilogo di fine livello, musica per capitolo e del menu, classifiche sul server.
-- **Da correggere**: classifica respinta se si resta piu' di ~8 s sul riepilogo (10.4).
 - **Da portare**: (1) livelli 6-9 con testi e musica; (2) modalita' a turni; (3) arena del boss e prova in co-op; (4) bonus tempo e
   conteggio animato nel riepilogo; (5) attract e BEST 5 locale; (6) vita extra a punteggio, porta d'ingresso finta.
 - **Presenti ma non usati dalla campagna**: leve/cancelli, forziere-esca, piattaforme orizzontali.

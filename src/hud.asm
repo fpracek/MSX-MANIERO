@@ -14,7 +14,7 @@ r_t     equ 0xE380              ; 2 byte: fotogrammi di gioco (si fermano alla v
 r_it    equ 0xE382              ; oggetti raccolti (monete, gemme, chiave, cuori)
 r_dt    equ 0xE383              ; vite perse
 lb_lvl  equ 0xE384              ; 2 byte: livello della classifica (bit 15 = campagna, indice nei bit 0-7)
-lb_act  equ 0xE386              ; 0 = risultato dopo la vittoria, 1 = solo classifica
+lb_act  equ 0xE386              ; 0 = risultato dopo la vittoria, 1 = solo classifica, 2 = ticket di avvio, 3 = invio della corsa
 lb_stub equ 0xE388              ; 22 byte: carica il modulo (segmento 15) in REC
 lb_tk   equ 0xE3A0              ; 4 byte: ticket del server per questa partita (0 = nessuno: tempo non certificabile)
 lb_sid  equ 0xE3A4              ; 2 byte: id del livello del server in gioco (0 = campagna)
@@ -1155,10 +1155,14 @@ lb_i:   rlca                    ; bit 7 = solo classifica (altrimenti: risultato
         ld a,(p_win)
         or a
         ret z
+        ld a,3                  ; prima l'invio al server (il tempo certificato non deve comprendere il riepilogo)
+        call lb_go
         ld hl,sum_main          ; riepilogo di fine livello (summary.asm)
         call b14c
-        xor a
-lb_go:  ld (lb_act),a           ; 0 risultato, 1 classifica, 2 ticket di avvio
+        xor a                   ; poi il risultato: il modulo e' ancora in REC con l'esito dell'invio, non va ricaricato
+        ld (lb_act),a
+        jp REC
+lb_go:  ld (lb_act),a           ; 1 classifica, 2 ticket di avvio, 3 invio della corsa
         ld hl,(lb_sid)
         ld a,h
         or l

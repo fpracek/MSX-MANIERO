@@ -2,7 +2,10 @@
 ; Vive nel segmento 15 (finestra A000) e si esegue in RAM a REC, caricato da lb_i (hud.asm). Chiama le routine UNAPI del modulo
 ; di rete residente (hdr, txn, n_open, n_close) e le routine di stampa della pagina 1. Protocollo: net/server/scores.py.
 ;
-; Ingresso (REC): lb_lvl = livello (0x8000 | indice della campagna), lb_act = 0 risultato / 1 solo classifica.
+; Ingresso (REC): lb_lvl = livello (0x8000 | indice della campagna), lb_act = 0 risultato / 1 solo classifica / 2 ticket / 3 invio.
+; Dopo la vittoria lb_i chiama prima l'azione 3 (invio senza toccare lo schermo: il server confronta il tempo con il suo orologio, quindi
+; non si puo' aspettare che il giocatore chiuda il riepilogo), poi il riepilogo, poi l'azione 0 SENZA ricaricare il modulo: l'esito
+; (lbm_res, lbm_rb) e la sessione di rete (lbm_opened, lbm_net) restano nelle variabili qui in fondo.
 ; Statistiche della partita: r_t (fotogrammi), r_it (oggetti), r_dt (vite perse), raccolte da hud.asm.
 ; Punti (calcolati dal server): 5000 + 100 a oggetto - 400 a vita persa - 5 a secondo.
 NETSEG  equ 15
@@ -12,6 +15,8 @@ lbm_start:
         ld a,(lb_act)
         cp 2
         jp z,lbm_tick           ; all'avvio del livello: solo il ticket, lo schermo non si tocca
+        cp 3
+        jp z,lbm_send           ; appena vinto: invio della corsa, lo schermo non si tocca
         call hide_cursor        ; gli sprite del gioco (striscia blu dell'HUD) non devono restare
         call scr_new            ; dissolvenza tra le schermate (fade.asm)
         ld a,15
@@ -20,7 +25,6 @@ lbm_start:
         ld (BAKCLR),a
         xor a
         ld (lbm_pg),a
-        ld (lbm_opened),a
         ld a,(lb_act)
         or a
         jp nz,lbm_view
@@ -55,8 +59,8 @@ lbm_start:
         ld a,(r_dt)
         call lbm_byte
         call fade_in            ; visibile prima di usare la rete
-        ld a,(SETREC+0x36)      ; utente delle impostazioni di rete
-        or a
+        ld a,(lbm_res)          ; esito dell'invio (azione 3)
+        cp LR_USER
         jr nz,lbm_cred
         ld a,66
         ld hl,s_nouser
@@ -68,12 +72,9 @@ lbm_start:
         jr z,lbm_tab
         jr lbm_wait
 lbm_cred:
-        ld a,66
-        ld hl,s_send
-        call o_msg
-        call lbm_open
-        jr nz,lbm_nonet
-        call lbm_submit
+        cp LR_NET
+        jr z,lbm_nonet
+        call lbm_show
         jr lbm_tab
 lbm_nonet:
         ld a,66
@@ -198,7 +199,6 @@ no_have:
         xor a
         ret
 
-; ---- invia la corsa e mostra il piazzamento
 lbm_fill:                       ; A = codice richiesta -> TXBUF: op rid user12 key16 level2 cat1 room1
         call hdr
         ld hl,SETREC+0x36       ; utente
@@ -256,16 +256,36 @@ lt_close:
 lt_end: di
         ret
 
-lbm_submit:
+; ---- appena vinto: invia la corsa senza toccare lo schermo. Esito in lbm_res: stato del server (0 = ok, piazzamento in lbm_rb) o LR_xxx
+LR_USER equ 0xFC                ; nessun utente nelle impostazioni
+LR_NET  equ 0xFD                ; rete non disponibile
+LR_TICK equ 0xFE                ; nessun ticket di avvio
+LR_TMO  equ 0xFF                ; il server non risponde (e' il codice di txn)
+lbm_send:
+        xor a
+        ld (lbm_opened),a
+        ld (lbm_net),a
+        call lbm_time           ; (lbm_hz)
+        call lbm_subm
+        ld (lbm_res),a
+        di                      ; come all'uscita dalla partita
+        ret
+lbm_subm:
+        ld a,(SETREC+0x36)      ; utente delle impostazioni di rete
+        or a
+        ld a,LR_USER
+        ret z
+        call lbm_open           ; la sessione resta aperta fino all'uscita dalla schermata del risultato
+        ld a,LR_NET
+        ret nz
         ld hl,(lb_tk)           ; senza ticket di avvio il tempo non e' certificabile
         ld a,h
         or l
         ld hl,(lb_tk+2)
         or h
         or l
-        ld a,66
-        ld hl,s_nocert
-        jp z,o_msg
+        ld a,LR_TICK
+        ret z
         ld a,0x20
         call lbm_fill
         ld a,(lbm_hz)
@@ -286,22 +306,31 @@ lbm_submit:
         ld bc,43
         call txn
         or a
-        jr nz,nsb_tmo
+        ret nz                  ; LR_TMO
+        ld hl,RXBUF+3
+        ld de,lbm_rb
+        ld bc,7
+        ldir
         ld a,(RXBUF+2)
+        ret
+
+; ---- mostra l'esito dell'invio
+lbm_show:
+        ld a,(lbm_res)
         or a
         jr nz,nsb_st
         ld a,66
         ld hl,s_rank
         call o_msg
-        ld hl,(RXBUF+3)
+        ld hl,(lbm_rb)
         call printdec16
         ld hl,s_of
         call print_str
-        ld hl,(RXBUF+5)
+        ld hl,(lbm_rb+2)
         call printdec16
         ld hl,s_sp
         call print_str
-        ld a,(RXBUF+9)
+        ld a,(lbm_rb+6)
         or a
         ld hl,s_blank8
         jr z,nsb_b
@@ -310,15 +339,17 @@ nsb_b:  call print_str
         ld a,76
         ld hl,s_score
         call o_msg
-        ld hl,(RXBUF+7)
+        ld hl,(lbm_rb+4)
         call printdec16
         ld hl,s_pts
         jp print_str
-nsb_tmo:
-        ld a,66
+nsb_st: cp LR_TMO
         ld hl,s_tmo
-        jp o_msg
-nsb_st: cp 1
+        jr z,nsb_m
+        cp LR_TICK
+        ld hl,s_nocert
+        jr z,nsb_m
+        cp 1
         ld hl,s_auth
         jr z,nsb_m
         cp 11
@@ -571,7 +602,6 @@ s_notk:    db "Run not certified (no ticket)  ",0
 s_tmis:    db "Time does not match the clock ",0
 s_nouser:  db "Set your user name and key in  ",0
 s_nouser2: db "NETWORK SETTINGS to join the ranking",0
-s_send:    db "Sending your score...         ",0
 s_nonet:   db "Network not available          ",0
 s_tmo:     db "Server not answering           ",0
 s_auth:    db "Wrong user/key in net settings ",0
@@ -602,6 +632,8 @@ lbm_min:    db 0
 lbm_sec:    db 0
 lbm_ten:    db 0
 lbm_tot:    dw 0
+lbm_res:    db LR_NET               ; esito dell'invio
+lbm_rb:     ds 7                    ; risposta del server: piazzamento (2), totale (2), punti (2), nuovo record (1)
 lbm_nm:     ds 13
 netscore_end:
         ent

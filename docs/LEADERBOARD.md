@@ -60,7 +60,8 @@ stessi valori e la stessa stanza, completa la voce con entrambi i nomi (ordinati
 resta col solo nome.
 
 ## Uso nel gioco
-- **Dopo la vittoria** (campagna): schermata *LEVEL CLEARED!* con tempo, oggetti e vite perse; poi invio al server, "Rank n of N",
+- **Dopo la vittoria** (campagna): la corsa parte subito, in silenzio (server muto: fino a ~3 s di schermo nero); poi il riepilogo e la schermata
+  *LEVEL CLEARED!* con tempo, oggetti, vite perse e l'esito dell'invio: "Rank n of N",
   punti e la pagina della tabella. SINISTRA/DESTRA cambiano pagina (8 voci), ESC o INVIO tornano all'elenco.
 - **Dal menu della campagna**: **TAB** apre la classifica del livello selezionato (senza giocare).
 - Serve l'utente/chiave nelle **NETWORK SETTINGS** (le stesse della pubblicazione). Senza utente il risultato si vede lo stesso e la
@@ -112,5 +113,5 @@ un frammento di 22 byte in RAM che mappa il segmento 15, copia `netscore.asm` (c
 dopo la partita, il livello e' gia' decodificato) e lo chiama. Il modulo usa `hdr`/`txn`/`n_open`/`n_close` del modulo di rete
 residente e le routine di stampa della pagina 1. In pagina 1 restano solo il gancio `lb_call` (5 byte), la chiamata dopo la
 vittoria e il tasto TAB in `campaign.asm` e `netui.asm`; i byte necessari si sono ricavati togliendo `vram_w_hi` (codice mai usato) e
-spostando `err_msg` fuori dalla pagina 1 (ora nel segmento 32, `msg32.asm`). Il ticket d'avvio lo chiede `view_geo_i` tramite lo stesso modulo (azione 2: silenzioso).
+spostando `err_msg` fuori dalla pagina 1 (ora nel segmento 32, `msg32.asm`). Il ticket d'avvio lo chiede `view_geo_i` tramite lo stesso modulo (azione 2: silenzioso; azione 3 = invio dopo la vittoria).
 Variabili: `lb_tk` (ticket), `lb_sid` (id del livello del server, 0 = campagna) a 0xE3A0-0xE3A5.

@@ -629,7 +629,7 @@ reqs([
 # ============================================================ 15
 h1("15. Esito dell'analisi della ROM e discrepanze")
 p("Controlli eseguiti il 26/12/2026 su dist/manor.rom: dimensione, intestazione, occupazione per segmento, indice e blob della "
-  "campagna (CRC e decodifica RLE), record impostazioni (checksum = 0), settori flash. D1-D5 sono state corrette lo stesso giorno e "
+  "campagna (CRC e decodifica RLE), record impostazioni (checksum = 0), settori flash. D1-D5 e D8 sono state corrette lo stesso giorno e "
   "provate in openMSX (t_finale.tcl sui 5 livelli, t_vkey.tcl) e con selftest.py; t_tall, t_tall2 e t_tall3 danno gli stessi "
   "risultati di prima.")
 table([
@@ -642,8 +642,8 @@ table([
     ("D6", "Il forziere con la pistola c'e' solo nei livelli 2, 4 e 5; la regola decisa era uno per livello.", "<b>Aperta</b>: aggiungerlo a 1 e 3 o cambiare la regola"),
     ("D7", "Il segmento 16 contiene il record di sviluppo (server \"localhost\", porta 9100, testuser / TESTKEY-0123456).",
            "<b>Aperta</b>: da sostituire prima di un rilascio pubblico"),
-    ("D8", "Il risultato parte solo alla chiusura del riepilogo: chi ci resta piu' di ~8 s si vede respingere la corsa (stato 13).",
-           "<b>Aperta</b>: fermare il tempo sul server alla vittoria o inviare prima del riepilogo"),
+    ("D8", "Il risultato partiva solo alla chiusura del riepilogo: chi ci restava piu' di ~8 s si vedeva respingere la corsa (stato 13).",
+           "Corretto: invio prima del riepilogo"),
 ], [9, 105, 60])
 
 # ============================================================ 16
@@ -671,7 +671,7 @@ table([
     ("A4", "I 5 livelli della campagna superano la verifica del Creator (raggiungibilita' + pianificatore)."),
     ("A5", "Pubblica e scarica un livello contro levelserver.py locale (PROVA_RETE.md, passi 1-5)."),
     ("A6", "Nessuna stringa a schermo non in inglese; nessun file generato modificato a mano."),
-    ("A7", "Discrepanze aperte D6-D8 (capitolo 15) chiuse o accettate per iscritto."),
+    ("A7", "Discrepanze aperte D6 e D7 (capitolo 15) chiuse o accettate per iscritto."),
 ], [10, 164])
 
 doc = Doc(OUT)
