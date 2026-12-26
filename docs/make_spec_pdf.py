@@ -180,7 +180,7 @@ table([
     ("Seg.", "Finestra", "Contenuto", "Usati / 8192", "Libero"),
     ("0-1", "4000 fissa", "Codice principale: editor.asm e include, palette, tileset.inc", "8192 + 8109", "83 B"),
     ("2", "A000 / 8000", "Nomi dei tile; testi e cartelli della storia, titolo, menu (menu2.asm), ridefinizione tasti (keys.asm)", "7845", "347 B"),
-    ("3", "A000", "Motore: swengine, swai, swcam, tall, hud, irq, vscroll, swtab.inc", "8078", "114 B"),
+    ("3", "A000", "Motore: swengine, swai, swcam, tall, hud, irq, vscroll, swtab.inc", "8147", "45 B"),
     ("4", "A000", "Sprite hardware eroe/nemici (sprites.bin), eroe 2 a offset 3328, musica/SFX a offset 2048 (AUD)", "4532", "3660 B"),
     ("5", "A000", "Tileset, tile 0-63 (tiles_seg.bin)", "8192", "0"),
     ("6", "A000", "Campagna (campaign.bin): indice + 5 blob livello", "3753", "4439 B"),
@@ -188,8 +188,8 @@ table([
     ("8", "A000", "Tile 128-135 (tiles_seg3.bin), solo in gioco", "1024", "7168 B"),
     ("9", "-", "Modulo di rete (netpub.asm e gioco online), copiato in RAM a NETRT 0xE400 all'avvio", "1948", "6244 B"),
     ("10-13", "8000", "Frame compilati degli sprite software (swfr10..13.inc, generati)", "8116 / 8095 / 8037 / 8057", "76-155 B"),
-    ("14", "8000 / A000", "Font dell'HUD, nome del livello (titolo.asm), bullets.asm con forzieri, piattaforme e boss", "8187", "5 B"),
-    ("15", "A000 / 8000", "Classifica (netscore.asm, copiato in REC); da 0x1000: colpo del boss, parcheggio nemici, monete dei nemici, IA, font arcade, dissolvenze", "7676", "516 B"),
+    ("14", "8000 / A000", "Font dell'HUD, nome del livello (titolo.asm), bullets.asm con forzieri, piattaforme e boss", "8154", "38 B"),
+    ("15", "A000 / 8000", "Classifica (netscore.asm, copiato in REC); da 0x1000: colpo del boss, parcheggio nemici, monete dei nemici, IA, font arcade, dissolvenze, barra del travestimento", "7809", "383 B"),
     ("16", "8000", "Settore SET: record impostazioni di sviluppo (settings_dev.bin, 128 B)", "128", "settore flash"),
     ("17-23", "-", "Resto del settore SET (append dei record)", "0", "settore flash"),
     ("24-31", "8000", "Settore DRAFT (bozza), cancellato nella ROM rilasciata", "0", "settore flash"),
@@ -341,6 +341,8 @@ reqs([
     ("HUD-04", "AMMO mostra le munizioni (0-5); con la frusta in mano compare WHIP con il suo disegno. In due giocatori l'etichetta "
                "resta AMMO e il cambio d'arma da' un avviso.", "T (t_whiphud.tcl)"),
     ("HUD-05", "Gli avvisi (porta chiusa, forzieri, pagine, reliquiari, armi) compaiono nella fascia bassa per 100 fotogrammi.", "T (t_door.tcl)"),
+    ("HUD-06", "Con la divisa addosso, al posto di AMMO / WHIP compaiono COP e una barra del tempo che resta (rossa negli ultimi ~2 s). "
+               "In due mostra il travestimento che scade per primo.", "T (t_cstbar.tcl)"),
 ])
 h2("8.2 Interruzione di linea (irq.asm)")
 reqs([

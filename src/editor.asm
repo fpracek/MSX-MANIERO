@@ -1253,6 +1253,7 @@ bullets_end:
         include "ai.asm"                        ; segmento 15: IA estese dei nemici (si entra da bullets.asm: ai_s14, epp_s14)
         include "arcdraw.asm"                   ; segmento 15: font arcade della schermata iniziale (da print_char con pa_on != 0)
         include "fade.asm"                      ; segmento 15: dissolvenze tra le schermate (scr_new, fade_out, fade_in)
+        include "cstbar.asm"                    ; segmento 15: barra del tempo del travestimento (da hud.asm con b15s)
 ai_end:
         ASSERT ai_end <= 0xA000
         ent

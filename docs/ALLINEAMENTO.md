@@ -125,6 +125,6 @@ l'HUD), ma sono scelte del motore V9958 e non vanno allineate punto per punto.
 - **Da portare**: (1) livelli 6-9 con testi e musica; (2) modalita' a turni; (3) arena del boss e prova in co-op; (4) bonus tempo e
   conteggio animato nel riepilogo; (5) attract e BEST 5 locale; (6) vita extra a punteggio, porta d'ingresso finta.
 - **Presenti ma non usati dalla campagna**: leve/cancelli, forziere-esca, piattaforme orizzontali.
-- **Vincolo di spazio** (build del 26/12/2026): liberi 83 byte in pagina 1, 114 nel segmento 3, 5 nel 14, ~0,5 KB nel 15; ~6,2 KB nel 32 e
+- **Vincolo di spazio** (build del 26/12/2026): liberi 83 byte in pagina 1, 45 nel segmento 3, 38 nel 14, ~380 nel 15; ~6,2 KB nel 32 e
   ~7 KB nel 36. Il codice nuovo va nei segmenti 32 e 36-62 della ROM da 512 KB (vedi la fine di `editor.asm`). Non nei 16-31: sono i
   settori flash che il gioco cancella.

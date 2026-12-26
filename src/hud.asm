@@ -18,6 +18,8 @@ lb_act  equ 0xE386              ; 0 = risultato dopo la vittoria, 1 = solo class
 lb_stub equ 0xE388              ; 22 byte: carica il modulo (segmento 15) in REC
 lb_tk   equ 0xE3A0              ; 4 byte: ticket del server per questa partita (0 = nessuno: tempo non certificabile)
 lb_sid  equ 0xE3A4              ; 2 byte: id del livello del server in gioco (0 = campagna)
+cb_w    equ 0xE3A6              ; larghezza disegnata della barra del travestimento (cstbar.asm; 0 = non c'e')
+cb_c    equ 0xE3A7              ; schema di colore dell'etichetta COP (1 = giocatore 1, 3 = giocatore 2)
 bn_t    equ 0xE3A8              ; fotogrammi residui dell'avviso nella fascia bassa (0 = nessun avviso)
 dr_lat  equ 0xE3A9              ; 1 = l'avviso "porta chiusa" e' gia' stato dato per questa pressione del tasto azione
 
@@ -195,8 +197,11 @@ cst_l:  ld a,(hl)
         res 0,(hl)
 cst_n:  inc hl
         djnz cst_l
-        ld hl,s_unif
-        jr ban_hl
+        xor a                   ; niente avviso: la fascia bassa si ridisegna con COP e la barra del tempo (hd_ammo, cstbar.asm)
+        ld (bn_t),a
+        ld hl,h_dirty
+        set 6,(hl)
+        ret
 
 ; porta d'uscita (da t_win in pagina 1): nei livelli alti si esce solo con il tasto azione (bit 2 di v_k8) e, se il livello ha
 ; una chiave, a chiave raccolta; altrimenti compare "THE DOOR IS LOCKED!" per 100 fotogrammi, una volta per pressione.
@@ -247,6 +252,12 @@ ar_l:   ld a,(hl)
         dec (hl)
 ar_n:   inc hl
         djnz ar_l
+        ld hl,(p_cst)           ; barra del tempo: solo se c'e' un travestimento o la barra e' ancora a schermo
+        ld a,(cb_w)
+        or h
+        or l
+        ld hl,cb_tick           ; (cstbar.asm, segmento 15)
+        call nz,b15s
 ar_t:
         ld a,(p_two)
         or a
@@ -670,11 +681,18 @@ hd_bot:
         ld d,1
         call hud_str
         call hd_life
+        call hd_ammo            ; (cb_c: colore dell'etichetta COP)
+        ld hl,(p_cst)
+        ld a,h
+        or l
         ld hl,(wp_lbl)          ; AMMO / WHIP: l'arma scelta (bullets.asm, segmento 14)
-        ld bc,0x0C01
         ld d,1
+        jr z,hb_l
+        ld hl,(cb_c)            ; travestito: COP, del colore di 1UP o 2UP
+        ld d,l
+        ld hl,s_cop
+hb_l:   ld bc,0x0C01
         call hud_str
-        call hd_ammo
         ld hl,s_key
         ld bc,0x1701
         ld d,1
@@ -753,6 +771,15 @@ hd_life:                        ; cuori nelle 5 caselle (vuote = spazi)
         ld bc,0x0601
         jr hd_cells
 hd_ammo:                        ; munizioni: caselle piene / vuote; con la frusta in mano (etichetta WHIP) il disegno della frusta
+        ld hl,(p_cst)           ; travestito: al posto delle munizioni la barra del tempo che resta
+        ld a,h
+        or l
+        jr z,ha_w
+        ld hl,h_dirty
+        set 4,(hl)
+        ld hl,cb_draw
+        jp b15s
+ha_w:   ld (cb_w),a
         ld hl,(wp_lbl)
         ld de,s_wwhp
         or a
@@ -1058,6 +1085,7 @@ s_2up:  db "2UP",0
 s_hi:   db "HI",0
 s_life: db "LIFE",0
 s_key:  db "KEY",0
+s_cop:  db "COP",0
 s_keyi: db "a",0
 s_whpic: db "#$%&@",0           ; i 5 glifi del disegno della frusta (tools/gen_hudfont.py, WHIP_HUD)
 
