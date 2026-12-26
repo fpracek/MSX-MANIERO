@@ -3,7 +3,7 @@
 Ogni partita finita con successo produce una "corsa": tempo, oggetti raccolti, vite perse. Il server calcola i punti
 (il client non e' attendibile) e tiene, per ogni livello e per ogni categoria, la corsa migliore di ogni giocatore o coppia.
 
-  livello  : u16. Bit 15 = livello della campagna (indice 0..3), altrimenti id del livello pubblicato sul server.
+  livello  : u16. Bit 15 = livello della campagna (indice 0..4), altrimenti id del livello pubblicato sul server.
   categoria: 1 = solo, 2 = coppia (sullo stesso computer), 3 = coppia online (stanza di gioco in due).
              La classifica delle coppie (2) raccoglie le categorie 2 e 3.
   punti    : max(0, BASE + ITEM_PTS * oggetti - DEATH_PTS * vite_perse - decimi_di_secondo // 2)

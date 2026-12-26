@@ -7,7 +7,7 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 ## 1. What it is
 - A platformer for **MSX2+** (V9958) written entirely in **Z80 assembly** (sjasmplus syntax), released as a single **512 KB ROM** for the
   **Yamanooto** cartridge (Konami5-style 8 KB banking + SCC sound chip + flash memory).
-- Features: title menu, 4-level campaign (levels of the *Il Maniero* ROM, 512x512 px, vertical + horizontal scrolling, ladders), level editor,
+- Features: title menu, 5-level campaign (*La Torre* + four levels of the *Il Maniero* ROM, 512x512 px, vertical + horizontal scrolling, ladders), level editor,
   test-play, two-player co-op on one machine, enemy AI with per-enemy properties, SCC music/effects, arcade HUD, and **level sharing over UDP**
   via a UNAPI network card (Python server in `net/server`).
 - Rules of the project: **all on-screen text is English**; comments/docs may be Italian. Push to the shared repository only what the owner asks.
@@ -19,10 +19,10 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 - Screen: **SCREEN 5**, 256x212 (192 used), 16 colours from a custom palette (`assets/palette.bin`). Tiles are 16x16.
 - **CPU memory map** (the game runs with interrupts disabled except during tall-level play, see 5.6):
   - `0000-3FFF` main BIOS ROM (page 0), untouched.
-  - `4000-7FFF` page 1 = cartridge, fixed segments 0-1: main code (`editor.asm` and the files it includes), **almost full** (~40 bytes free; an `ASSERT` stops the build on overflow - move code to segments 32-62, see 5.1).
+  - `4000-7FFF` page 1 = cartridge, fixed segments 0-1: main code (`editor.asm` and the files it includes), **almost full** (83 bytes free; an `ASSERT` stops the build on overflow - move code to segments 32-62, see 5.1).
   - `8000-BFFF` page 2 = two bank windows: `8000-9FFF` (bank register `0x9000`, constant `BANKW`) and `A000-BFFF` (bank register `0xB000`). Konami5 mapper. Bank value `0x3F` in the `8000` window maps the **SCC** (`SCCMAP`), so any code that switches that window must restore it (the SCC sits at `9800`).
   - `C000-FFFF` RAM (page 3). Stack top `0xF380`.
-- **ROM segments (8 KB each)**: 0-1 main code; 2 tile names; **3 engine code (software sprites, scroll, tall levels, HUD, line IRQ) + compiled hero frames**; 4 sprite data (`HEROSEG`); 5, 7, 8 tileset (`tileseg_tab`); 6 campaign levels (`assets/campaign.bin`); 9 network runtime (copied to RAM at boot); 14 HUD font (window 8000); 10-13 and 33-35 compiled sprite frames (`swfr10..13.inc`, `swfr33..35.inc`); 16 network settings flash sector; 24-31 draft flash sector; 32 level summary, level checker, rare notices (~6.3 KB free); **36-62 free for new code and data**; 63 must stay unused (its number, 0x3F, written to the 8000 window register maps the SCC). Never put code in 16-31: the game erases those sectors. The ROM is padded to 512 KB; flash sectors must be **64 KB aligned**.
+- **ROM segments (8 KB each)**: 0-1 main code; 2 tile names; **3 engine code (software sprites, scroll, tall levels, HUD, line IRQ) + compiled hero frames**; 4 sprite data (`HEROSEG`); 5, 7, 8 tileset (`tileseg_tab`); 6 campaign levels (`assets/campaign.bin`); 9 network runtime (copied to RAM at boot); 14 HUD font (window 8000); 10-13 and 33-35 compiled sprite frames (`swfr10..13.inc`, `swfr33..35.inc`); 16 network settings flash sector; 24-31 draft flash sector; 32 level summary, level checker, rare notices (~6.2 KB free); 36 menu music (~7 KB free); **37-62 free for new code and data**; 63 must stay unused (its number, 0x3F, written to the 8000 window register maps the SCC). Never put code in 16-31: the game erases those sectors. The ROM is padded to 512 KB; flash sectors must be **64 KB aligned**.
 - **Trampolines**: code in segment 3 is entered through trampolines in page 1 (`swspr.asm`: `sw_tr` clobbers A, `seg3_tr` preserves A). **Never call a trampoline from inside segment 3 code** (the window would be unmapped): call the `_i` routines directly.
 - **Key RAM map** (all defined as `equ`s, grep them): `HS0/HS1` 0xC720 (saved hero states), `PXV` 0xC760 (engine variables, 160 bytes, free space at +0x9B..), `MAP` 0xC000 (12 rows, **stride 128**), `V` 0xC800 (src/game variables), `P` 0xC840 (15-byte VDP command parameter table), `ENT` 0xCA00 (enemies), `FBUF` 0xCC00, `SWO/SWOK/SWX/SWY` 0xCD00.. (software sprite object list), `REC` 0xD000 (draft record), `BIG` 0xD800 (tall level, 32 rows x 64 cols), `TXBUF/RXBUF` 0xE000/E100, `SETREC` 0xE200, `NETRT` 0xE400, IM 2 vector table 0xEC00-0xED00 and ISR at 0xEDED.
 
@@ -38,11 +38,11 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 | `summary.asm` | end-of-level summary in arcade style (segment 32, entered with `fx32` (page 1) from `sum_main` in `bullets.asm`; also `mx_scores` for the title menu): real scores (`h_sc1`/`h_hi`/`h_sc2`), tile icons copied with LMMM, coins taken/total (`bm_tot`, set by `bm_init`), PERFECT +1000, LIFE/AMMO/KEY bar |
 | `arcdraw.asm`, `arcfont.inc` | 80s arcade font of the title menu, the campaign list and the level summary (segment 15): `print_char` uses it while `pa_on` != 0 (colour ramp per glyph row, bit 7 = double size); the menu and `marquee.asm` set it and clear it after printing. The menu title is a pre-drawn outlined bitmap (`titlebmp.inc`, segment 2, copied to VRAM by `mn_draw`); `PUSH SPACE KEY` blinks from `marquee.asm` |
 | `blocks.asm`, `props.asm`, `swprops.asm` | tile behaviours, enemy property editor (`swprops.asm` lives in segment 14) |
-| `ai.asm`, `swai.asm` | extended enemy AI (sentry, climber, leader, follower): `gob_update` -> `gb_ext` -> `ai_i` (seg 3) -> `ai_x` (seg 14); result in `ai_r` |
+| `ai.asm`, `swai.asm` | extended enemy AI (sentry, climber, leader, follower): `gob_update` -> `gb_ext` -> `ai_i` (seg 3) -> `ai_x` (seg 15, `ai.asm`, entered through `ai_s14` in `bullets.asm`); result in `ai_r` |
 | `play.asm`, `coop.asm` | test-play loop, physics, collisions, two-player state (`HS0/HS1`, `p_two`) |
 | `enemy.asm` | enemy AI (goblin, bat, soldier...), spawn, hit tests (`ENT`, `ENP`) |
 | `gun.asm` (page 1) | owning the gun: the game starts with the whip only. `wp_has` (0xE3B7, bit per player) is set by the `T_CHGUN` chest (`gun_chest`, from `ch_open`) or by touching a dropped gun (`T_GUN`, `gun_pick` from `t_pick`), cleared at power-on, first score init and game over. `gun_drop` (from `play_physics`, just before `respawn_hero`) leaves `T_GUN` in the death cell or the first empty cell up to 3 rows above; off the map the hero keeps it. `wp_init` (from `view_geo_i`) puts the gun in the hand of whoever owns it, `wp_got` gates `wp_tg` |
-| `bullets.asm` (segment 14) | gun and whip: both use the player's `BUL` entry and software object 10/11 (bit 1 of the direction byte = whip, `wh_x`). `wp_tg` switches weapon, called by `ch_hero` (`chests.asm`) when the action key finds nothing to open. An extended whip puts out lit torches in its cell or the one above (`wh_torch` in `blocks.asm`: `T_TORCHOFF`, +10). Segment 14 is almost full (106 bytes free); 3 has ~950 bytes free, 15 ~1.1 KB |
+| `bullets.asm` (segment 14) | gun and whip: both use the player's `BUL` entry and software object 10/11 (bit 1 of the direction byte = whip, `wh_x`). `wp_tg` switches weapon, called by `ch_hero` (`chests.asm`) when the action key finds nothing to open. An extended whip puts out lit torches in its cell or the one above (`wh_torch` in `blocks.asm`: `T_TORCHOFF`, +10). Segment 14 is full (5 bytes free); see 5.1 for the others |
 | `killcoin.asm` | coin left by a killed enemy (segment 15): `tpk_kill` turns the `ENT` entry into type 3 (`E_COIN`), `cn_tick` (from `bm_tick`) does bounce, pickup, expiry and overrides its `SWO` entry. Code that scans `ENT` for live enemies must accept types 1-2 only |
 | `ring.asm`, `scroll.asm` | V9958 hardware scroll (R#26/R#27) with a 256 px **ring buffer**; V9938 fallback; tile blitting (`blit_cell`) |
 | `swspr.asm`, `swengine.asm` | **software sprites with triple buffer** (see 5.2); main play loop `pl_sw`; trampolines |
@@ -59,14 +59,14 @@ It summarises what the project is, how it is built, the non-obvious constraints,
 
 ## 4. Data formats
 - **Level blob v1** (`docs/LEVEL.md`): header (`LV`, version, w, h, start, theme, title[16], n_ent), enemy property records (8 bytes), RLE tile map, CRC16-CCITT-FALSE. `h = 32` means a **tall level** (RLE of 64x32 tiles). Tile ids 0-127 (`assets/tilenames.inc`, `tileset.inc`).
-- **Flash layout** (`docs/FLASH.md`): SET sector (network settings, 128-byte append-only records, last valid wins, includes campaign progress bits) and DRAFT sector (level draft that survives for days; erased after publishing).
-- **UDP protocol** (documented at the top of `net/server/levelserver.py`): LIST, GET, PUTBEG/PUTCHK/PUTEND; every reply = request code | 0x80, status byte (0 ok, 1 auth, 2 format, 3 too large ...). Levels are opaque blobs ending with CRC16.
+- **Flash layout** (`docs/FLASH.md`): SET sector (network settings, 128-byte append-only records, last valid wins, includes campaign progress bits, keys and sound options) and DRAFT sector (level draft that survives for days; erased after publishing).
+- **UDP protocol** (documented at the top of `net/server/levelserver.py`): LIST, GET, PUTBEG/PUTCHK/PUTEND, JOIN/INPUT/PING (online play), START/SCORE/TOP (leaderboards, `scores.py`); every reply = request code | 0x80, status byte (0 ok, 1 auth, 2 format, 3 too large ...). Levels are opaque blobs ending with CRC16.
 - **Il Maniero ROM levels**: 64x64 u16 tile maps (8 px tiles) were extracted from the original 1 MB ASCII16 ROM (`assets/maniero/rom/`) and re-gridded to 32x32 cells of 16 px (`tools/import_rom_levels.py` -> `levels_rom.json`, `tools/make_tall.py` -> blobs/previews). Enemies were read from the original's RAM tables. Details: `docs/CAMPAIGN.md`, `docs/MANIERO.md`.
 
 ## 5. Design decisions and constraints worth knowing
 
 ### 5.1 Page-1 space and segment 3
-Page 1 is nearly full and segment 3 has ~950 bytes free: keep them for code that runs every frame. New rarely used code goes to **segments 32-62** (see the end of `editor.asm`), entered with `fx32` (page 1, returns to the bank in `pc_bk`) or like segments 14/15 (`b14c`, `b15c` in `hud.asm`). The network module was moved to segment 9 for the same reason. Every segment has an `ASSERT` in `editor.asm`: when one fails the build stops and that segment overflowed; relocate, do not shrink blindly.
+Page 1 (83 bytes free) and segment 3 (114 bytes free) are nearly full: keep them for code that runs every frame. Segment 14 has 5 bytes left, 15 ~0.5 KB, 2 ~350 bytes (measured on the 26/12/2026 build). New rarely used code goes to **segments 32-62** (see the end of `editor.asm`), entered with `fx32` (page 1, returns to the bank in `pc_bk`) or like segments 14/15 (`b14c`, `b15c` in `hud.asm`). The network module was moved to segment 9 for the same reason. Every segment has an `ASSERT` in `editor.asm`: when one fails the build stops and that segment overflowed; relocate, do not shrink blindly.
 
 ### 5.2 Software sprites, triple buffer (`docs/SWSPRITES.md`)
 Hardware sprites (8 per line, 1 colour per line per sprite) cannot render the Il Maniero characters, so the hero, player 2 and the enemies are **compiled Z80 code** that writes only the opaque pixels directly to VRAM (generated frames in `swfr*.inc`; each frame has ~16 VRAM address pairs). VRAM pages: 0-2 = three views (256 px rings), 3 = **master** (tiles of the level; HUD strips at lines 176-191). Each frame: erase the old sprite in the view being prepared (HMMM from master), draw the new one, show it at the next vblank (`sw_show`). Software sprites exist only on V9958. In tall levels the ring is 192 lines high, so sprites crossing the seam are drawn through the work area and copied in two parts.
@@ -104,6 +104,8 @@ patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.m
 - Build: `sh src/build.sh` (sjasmplus) -> `src/editor.rom` and `src/editor_test.rom`. Release copy: `dist/manor.rom`.
 - Run: see `README.md` (openMSX, Yamanooto mapper type, UNAPI driver in slot A). Server: `dist/levelserver.py`.
 - Tests: `src/tests/*.tcl` (openMSX scripts). **Always** run through `sh src/tests/rt.sh <machine> <script>` from the repository root: it deletes the persistent flash image, otherwise openMSX silently keeps running the previous ROM. Never run two batches concurrently. The scripts hard-code the author's paths (`E:/TEMP/Claude/SAMPRWORLD/repo`); change the prefix.
+- `DEVBUILD` (editor key `V` = validate without playing) is 1 only with `-DTESTBUILD`. When the number of campaign levels changes, update `cp_n` (`campaign.asm`; the last level is the one that triggers the ending), the chapter cards (`storytext.inc`) and `CAMPAIGN_LEVELS` in both copies of `levelserver.py`.
+- `t_finale.tcl` checks list title, chapter card, music and ending of each campaign level; `t_vkey.tcl` the `V` key. They take ROM and paths from environment variables.
 - Useful scripts: `t_tall.tcl`, `t_tall2.tcl` (2 players), `t_tall3.tcl` (lives/game over), `t_coin.tcl`, `t_campbot.tcl` (bot following the planner; `TALL=1 LEVEL=4`), `t_frames.tcl`/`t_perf.tcl` (frame timing), `t_prof*.tcl` (PC-sampling profiler), `t_climb*.tcl`.
 - Handy openMSX debugging: `debug read memory`, `debug read_block VRAM`, `machine_info VDP_msx_y_pos`, `debug set_bp`. `screenshot` is fine for static checks, but with `set throttle off` it can return a stale frame: set `throttle on` a couple of seconds before taking it.
 
@@ -116,11 +118,14 @@ patching segment 6 of `dist/manor.rom` (no rebuild). See `tools/Creator/README.m
 - `screenshot` and `after time` jitter: take several samples for timing-sensitive checks.
 
 ## 9. Open items
-- Campaign levels 1-3 are not completed by the scripted bot (level 4 is); the planner says they are reachable, but narrow passages near ladders may need hand fixes (`PATCHES` in `tools/make_tall.py`).
-- Shooting exists in the campaign only (software-sprite levels, `bullets.asm`); the ammo pool is shared by both players.
-- Vertical scroll is stepped; enemies that leave the window respawn at their start position.
-- UDP multiplayer is only designed; level sharing works.
-- Not tested on real hardware (Yamanooto flash timing, UNAPI cards, line-interrupt HUD).
+- **Leaderboard and the level summary.** The result is sent only after the player closes *LEVEL SUMMARY*; the server allows ~8 s more than the play time (`scores.py`), so staying longer on that screen gets the run rejected ("Time does not match the clock"). Reproduced with `t_finale.tcl` (`SUMWAIT=11`).
+- The scripted bot completed *Tower* only (before the levels were retouched with the Creator); the other levels were never completed by it. The planner said they are reachable, but `make_levels.py` no longer reproduces the current maps: **do not re-run it**, it overwrites them.
+- Gun and whip need software sprites (V9958); the ammo pool is shared by both players.
+- Tall levels: an enemy outside the window is parked and stands still until it comes back; only 4 can be parked, further ones respawn at their start position (`tpark.asm`).
+- Online play (lockstep over the server relay, `netonline.asm`) works between two openMSX on one PC; not tried over the internet. No automatic rejoin after a drop.
+- No complete test on real hardware is documented (Yamanooto flash timing, UNAPI cards, line-interrupt HUD). `issue/issue1.0.jpg` is a photo of the result screen at "Sending your score..."; the problem it reports still has to be described.
+- The ROM ships with development credentials (`assets/settings_dev.bin`, segment 16): replace them before a public release.
+- The gun chest is only in campaign levels 2, 4 and 5.
 - The level server has no replay validation and sends the key in clear text (`docs/VALIDATION.md`).
 
 ## 10. Working agreements

@@ -20,8 +20,14 @@ def req(op, payload):
 # LIST
 r = req(1, bytes([0]))
 total, page, count = struct.unpack_from("<HBB", r, 3)
-assert r[:3] == bytes([0x81, rid[0], 0]) and total == 4 and count == 4, r
+assert r[:3] == bytes([0x81, rid[0], 0]) and total == 5 and count == 5, r
 print("LIST ok:", total, "livelli")
+
+# tutti i livelli della campagna sono noti al server (CAMPAIGN_LEVELS = cp_n di src/campaign.asm), quello dopo no
+for i, want in [(k, 0) for k in range(5)] + [(5, 6)]:
+    r = req(0x22, ls.fixed("testuser", 12) + ls.fixed("TESTKEY-0123456", 16) + struct.pack("<HBB", 0x8000 | i, 1, 0))
+    assert r[2] == want, (i, r)
+print("START ok: livelli della campagna 1-5 accettati, 6 rifiutato")
 
 # GET completo del livello 2 a pezzi da 128
 off, blob = 0, b""
@@ -76,7 +82,7 @@ print("PUT con CRC rotto rifiutato")
 
 # LIST finale
 r = req(1, bytes([0]))
-assert struct.unpack_from("<H", r, 3)[0] == 5
+assert struct.unpack_from("<H", r, 3)[0] == 6
 # ---- classifiche ----
 U = lambda n: ls.fixed(n, 12)
 K = ls.fixed("TESTKEY-0123456", 16)

@@ -31,7 +31,7 @@ proiettile, moneta bonus, piattaforme, boss, frusta e, da `SWF_STUN`, i nemici s
 schiacciato a 12 righe con due stelline; da `SWF_DIE` i nemici abbattuti, 2 frame per tipo disegnati in `DIE`, e da `SWF_PUFF` nuvola, sbuffo e
 schegge, celle 17-19 della tavola; da `SWF_HDIE` l'eroe che muore, 3 pose per giocatore disegnate in `HERO_DIE`: colpito, si accascia, a terra; da `SWF_TOMB` la lapide che spunta, 3 frame ricavati dal tile `T_TOMB` di
 `assets/tiles.bin`: se cambia, rilanciare `gen_swsprites.py` dopo `gen_tiles.py`; da `SWF_COP` l'eroe travestito, `synth_cop`) in `src/swfr10..13.inc` e `src/swfr33..35.inc` (segmenti ROM 10-13 e 33-35, finestra 8000, riempiti
-in ordine: lista `SEGS`) e la tabella `src/swtab.inc`. Per altri frame basta aggiungere segmenti liberi (36-62; al massimo 128 frame, limite delle righe di `swtab.inc`) a `SEGS`, a
+in ordine: lista `SEGS`) e la tabella `src/swtab.inc`. Per altri frame basta aggiungere segmenti liberi (37-62; al massimo 128 frame, limite delle righe di `swtab.inc`) a `SEGS`, a
 `Segs` in `tools/Creator/Model/SwSprites.cs` e agli `include` di `src/editor.asm`. I frame si ridisegnano con il Creator
 (scheda Sprite): le modifiche stanno in `assets/swsprite_edits.json`, che `gen_swsprites.py` riapplica per nome. Il motore sta nel segmento 3
 (finestra A000, con trampolini in `swspr.asm`); durante il disegno la finestra 8000 mappa il frame e poi torna all'SCC.

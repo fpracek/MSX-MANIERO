@@ -120,7 +120,8 @@ snd_row:
         add hl,hl
         add hl,de               ; riga * 3
         ld de,A_SONG
-        ld a,(cp_sel)           ; un brano per capitolo (256 byte l'uno)
+        ld a,(cp_sel)           ; un brano per capitolo (256 byte l'uno): La Torre (0) usa quello di Tower, poi 1-4 -> brani 0-3
+        dec a
         and 3
         add a,d
         ld d,a

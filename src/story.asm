@@ -26,7 +26,7 @@ st_body:
         call st_wait
 stb_b:  call st_clr
         ld a,(cp_sel)
-        cp 9                    ; fino a 9 capitoli: oltre il quarto sono livelli bonus (testo generico)
+        cp 9                    ; fino a 9 capitoli: oltre il quinto sono livelli bonus (testo generico)
         jr c,stb_c
         ld a,8
 stb_c:
@@ -47,7 +47,7 @@ stb_f:  ld a,(p_win)
         or a
         ret z
         ld a,(cp_sel)
-        cp 3
+        cp cp_n-1               ; ultimo livello della campagna: quello del boss
         ret nz
         call st_clr
         ld a,(rl_mask)

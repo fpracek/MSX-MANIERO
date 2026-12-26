@@ -9,7 +9,7 @@ python levelserver.py                 # solo questo computer (127.0.0.1)
 python levelserver.py 0.0.0.0         # raggiungibile dalla rete locale / da internet (aprire UDP 9100)
 python adduser.py maria SEGRETA-1     # nuovo utente: nome max 11 caratteri, chiave max 15
 ```
-Alla prima partenza crea la cartella `store/` con i 4 livelli della campagna (livelli alti, stessa grafica e HUD del gioco locale) e l'utente `testuser` / `TESTKEY-0123456`
+Alla prima partenza crea la cartella `store/` con i 5 livelli della campagna (livelli alti, stessa grafica e HUD del gioco locale) e l'utente `testuser` / `TESTKEY-0123456`
 (sono i valori gia' presenti nelle impostazioni del gioco).
 
 ## 2. Configurare openMSX
@@ -30,7 +30,7 @@ User e Key. INVIO salva (in flash).
 3. **U**: chiede il **nome del livello** (max 15 caratteri, ESC annulla, vuoto = Draft) e pubblica. Il server rifiuta un nome gia' presente ("Name already used", stato 10). In basso appare "Published id N" e la bozza in flash viene cancellata.
 
 ## 5. Richiamare i livelli pubblicati
-Menu -> SERVER LEVELS (o tasto **D**): elenco a pagine di 6 livelli; SU/GIU scelgono, SX/DX cambiano pagina,
+Menu -> ONLINE -> SERVER LEVELS (o tasto **D** nell'editor): elenco a pagine di 6 livelli; SU/GIU scelgono, SX/DX cambiano pagina,
 INVIO scarica e gioca. Il tuo lavoro nell'editor non viene toccato.
 
 ## Note

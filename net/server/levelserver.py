@@ -60,7 +60,7 @@ PAGE = 6
 MAX_PER_USER = 50
 UPLOAD_TTL = 60
 ROOM_TTL = 120
-CAMPAIGN_LEVELS = 4        # livelli fissi della campagna (src/campaign.asm cp_n)
+CAMPAIGN_LEVELS = 5        # livelli fissi della campagna (src/campaign.asm cp_n)
 STALE = 15                 # secondi senza traffico dopo i quali un giocatore puo' essere sostituito
 
 

@@ -26,7 +26,12 @@ indipendentemente (l'erase e' per settore):
 36 user[12]
 42 key[16]
 52 progressi campagna[2] (maschera di bit dei livelli superati; ogni vittoria aggiunge un record)
-54 (riservato)
+54 tasti giocatore 1[16]   (src/keys.asm)
+64 marcatore      'L' = tasti dei due giocatori, 'K' = solo giocatore 1, 'M' = anche MUSIC / SOUND FX
+65 tasti giocatore 2[16]
+75 MUSIC
+76 SOUND FX
+77 (riservato)
 7F checksum       somma di tutti i 128 byte = 0
 ```
 ## Record bozza

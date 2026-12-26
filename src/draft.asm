@@ -566,7 +566,9 @@ ld_inc: ld hl,m_incomp
 
 m_saved:  db "  Draft saved",0
 m_confirm: db "  SELECT = confirm",0
+        IF DEVBUILD
 m_devval: db "  Validated (DEV)",0
+        ENDIF
 m_loaded: db "  Draft loaded",0
 m_none:   db "  No draft",0
 m_erased: db "  Draft erased",0

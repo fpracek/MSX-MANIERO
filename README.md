@@ -1,7 +1,7 @@
 # THE MANOR
 
-A fantasy platformer for **MSX2+** (SCREEN 5, V9958 hardware scrolling) with a built-in level editor, a 4-level campaign taken from the
-*Il Maniero* ROM (512x512 px levels, vertical scrolling, ladders between floors, arcade-style HUD), two-player co-op on one MSX,
+A fantasy platformer for **MSX2+** (SCREEN 5, V9958 hardware scrolling) with a built-in level editor, a 5-level campaign (four levels from the
+*Il Maniero* ROM plus *La Torre*; 512x512 px levels, vertical scrolling, ladders between floors, arcade-style HUD), two-player co-op on one MSX,
 and level sharing over the network: levels made by other players are downloaded from a server through **UNAPI** (UDP).
 It runs from a **Yamanooto** cartridge (Konami5/SCC mapper + flash, used for the editor draft, the network settings and the campaign progress).
 
@@ -65,13 +65,14 @@ openMSX keeps the Yamanooto flash image on disk (`persistent/roms/<rom name>/`) 
 | Player 2 | joystick 2, or `A` `D` `W` `S` + `Z` (jump) + `X` (action) + `C` (use the weapon) |
 
 Two weapons: the **gun** (long range, uses ammo) and the **whip** (short range, no ammo). The action key switches between them when there is no door or chest
-to open; on a joystick press DOWN + button B. The bottom strip shows `AMMO` or `WHIP`. You start with the whip only: the gun is in a chest (one per campaign level) and you keep it until you die; then it lies where you
+to open; on a joystick press DOWN + button B. The bottom strip shows `AMMO` or `WHIP`. You start with the whip only: the gun is in a chest (campaign levels 2, 4 and 5) and you keep it until you die; then it lies where you
 fell and whoever touches it (without one) picks it up. The whip also puts out torches (+10 points each).
 
 In the campaign the exit door opens only with the action key (and the key, if the level has one); without it the game shows THE DOOR IS LOCKED!
-| ESC | leave a test / go back |
 
-Title menu: **Play the campaign - Create levels - Server levels - Network settings - Players (1 / 2 / ONLINE)**. Use UP/DOWN and ENTER.
+ESC leaves a test / goes back. The keyboard controls of both players can be changed in **OPTIONS > REDEFINE KEYS** (saved to flash); the table shows the defaults.
+
+Title menu: **PLAY** (1 PLAYER, 2 PLAYERS), **ONLINE** (PLAY ONLINE, SERVER LEVELS, NETWORK SETTINGS), **CREATE LEVELS**, **OPTIONS** (REDEFINE KEYS, MUSIC, SOUND FX). UP/DOWN and ENTER or SPACE; ESC goes back.
 
 Editor keys (full list: [`docs/EDITOR_KEYS.pdf`](docs/EDITOR_KEYS.pdf)):
 
@@ -91,7 +92,7 @@ A level must be **cleared by its creator** in test-play before it can be publish
 ---
 
 ### Two players over the network
-Set **PLAYERS** to **ONLINE** on both MSX (ENTER cycles 1 / 2 / ONLINE), then *Play the campaign*. Both players connect to the same server
+Choose **ONLINE > PLAY ONLINE** on both MSX. Both players connect to the same server
 (see below), pick the same room with LEFT/RIGHT (1-9); the first one in is the host and chooses the level, the other starts automatically.
 Each machine simulates the whole game and they exchange only the keys (lockstep, 5 frames of input delay). Details: [`docs/COOP.md`](docs/COOP.md).
 To try it on one PC: `sh src/tests/run_online.sh` starts the server and two openMSX.
@@ -109,7 +110,7 @@ python levelserver.py 0.0.0.0         # reachable from the LAN / internet (open 
 ```
 or double-click `start_server.bat` (Windows) / run `./start_server.sh`.
 
-On the first start it creates a `store/` folder with the 4 campaign levels (tall levels, same graphics and HUD as the local game) and the user `testuser` / key `TESTKEY-0123456` (the same values the game ships with in its network settings).
+On the first start it creates a `store/` folder with the 5 campaign levels (tall levels, same graphics and HUD as the local game) and the user `testuser` / key `TESTKEY-0123456` (the same values the game ships with in its network settings).
 
 ### Create users
 ```
@@ -124,7 +125,7 @@ Title menu -> **ONLINE** -> **NETWORK SETTINGS** (or **N** in the editor): serve
 1. **CREATE LEVELS**: draw a level (start point and portal are required), **S** to save.
 2. **T**: play it and reach the portal ("Cleared! Validated").
 3. **U**: publish. The status line shows "Published id N" and the draft is erased from flash.
-4. **SERVER LEVELS** (or **D**): pages of 6 levels; UP/DOWN select, LEFT/RIGHT change page, ENTER downloads and plays. Your editor work is not touched.
+4. **ONLINE > SERVER LEVELS** (or **D** in the editor): pages of 6 levels; UP/DOWN select, LEFT/RIGHT change page, ENTER downloads and plays. Your editor work is not touched.
 
 Security note: the key travels **in clear text** over UDP; use it only on trusted networks. More in [`docs/PROVA_RETE.md`](docs/PROVA_RETE.md).
 
@@ -169,5 +170,5 @@ sh src/tests/rt.sh Panasonic_FS-A1ST src/tests/t_tall.tcl
 - `docs/` - technical notes (flash layout, level format, scrolling, sprites, HUD, co-op, audio, validation)
 
 ## 6. Status
-Verified in openMSX (scripted tests, a bot that clears campaign level 4). **Not yet tested on real hardware**: flash timing and 64 KB alignment on the Yamanooto, real UNAPI cards, and the new line-interrupt HUD (IM 2 vector on real machines).
+Verified in openMSX (scripted tests, a bot that cleared *Tower*, now campaign level 5). **Not yet tested on real hardware**: flash timing and 64 KB alignment on the Yamanooto, real UNAPI cards, and the new line-interrupt HUD (IM 2 vector on real machines).
 Known open items are listed in `docs/TECHNICAL.md` (section "Open items").

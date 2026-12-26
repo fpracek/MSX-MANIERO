@@ -89,7 +89,11 @@ v_e6    equ V+0x9D
 v_e3    equ V+0x9F
 v_valid equ V+0x96              ; 1 = il creatore ha superato questo livello (vale solo finche' non lo modifica)
 v_conf  equ V+0x97              ; conferma di SELECT: frame residui
-DEVBUILD equ 1                  ; 1 = tasto V valida senza giocare (SOLO SVILUPPO: finche' non c'e' la modalita' prova)
+        IFDEF TESTBUILD
+DEVBUILD equ 1                  ; 1 = tasto V valida senza giocare: solo nella ROM dei test
+        ELSE
+DEVBUILD equ 0
+        ENDIF
 
         org 0x4000
         db "AB"
@@ -1203,7 +1207,7 @@ swh_end:
         ds 0x2000-(swh_end-0xA000),0xFF
         incbin "../assets/sprites.bin"          ; segmento 4: sprite eroe + nemici (finestra A000)
         incbin "../assets/tiles_seg.bin"        ; segmento 5: tileset (finestra A000)
-        incbin "../assets/campaign.bin"         ; segmento 6: i 7 livelli fissi della campagna
+        incbin "../assets/campaign.bin"         ; segmento 6: i livelli fissi della campagna
         incbin "../assets/tiles_seg2.bin"       ; segmento 7: tile 64..127
         incbin "../assets/tiles_seg3.bin"       ; segmento 8: tile 128..191
 netrt_rom:                                              ; segmento 9 (i tile 192.. non servono): modulo di rete, copiato in RAM all'avvio

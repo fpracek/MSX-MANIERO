@@ -6,11 +6,11 @@ Puo' servire anche piu' di un giorno, quindi la bozza resta in flash (docs/FLASH
 ## Stato attuale (editor)
 - Il record bozza ha un byte `val`. Vale 1 solo se il livello e' stato superato **e non e' piu' stato modificato**:
   qualsiasi modifica della mappa lo azzera (si deve rigiocare).
-- Il tasto U rifiuta con "Superalo prima" se `val` = 0. A pubblicazione riuscita la bozza viene cancellata e `val` azzerato
+- Il tasto U rifiuta con "Clear it first" se `val` = 0. A pubblicazione riuscita la bozza viene cancellata e `val` azzerato
   (niente doppia pubblicazione).
 - SELECT (nuovo livello) chiede conferma entro ~3 s, perche' cancella la bozza.
-- Con `DEVBUILD equ 1` il tasto V segna il livello come superato senza giocare: **solo sviluppo**, da togliere quando
-  esiste la modalita' prova.
+- Il tasto V segna il livello come superato senza giocare: **solo sviluppo**, esiste solo nella ROM dei test (`DEVBUILD` vale 1
+  soltanto con `-DTESTBUILD`).
 
 ## Cosa manca (onesta')
 Il flag e' solo nel client: chi modifica la cartuccia o il client puo' aggirarlo. La difesa vera e' **lato server**:

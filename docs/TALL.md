@@ -3,7 +3,8 @@
 Nella ROM di Il Maniero a cui giocano Fausto e Nicola (`ilmanor.rom`, V9990) i livelli sono **64x64 tile da 8 px = 512x512 px**
 con scorrimento verticale; il repository pubblicato e' una versione piu' vecchia (64x25). I livelli della campagna di THE MANOR
 sono quelli della ROM: `assets/maniero/rom/` (mappe estratte), `tools/import_rom_levels.py` (griglia 32x32 di celle 16x16),
-`tools/make_tall.py` (blob + anteprime), campagna di 4 livelli (stage 1-4 della ROM; il 2 usa la mappa del 1 con altri nemici).
+`tools/make_tall.py` (blob + anteprime), 4 livelli (stage 1-4 della ROM; il 2 usa la mappa del 1 con altri nemici), oggi i
+livelli 2-5 della campagna; il primo e' La Torre (docs/CAMPAIGN.md).
 
 ## Scorrimento verticale continuo (`src/vscroll.asm`, `tall.asm`, `irq.asm`, segmento 3)
 Il livello intero (32 righe) sta in RAM (`BIG`, 0xD800: 32 righe x 64 colonne). Master (pagina 3) e viste (pagine 0-2) sono
@@ -31,7 +32,8 @@ passo 1..6, 2 giocatori: punto medio, nessuno sopra il bordo alto); la vista mos
   R#19 e' con (riga a video + R#23)**: ogni evento programma R#19 = riga + R#23 appena scritto (`isr_v`). Verificato solo in openMSX.
 - **Finestra logica MAP** (fisica e nemici, 12 righe a partire da `p_cr`): segue la camera con isteresi di 2 righe (`cy_window`,
   `win_shift_i`): niente ridisegno, solo MAP <- BIG, y ribasate (eroi, checkpoint, nemici) e nemici delle righe nuove. I nemici di BIG
-  sono una lista (`ENL`, estratta all'inizio da `tall_markers`): ricompaiono, alla posizione di partenza, quando la loro riga entra.
+  sono una lista (`ENL`, estratta all'inizio da `tall_markers`): compaiono quando la loro riga entra; chi esce dalla finestra
+  si parcheggia e rientra dov'era (4 posti, `tpark.asm`), gli abbattuti non rinascono.
   BIG segue MAP (`tall_wt_i`, da `cell_changed`): monete prese restano prese.
 - **Due giocatori**: la camera sta fra i due; nessuno puo' salire sopra il bordo alto (muro invisibile, `cy_ceil`) e la camera non
   scende sotto chi sta in basso piu' di 160 px.
@@ -45,7 +47,7 @@ passo 1..6, 2 giocatori: punto medio, nessuno sopra il bordo alto); la vista mos
 - Schermo da 192 righe: 8 righe di HUD in alto, 176 di gioco (11 righe di tile) e 8 di HUD in basso (fuori dall'area di gioco):
   `1UP 000000 HI 000500 2UP 000000` / `LIFE ♥♥♥ AMMO □□□□□ KEY ⚷00`. Font ridefinito (`tools/gen_hudfont.py`, nel segmento 14).
 - Punteggi (BCD): moneta 10, gemma 50, chiave 100, nemico schiacciato 50, livello 1000; il cuore da' una vita (max 5). Tre vite
-  per livello; a zero vite game over (menu, punteggi azzerati) alla fine dell'animazione della morte; dove cade l'eroe resta una lapide (`T_TOMB`, tile solo in gioco, se la cella e' vuota e ha un appoggio); chi rinasce lampeggia ed e' invulnerabile a nemici e boss per 60 fotogrammi (`INV_T`). HI resta per tutta la sessione. Munizioni: caselle vuote.
+  per livello; a zero vite game over (menu, punteggi azzerati) alla fine dell'animazione della morte; dove cade l'eroe resta una lapide (`T_TOMB`, tile solo in gioco, se la cella e' vuota e ha un appoggio); chi rinasce lampeggia ed e' invulnerabile a nemici e boss per 60 fotogrammi (`INV_T`). HI resta per tutta la sessione. AMMO: munizioni (max 5) o WHIP con la frusta.
 - Aggiornamento parziale: solo i glifi cambiati (`hud_upd_i`).
 
 ## Memoria

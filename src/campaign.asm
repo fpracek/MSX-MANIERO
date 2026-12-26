@@ -1,4 +1,4 @@
-; campaign.asm - i 7 livelli fissi della campagna, sempre presenti nella ROM (segmento 6, tools/make_levels.py).
+; campaign.asm - i livelli fissi (cp_n) della campagna, sempre presenti nella ROM (segmento 6, tools/make_levels.py).
 ; Directory: byte 0 = numero di livelli, poi voci da 20 byte: offset(2), lunghezza(2), titolo(16).
 ; Si giocano come i livelli scaricati (play_foreign): non toccano il lavoro dell'editor.
 CAMPSEG equ 6
@@ -338,7 +338,7 @@ cn_w:   call vwait
         ret
 s_nov1: db "The campaign needs an MSX2+",0
 s_nov2: db "(V9958). Press ESC.",0
-s_cptitle: db "CAMPAIGN - 4 LEVELS",0
+s_cptitle: db "CAMPAIGN - ",'0'+cp_n," LEVELS",0
 s_cpdone:  db "[X]",0
 s_cph1:    db "UP/DOWN select  ENTER play",0
 s_cph2:    db "ESC back  [X] = cleared",0

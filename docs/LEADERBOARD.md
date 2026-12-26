@@ -83,7 +83,7 @@ Dati in `store/scores.json` (scrittura atomica). Protocollo UDP, tutti i numeri 
 21 TOP   : 21 rid level2 cat1 page1                       (cat 1 = soli, 2 = coppie; 8 voci per pagina)
         -> A1 rid status total2 count1 + count x { name12 points2 min1 sec1 tenth1 items1 deaths1 }
 ```
-`level`: bit 15 = campagna (indice 0..3), altrimenti id del livello pubblicato. Stati: 0 ok, 1 autenticazione, 2 formato,
+`level`: bit 15 = campagna (indice 0..4; `CAMPAIGN_LEVELS` in `levelserver.py` deve essere uguale a `cp_n`), altrimenti id del livello pubblicato. Stati: 0 ok, 1 autenticazione, 2 formato,
 6 livello inesistente, 11 corsa non plausibile (< 150 fotogrammi), 12 ticket mancante/non valido/usato, 13 tempo incoerente con l'orologio.
 
 ### Pagina web della competizione

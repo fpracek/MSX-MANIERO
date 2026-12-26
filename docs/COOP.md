@@ -7,7 +7,11 @@ Implementato in `src/coop.asm`. Si sceglie dal menu iniziale: PLAY > `1 PLAYER` 
 | | Giocatore 1 | Giocatore 2 |
 |---|---|---|
 | Movimento | frecce **oppure** joystick 1 | joystick 2 **oppure** `A` `D` (sinistra/destra), `W` `S` (scale) |
-| Salto | SPAZIO / pulsante del joystick 1 | pulsante del joystick 2 / `Z` |
+| Salto | SPAZIO / pulsante A del joystick 1 | pulsante A del joystick 2 / `Z` |
+| Azione | `N` / pulsante B | `X` / pulsante B |
+| Arma | `M` / pulsante B | `C` / pulsante B |
+
+I tasti sono quelli predefiniti: si cambiano in OPTIONS > REDEFINE KEYS (`src/keys.asm`).
 
 Il joystick e' letto dal PSG (R#15 bit 6 sceglie la porta, R#14 i contatti). Anche con un giocatore solo il joystick 1
 affianca la tastiera.
@@ -33,8 +37,7 @@ V9958 (l'HUD perde il contatore dei nemici) o 10-11 su V9938. I pattern dell'ero
 (`tools/gen_sprites.py`). Con due eroi e due nemici sulla stessa fascia di righe l'eroe 2 puo' sfarfallare.
 
 ## Spazio ROM
-La pagina 1 era piena: i nomi dei tile sono stati spostati nel segmento 2 (finestra A000). Restano circa 700 byte liberi in
-pagina 1; il livello di rete per il gioco remoto richiedera' un'ulteriore rilocazione.
+La pagina 1 e' piena (i nomi dei tile stanno nel segmento 2, finestra A000): spazio libero attuale in `docs/TECHNICAL.md`, 5.1.
 
 ## Test
 `src/tests/t_coop.tcl` (corsa, camera, riporto), `t_coop2.tcl` (rinascite, V9958 e V9938 con `TAG`/`-machine`),
